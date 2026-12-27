@@ -4,7 +4,7 @@ plugins {
 }
 
 // Sync only reviewed source files. Never put :app or its entire source tree on the classpath.
-val shared = layout.buildDirectory.dir("generated/owned")
+val shared = layout.buildDirectory.dir("generated/owned").get().asFile
 val syncOwned by tasks.registering(Sync::class) {
     val root = "io/github/ffenuss/modkit"
     from(rootProject.file("app/src/main/java")) {
