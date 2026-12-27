@@ -89,9 +89,29 @@ internal object SpaceAnalysisSelection {
             .put("selected", record != null).toString().toByteArray(Charsets.UTF_8)
     }
 
+    // An analysis hint or method name can never opt an arbitrary game into practice.
+    @Suppress("DEPRECATION")
+    private fun practiceSupported(context: Context, record: DeveloperProfile): Boolean {
+        val pkg = record.source.packageName
+        if (pkg != "dev.modkit.fixture" || record.source.versionCode != 1L) return false
+        return runCatching {
+            val service = context.packageManager.getServiceInfo(
+                android.content.ComponentName(pkg, "$pkg.IsolatedGameService"),
+                android.content.pm.PackageManager.GET_META_DATA)
+            service.exported && service.enabled &&
+                service.permission == "io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE" &&
+                (service.flags and android.content.pm.ServiceInfo.FLAG_ISOLATED_PROCESS) != 0 &&
+                service.metaData?.getString("dev.modkit.fixture.PRESET") == "owned_movement_shield_v1"
+        }.getOrDefault(false)
+    }
+
     @Synchronized fun catalog(context: Context): ByteArray {
         val profiles = JSONArray()
-        shared(context).forEach { profiles.put(summary(it)) }
+        shared(context).forEach { record ->
+            val item = summary(record)
+            if (practiceSupported(context, record)) item.put("practicePreset", "owned_movement_shield_v1")
+            profiles.put(item)
+        }
         return JSONObject().put("schema", "modkit.space.catalog.v2")
             .put("focusId", prefs(context).getString(FOCUS, ""))
             .put("backend", "none").put("profiles", profiles).toString().toByteArray(Charsets.UTF_8)

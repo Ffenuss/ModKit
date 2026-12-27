@@ -277,6 +277,8 @@ class AutoModDeviceTest {
             val items = payload.getJSONArray("profiles")
             assertEquals(2, items.length())
             assertEquals(other.packageName, items.getJSONObject(0).getString("packageName"))
+            assertFalse(items.getJSONObject(0).has("practicePreset"))
+            assertEquals("owned_movement_shield_v1", items.getJSONObject(1).getString("practicePreset"))
             assertEquals(fixturePackage, items.getJSONObject(1).getString("packageName"))
             assertEquals(other.packageName, read("analysis").getString("packageName"))
             SpaceTrustedHost.open(context)
@@ -328,6 +330,81 @@ class AutoModDeviceTest {
                 val created = File(context.noBackupFilesDir, "analysis-profiles/${temporary.sha256}.json")
                 android.util.AtomicFile(created).delete()
             }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    @Test fun ac_isolatedPracticeLoadsProfileResetsAndStopsOnRevocation() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal))
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun shown(label: String) {
+            assertTrue("Expected $label", device.wait(Until.hasObject(By.pkg(host).text(label)), 15_000))
+        }
+        fun tap(label: String) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun state(health: Int, path: Int) = shown("Здоровье $health  ·  Путь $path")
+        fun enter() {
+            tap("Тренировка · шаг ×2 и щит")
+            shown("Изолированный сеанс активен")
+            state(20, 0)
+            shown("Шаг ×2 включён")
+            shown("Щит включён")
+            val identity = requireNotNull(device.findObject(By.pkg(host).textStartsWith("UID сеанса "))).text
+            val ids = Regex("[0-9]+").findAll(identity).map { it.value.toInt() }.toList()
+            assertEquals(3, ids.distinct().size)
+            assertEquals(context.packageManager.getApplicationInfo(fixturePackage, 0).uid, ids[1])
+            assertEquals(context.packageManager.getApplicationInfo(host, 0).uid, ids[2])
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            SpaceAnalysisSelection.select(context, profile, signal)
+            SpaceTrustedHost.open(context)
+            enter()
+            repeat(2) { cycle ->
+                val health = 20 - 7 * cycle
+                val path = 3 * cycle
+                tap("Сделать шаг")
+                state(health, path + 2)
+                tap("Получить удар")
+                tap("Шаг ×2 включён")
+                shown("Шаг ×2 выключен")
+                state(health, path + 2)
+                shown("Щит включён")
+                tap("Сделать шаг")
+                state(health, path + 3)
+                tap("Щит включён")
+                shown("Щит выключен")
+                tap("Получить удар")
+                state(health - 7, path + 3)
+                tap("Шаг ×2 выключен")
+                shown("Шаг ×2 включён")
+                shown("Щит выключен")
+                tap("Щит выключен")
+                shown("Щит включён")
+                state(health - 7, path + 3)
+            }
+            evidence("isolated-practice.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            enter()
+            SpaceAnalysisSelection.revoke(context, profile.sha256)
+            shown("Сеанс закрыт")
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Сделать шаг").enabled(false)), 5_000))
+            evidence("isolated-revoked.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Тренировка · шаг ×2 и щит")), 5_000))
+            val current = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+            assertEquals(profile, SpaceAnalysisSelection.resolve(context, current, signal))
+        } catch (error: Throwable) {
+            evidence("isolated-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            SpaceAnalysisSelection.clear(context)
             val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14000000")
             device.waitForIdle()

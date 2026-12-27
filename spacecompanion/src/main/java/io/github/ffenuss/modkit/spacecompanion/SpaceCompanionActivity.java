@@ -113,6 +113,7 @@ public final class SpaceCompanionActivity extends Activity {
         }
         scroll.addView(root);
         setContentView(scroll);
+        PracticeActivity.lightSystemBars(this);
 
         updates = new ContentObserver(new Handler(Looper.getMainLooper())) {
             @Override public void onChange(boolean selfChange, Uri uri) {
@@ -262,6 +263,15 @@ public final class SpaceCompanionActivity extends Activity {
         note.setText(game.problem == null ? "Обычный запуск Android без применения модификаций." : game.problem);
         run.setEnabled(game.problem == null);
         analysisPanel.addView(note);
+        if (profile.practice && game.problem == null) {
+            Button practice = new Button(this);
+            practice.setAllCaps(false);
+            practice.setText("Тренировка · шаг ×2 и щит");
+            practice.setOnClickListener(v -> {
+                if (ticket == analysisTicket) PracticeActivity.open(this, profile);
+            });
+            analysisPanel.addView(practice);
+        }
         run.setOnClickListener(v -> {
             final int version = generation.get();
             run.setEnabled(false);
