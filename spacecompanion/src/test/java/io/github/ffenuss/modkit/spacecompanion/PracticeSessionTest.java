@@ -59,6 +59,16 @@ public final class PracticeSessionTest {
         assertFalse(s.ready());
     }
 
+    @Test public void rejectAServiceThatClaimsEffectsWithoutApplyingThem() {
+        PracticeSession s = open();
+        assertFalse(s.accept(s.request(STEP, BOTH), 99001, 10100, 10101, 83, 1));
+        PracticeSession t = open();
+        assertFalse(t.accept(t.request(HIT, BOTH), 99001, 10100, 10101, (13 << 2) | BOTH, 0));
+        PracticeSession u = open();
+        assertTrue(u.accept(u.request(CONFIGURE, 0), 99001, 10100, 10101, 80, 0));
+        assertFalse(u.accept(u.request(HIT, 0), 99001, 10100, 10101, 80, 0));
+    }
+
     @Test public void noUnacknowledgedOrLateEffects() {
         PracticeSession s = open();
         int id = s.request(STEP, BOTH);

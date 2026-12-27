@@ -39,8 +39,10 @@ final class PracticeSession {
                 (packed & BOTH) != requested || packed < 0 || (packed >>> 2) > 20 || traveled < 0 ||
                 (pending == OPEN && (traveled != 0 || (packed >>> 2) != 20)) ||
                 (pending == CONFIGURE && (traveled != distance || (packed >>> 2) != health)) ||
-                (pending == HIT && (traveled != distance || (packed >>> 2) > health)) ||
-                (pending == STEP && (traveled <= distance || (packed >>> 2) != health))) {
+                (pending == HIT && (traveled != distance || (packed >>> 2) !=
+                    ((flags & SHIELD) != 0 ? health : Math.max(0, health - 7)))) ||
+                (pending == STEP && (traveled != distance + ((flags & DOUBLE_STEP) != 0 ? 2 : 1)
+                    || (packed >>> 2) != health))) {
             closed = true;
             return false;
         }

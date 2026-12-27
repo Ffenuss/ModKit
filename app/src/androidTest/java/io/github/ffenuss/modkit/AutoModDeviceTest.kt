@@ -390,10 +390,19 @@ class AutoModDeviceTest {
                 state(health - 7, path + 3)
             }
             evidence("isolated-practice.png") { device.takeScreenshot(it) }
+            tap("Шаг ×2 включён")
+            shown("Шаг ×2 выключен")
+            tap("Щит включён")
+            shown("Щит выключен")
             device.pressBack()
             enter()
             SpaceAnalysisSelection.revoke(context, profile.sha256)
             shown("Сеанс закрыт")
+            shown("Шаг ×2 недоступен")
+            shown("Щит недоступен")
+            assertFalse(device.hasObject(By.pkg(host).text("Щит включён")))
+            assertFalse(device.hasObject(By.pkg(host).text("Шаг ×2 включён")))
+            assertFalse(device.hasObject(By.pkg(host).textStartsWith("UID сеанса ")))
             assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Сделать шаг").enabled(false)), 5_000))
             evidence("isolated-revoked.png") { device.takeScreenshot(it) }
             device.pressBack()

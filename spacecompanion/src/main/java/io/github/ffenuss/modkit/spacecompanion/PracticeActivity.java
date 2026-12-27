@@ -42,7 +42,7 @@ public final class PracticeActivity extends Activity {
     private int gameUid, padding;
     private boolean bound, observing, ended;
     private Messenger remote;
-    private TextView status, counters, identity;
+    private TextView status, counters, identity, reminder;
     private Button movement, shield, step, hit;
 
     static void open(Activity activity, SpaceAnalysisReader.Profile selected) {
@@ -252,7 +252,7 @@ public final class PracticeActivity extends Activity {
         hit = action(page, "Получить удар", v -> command(PracticeSession.HIT, session.flags()));
         controls(false);
         identity = label(page, "", 12, false);
-        label(page, "При выходе из тренировки или сворачивании приложения прогресс сбросится.", 14, false);
+        reminder = label(page, "При выходе из тренировки или сворачивании приложения прогресс сбросится.", 14, false);
         action(page, "Вернуться к играм", v -> finish());
         setContentView(scroll);
     }
@@ -268,8 +268,19 @@ public final class PracticeActivity extends Activity {
         io.shutdownNow();
         if (status != null) {
             status.setText(message);
+            GradientDrawable closed = new GradientDrawable();
+            closed.setColor(0xffe4e9ec);
+            closed.setCornerRadius(padding * 0.7f);
+            ((View) status.getParent()).setBackground(closed);
+            movement.setText("Шаг ×2 недоступен");
+            shield.setText("Щит недоступен");
+            for (Button button : new Button[]{movement, shield, step, hit}) {
+                button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffdce4e8));
+                button.setTextColor(0xff526575);
+            }
             counters.setText("Сеанс закрыт");
-            identity.setText("");
+            identity.setVisibility(View.GONE);
+            reminder.setVisibility(View.GONE);
             controls(false);
         }
     }
