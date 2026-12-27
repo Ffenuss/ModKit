@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="dev.modkit.fixture" />
+        <package android:name="dev.modkit.reader" />
+    </queries>
+    <application android:allowBackup="false" android:label="ModKit Beta"
+        android:theme="@style/Theme.ModKit">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

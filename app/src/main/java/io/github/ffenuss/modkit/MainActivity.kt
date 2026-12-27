@@ -15,11 +15,6 @@ import io.github.ffenuss.modkit.ui.theme.ModKitTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (BuildConfig.FIXTURE_BETA) {
-            // No asset, extra, restored state or back navigation can select the full host.
-            setContent { ModKitTheme { WorkEntry { finish() } } }
-            return
-        }
         RepackedRuntimeInstallStatusStore.restore(applicationContext)
         handleInstallStatus(intent)
         setContent {
@@ -35,7 +30,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (BuildConfig.FIXTURE_BETA) return
         setIntent(intent)
         handleInstallStatus(intent)
     }

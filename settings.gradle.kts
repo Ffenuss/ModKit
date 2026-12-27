@@ -15,10 +15,14 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ModKit"
-include(":app")
-include(":runtimeprobe")
-include(":testgame")
-include(":spacecompanion")
-
-include(":nativefixture")
-include(":practicekit", ":polar")
+if (providers.gradleProperty("fixtureBeta").orNull == "true") {
+    // Isolated graph: no laboratory, companion, probe or native build projects.
+    include(":beta")
+} else {
+    include(":app")
+    include(":runtimeprobe")
+    include(":testgame")
+    include(":spacecompanion")
+    include(":nativefixture")
+    include(":practicekit", ":polar")
+}

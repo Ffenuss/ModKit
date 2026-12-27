@@ -27,10 +27,10 @@ jobs:
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
           bash tools/build_fixture_pair.sh single-profile
-          mkdir -p app/src/debug/assets
-          sha256sum testgame/build/pair/{single,reader,reader2,reader3,reader4}.apk | cut -d' ' -f1 > app/src/debug/assets/owned-work.sha256
-          gradle --no-daemon -PfixtureBeta=true :app:assembleDebug
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks testgame/build/pair/ci-only.jks --ks-pass pass:android --out testgame/build/pair/host.apk app/build/outputs/apk/debug/*.apk
+          mkdir -p beta/src/debug/assets
+          sha256sum testgame/build/pair/{single,reader,reader2,reader3,reader4}.apk | cut -d' ' -f1 > beta/src/debug/assets/owned-work.sha256
+          gradle --no-daemon -PfixtureBeta=true :beta:lintDebug :beta:assembleDebug
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks testgame/build/pair/ci-only.jks --ks-pass pass:android --out testgame/build/pair/host.apk beta/build/outputs/apk/debug/*.apk
           python3 tools/debug_kit.py
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -45,8 +45,9 @@ jobs:
         if: matrix.api == 35 && github.repository == 'Ffenuss/ModKit'
         run: |
           python3 tools/test_debug_kit.py
+          python3 tools/test_beta_boundary.py
       - uses: actions/upload-artifact@v4
-        if: matrix.api == 35 && github.repository == 'Ffenuss/ModKit'
+        if: contains(github.event.head_commit.message, '[kit]') && matrix.api == 35 && github.repository == 'Ffenuss/ModKit'
         with:
           name: debug-kit-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 3

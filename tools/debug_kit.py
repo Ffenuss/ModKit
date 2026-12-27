@@ -41,6 +41,9 @@ def inspect(apk, package, version):
                       "NativeMetricAccessibilityService", "SpaceReadOnlyMenuProvider", "RepackedInstallStatusReceiver"):
         require(forbidden not in manifest, "forbidden beta manifest entry " + forbidden)
     with zipfile.ZipFile(apk) as z:
+        if package == "io.github.ffenuss.modkit.test":
+            from beta_boundary import verify
+            verify(z, root)
         for path in z.namelist():
             require("modkit-runtime-probe" not in path and
                     not path.lower().endswith((".jks", ".keystore", ".p12", ".pem", ".key", ".apk", ".env")),
