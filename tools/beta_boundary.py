@@ -7,7 +7,7 @@ ROOT = "Lio/github/ffenuss/modkit/"
 SCREENS = ("BetaDiagnosticsKt BetaError LocalCatalogKt Facts OwnedPanelKt "
            "ReaderEditorKt ReaderTransferKt ReviewDialog Preview Route VariantCenterKt "
            "VariantRow Variants WorkEntryKt").split()
-SPACE = "DisplayContract Identity ManagedProfile OwnedSession ReaderFile ReaderReview Source Variant".split()
+SPACE = "DisplayContract Identity ManagedProfile ProfileChoice OwnedSession ReaderFile ReaderReview Source Variant".split()
 
 
 def definitions(data):
@@ -57,7 +57,7 @@ def signature_only(level):
 
 def verify(z, root):
     android = "{http://schemas.android.com/apk/res/android}"
-    permission = "io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY"
+    permission = "io.github.ffenuss.modkit.guide.permission.OWNED_DISPLAY"
     levels = [p.get(android+"protectionLevel") for p in root.findall("permission")
               if p.get(android+"name") == permission]
     print("OWNED_DISPLAY protectionLevel", levels)
@@ -65,7 +65,7 @@ def verify(z, root):
         raise ValueError("expected exactly one signature-only permission")
     for p in root:
         if p.tag.startswith("uses-permission") and p.get(android+"name") not in {
-                permission, "io.github.ffenuss.modkit.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}:
+                permission, "io.github.ffenuss.modkit.guide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}:
             raise ValueError("unexpected permission " + str(p.get(android+"name")))
     for component in root.find("application"):
         if component.tag in ("activity", "activity-alias", "service", "provider", "receiver"):

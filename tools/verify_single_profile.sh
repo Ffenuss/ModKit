@@ -5,7 +5,7 @@ set -euo pipefail
 [[ $(adb shell getprop ro.kernel.qemu) == 1 && $(adb shell getprop ro.build.version.sdk) =~ ^(29|35)$ ]]
 [[ $(adb shell am get-current-user) == 0 ]]
 [[ $(adb shell pm list users | grep -c 'UserInfo{') == 1 ]]
-pkg=dev.modkit.fixture
+pkg=dev.modkit.guide.game
 [[ -z $(adb shell pm list packages -u "$pkg") ]]
 apk=testgame/build/pair/single.apk
 signer=$ANDROID_HOME/build-tools/36.0.0/apksigner
@@ -20,11 +20,18 @@ tmp=$(mktemp -d)
 logs() { adb logcat -d -s OwnedProfile:I; }
 trap logs EXIT
 adb shell pm list features | grep -F android.software.managed_users
-host=io.github.ffenuss.modkit.test
+host=io.github.ffenuss.modkit.guide
 [[ -z $(adb shell pm list packages -u "$host") ]]
 [[ $(certificate testgame/build/pair/host.apk) == "$cert" ]]
 adb install --user 0 testgame/build/pair/host.apk
+reader=dev.modkit.guide.reader
+[[ -z $(adb shell pm list packages -u "$reader") ]]
+book=testgame/build/pair/reader.apk
+[[ $(certificate "$book") == "$cert" ]]
+book_hash=$(sha256sum "$book" | cut -d' ' -f1)
+adb install --user 0 "$book"
 python3 tools/check_pair_ui.py absent 0
+adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-reader-v2.xml'"
 created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
 echo "$created"
 work=${created##* }
@@ -77,7 +84,7 @@ adb shell pm install-existing --user "$work" "$pkg"
 verify_apk "$work"
 personal
 # A shell without the signature permission must not open the endpoint.
-denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.fixture/.ProfileGame\$Configured' 2>&1 || true)
+denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.guide.game/.ProfileGame\$Configured' 2>&1 || true)
 grep -F 'Permission Denial' <<< "$denied"
 previous=
 for n in 1 2; do
@@ -97,19 +104,13 @@ for n in 1 2; do
 done
 launch 0
 personal
-[[ $(logs | grep -Fc "work=false dir=") -ge 2 ]]
+[[ $(logs | grep -Fc "work=false personal") -ge 2 ]]
 echo 'PASS same signed APK, separate managed profile storage, two cold starts'
-reader=dev.modkit.reader
-[[ -z $(adb shell pm list packages -u "$reader") ]]
-book=testgame/build/pair/reader.apk
-[[ $(certificate "$book") == "$cert" ]]
-book_hash=$(sha256sum "$book" | cut -d' ' -f1)
-adb install --user 0 "$book"
 adb shell pm install-existing --user "$work" "$reader"
 adb shell am start -W --user 0 -n "$reader/.Reader"
 adb shell "run-as $reader sh -c 'mkdir -p files && echo day > files/marker'"
 book_path=$(adb shell pm path --user 0 "$reader")
-denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.reader/.Reader\$Configured' 2>&1 || true)
+denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.guide.reader/.Reader\$Configured' 2>&1 || true)
 grep -F 'Permission Denial' <<< "$denied"
 # Keep only fixture events across logcat ring rotations during the update suite.
 adb logcat -s OwnedProfile:I > "$tmp/reader-events" &
@@ -126,7 +127,7 @@ adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-reader-v2.xml'"
 adb shell am force-stop --user 0 "$reader"
 adb shell am start -W --user 0 -n "$reader/.Reader"
 adb shell uiautomator dump /sdcard/day.xml
-adb shell cat /sdcard/day.xml | grep -Fo "Reader · Day · 24sp"
+adb shell cat /sdcard/day.xml | grep -Fo "День · 24"
 reader_path=$(adb shell pm path --user "$work" "$reader")
 [[ $reader_path == "$book_path" && $reader_path == package:/* && $reader_path != *$'\n'* ]]
 adb exec-out cat "${reader_path#package:}" > "$tmp/reader.apk"
@@ -188,7 +189,7 @@ adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-game-v1.xml'"
 check_update testgame/build/pair/reader4.apk 4
 adb shell am start -W --user 0 -n "$reader/.Reader"
 adb shell uiautomator dump /sdcard/day-after.xml
-adb shell cat /sdcard/day-after.xml | grep -Fo "Reader · Day · 24sp"
+adb shell cat /sdcard/day-after.xml | grep -Fo "День · 24"
 personal
 verify_apk "$work"
 adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-reader-v2.xml'"

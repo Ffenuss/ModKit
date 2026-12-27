@@ -52,14 +52,14 @@ internal object OwnedSession {
         }
         val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         check(version == 1L || (choice == DisplayContract.READER && version in 2L..4L)) {
-            "Не поддерживается версия $pkg"
+            "Не поддерживается версия приложения"
         }
         val app = requireNotNull(info.applicationInfo)
         check(app.enabled && app.splitSourceDirs.isNullOrEmpty()) { "Требуется одиночный APK" }
         val endpoint = try {
             pm.getActivityInfo(ComponentName(pkg, choice.endpoint), PackageManager.GET_META_DATA)
         } catch (_: PackageManager.NameNotFoundException) {
-            error("Нет контракта настройки")
+            error("Приложение не объявило настройки")
         }
         val permission = pm.getPermissionInfo(DisplayContract.PERMISSION, 0)
         check(permission.packageName == context.packageName &&
@@ -68,15 +68,15 @@ internal object OwnedSession {
             pm.checkPermission(DisplayContract.PERMISSION, context.packageName) == PackageManager.PERMISSION_GRANTED) {
             "Нет защищённого интерфейса"
         }
-        val declaration = endpoint.metaData?.getString(DisplayContract.META) ?: error("Нет контракта настройки")
+        val declaration = endpoint.metaData?.getString(DisplayContract.META) ?: error("Приложение не объявило настройки")
         val settings = runCatching { DisplayContract.parse(pkg, version, declaration) }
-            .getOrElse { error("Недопустимый контракт настройки") }
+            .getOrElse { error("Описание настроек не поддерживается") }
         val pins = context.assets.open("owned-work.sha256").bufferedReader().use { it.readLines() }
         check(pins.size == 5 && pins.all { it.matches(Regex("[a-f0-9]{64}")) })
         val file = File(app.sourceDir)
         val hash = digest(file, signal)
         check(hash == pins[if (choice == DisplayContract.READER) version.toInt() else 0]) {
-            "APK $pkg отличается от проверенной сборки"
+            "Приложение отличается от проверенной сборки"
         }
         val archive = requireNotNull(pm.getPackageArchiveInfo(file.absolutePath, 0))
         val code = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()

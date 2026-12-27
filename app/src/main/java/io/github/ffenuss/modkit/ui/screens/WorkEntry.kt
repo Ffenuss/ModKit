@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ffenuss.modkit.MainActivity
 
 private data class Route(val message: String, val target: UserHandle? = null, val local: Boolean = false)
-private const val MANUAL = "Откройте ModKit со значком портфеля на вкладке «Работа», если это разрешено."
+private const val MANUAL = "Можно посмотреть пример здесь. Открывайте копию с портфелем только в разрешённом тестовом профиле."
 private const val LOCKED = "Профиль заблокирован или остановлен. Разблокируйте его в Android и повторите проверку."
 
 private fun inspect(context: Context): Route {
@@ -28,25 +28,24 @@ private fun inspect(context: Context): Route {
         val users = context.getSystemService(UserManager::class.java) ?: return Route(MANUAL)
         if (!users.isUserUnlocked) return Route(LOCKED)
         if (io.github.ffenuss.modkit.space.ManagedProfile.current(context)) return Route(
-            "Рабочий профиль. ModKit проверит только выбранное тестовое приложение и сохранит профиль анализа здесь. Запуск потребует отдельного нажатия.",
+            "Рабочий профиль подтверждён. Выберите приложение, проверьте пример и подтвердите запуск. Личная копия останется прежней.",
             local = true
         )
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS))
             return Route("Устройство не поддерживает рабочие профили.")
         if (Build.VERSION.SDK_INT < 28) return Route("Автоматический переход требует Android 9. $MANUAL")
         val others = users.userProfiles.filter { it != Process.myUserHandle() }
-        if (others.isEmpty()) return Route("Нет видимого рабочего профиля. Для создания требуется приложение управления (DPC) и системное согласие. ModKit профили не создаёт.")
+        io.github.ffenuss.modkit.space.ProfileChoice.previewReason(others.size)?.let { return Route(it) }
         val cross = context.getSystemService(CrossProfileApps::class.java) ?: return Route(MANUAL)
         val eligible = cross.targetUserProfiles.filter {
             it in others && (Build.VERSION.SDK_INT < 35 || cross.isManagedProfile(it))
         }
         val candidate = eligible.singleOrNull() ?: others.singleOrNull()
-            ?: return Route("Нельзя однозначно выбрать профиль. $MANUAL")
+            ?: return Route("Тип другого профиля не подтверждён. $MANUAL")
         if (users.isQuietModeEnabled(candidate)) return Route("Профиль приостановлен. Включите рабочие приложения в Android.")
         if (!users.isUserUnlocked(candidate)) return Route(LOCKED)
-        if (candidate !in eligible) return Route("Рабочая копия ModKit недоступна. Проверьте установку и разрешение администратора. $MANUAL")
-        val label = cross.getProfileSwitchingLabel(candidate)
-        return Route("ModKit открыт вне рабочего профиля. Доступен переход «$label». Тип профиля будет проверен при открытии.", candidate)
+        if (candidate !in eligible) return Route("Рабочая копия ModKit недоступна. Android не предложил переход. Установку и разрешения в другом профиле проверить нельзя. $MANUAL")
+        return Route("Здесь доступен только пример. Android предлагает другую копию ModKit. Её профиль проверим после перехода.", candidate)
     } catch (_: RuntimeException) {
         return Route("Android не разрешил проверить профиль. $MANUAL")
     }
@@ -81,19 +80,19 @@ internal fun WorkEntry(onExit: () -> Unit) {
     }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Каталог", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text("С чего начать", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 DiagnosticsButton()
             }
             Text(route.message)
             if (route.target != null) Button(onClick = { pending = route }) { Text("Открыть другой профиль") }
             if (notice.isNotEmpty()) Text(notice)
             Row {
-            OutlinedButton(onClick = { route = inspect(context); refresh++; notice = "" }) { Text("Обновить статус") }
-            TextButton(onClick = { route = inspect(context); center = true }) { Text("Мои варианты") }
+                OutlinedButton(onClick = { route = inspect(context); refresh++; notice = "" }) { Text("Обновить статус") }
+                TextButton(onClick = { route = inspect(context); center = true }) { Text("Мои варианты") }
             }
-            Text("Исходный APK не меняется. Для несовместимых приложений профиль не создаётся.",
+            Text("Меняется только вид тестового приложения при запуске. Файл и личные данные не изменяются.",
                 style = MaterialTheme.typography.bodySmall)
             LocalCatalog(refresh) { pkg ->
                 route = inspect(context)
@@ -104,8 +103,8 @@ internal fun WorkEntry(onExit: () -> Unit) {
     }
     pending?.let { choice ->
         AlertDialog(onDismissRequest = { cancel() },
-            title = { Text("Открыть ModKit в другом профиле?") },
-            text = { Text("Продолжайте только с разрешения владельца профиля. Личные файлы и настройки не передаются.") },
+            title = { Text("Открыть другую копию ModKit?") },
+            text = { Text("Только для выделенного профиля с разрешением владельца. Если профиль чужой или его назначение неизвестно, нажмите «Отмена».") },
             dismissButton = { TextButton(onClick = { cancel() }) { Text("Отмена") } },
             confirmButton = { TextButton(onClick = {
                 pending = null

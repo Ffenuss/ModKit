@@ -110,9 +110,9 @@ internal fun VariantTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, 
         pick { create.launch(if (app == DisplayContract.READER) "ModKitReader.txt" else "ModKitGame.txt") }
     }) { Text("Экспорт") }
     preview?.let { p ->
-        val description = p.file.reader?.let { "${it.theme} · ${it.textSp} sp" } ?: "28 sp"
+        val description = p.file.reader?.let { "${if (it.theme == "night") "Ночь" else "Сепия"} · ${it.textSp} sp" } ?: "28 sp"
         val suffix = if (p.destination == p.file.name) "" else " Имя занято. Создать копию «${p.destination}»."
-        AlertDialog(onDismissRequest = { preview = null }, title = { Text("Импорт ${app.pkg} · APK $version") },
+        AlertDialog(onDismissRequest = { preview = null }, title = { Text("Импорт · ${if (app == DisplayContract.GAME) "Testgame" else "Reader"} · версия $version") },
             text = { Text("«${p.file.name}» · $description.$suffix Без запуска.") },
             dismissButton = { TextButton(onClick = { preview = null }) { Text("Отмена") } },
             confirmButton = { TextButton(onClick = {

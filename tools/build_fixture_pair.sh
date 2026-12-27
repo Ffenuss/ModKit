@@ -25,13 +25,18 @@ compile_apk() {
 shared=()
 if [[ $entry == ProfileGame ]]; then
   shared=("$contract" "$(dirname "$contract")/ManagedProfile.java" tools/fixture/DisplayReceiver.java)
-  java -m jdk.compiler/com.sun.tools.javac.Main -d "$work/checks" "$contract" "$(dirname "$contract")/ReaderReview.java" "$(dirname "$contract")/ReaderFile.java" "$(dirname "$contract")/Variant.java" tools/fixture/{ContractChecks,ReviewChecks,FileChecks}.java
+  java -m jdk.compiler/com.sun.tools.javac.Main -d "$work/checks" "$contract" "$(dirname "$contract")/ReaderReview.java" "$(dirname "$contract")/ReaderFile.java" "$(dirname "$contract")/Variant.java" "$(dirname "$contract")/ProfileChoice.java" tools/fixture/{ContractChecks,ReviewChecks,FileChecks,ProfileChoiceChecks}.java
+  java -cp "$work/checks" ProfileChoiceChecks
   java -cp "$work/checks" FileChecks
   java -cp "$work/checks" ContractChecks
   java -cp "$work/checks" io.github.ffenuss.modkit.space.ReviewChecks
   compile_apk reader tools/fixture/Reader.java "${shared[@]}"
 fi
-compile_apk game testgame/src/main/java/dev/modkit/fixture/*.java "tools/fixture/${entry}.java" "${shared[@]}"
+if [[ $entry == ProfileGame ]]; then
+  compile_apk game tools/fixture/ProfileGame.java "${shared[@]}"
+else
+  compile_apk game testgame/src/main/java/dev/modkit/fixture/*.java "tools/fixture/${entry}.java"
+fi
 keytool -genkeypair -keystore "$work/other.jks" -storepass android -alias other -keyalg RSA -validity 30 -dname CN=Negative
 for mode in "${modes[@]}"; do
   key=test
@@ -43,10 +48,11 @@ for mode in "${modes[@]}"; do
   endpoint=""
   target=game
   if [[ $entry == ProfileGame ]]; then
+    pkg=dev.modkit.guide.game
     activity=ProfileGame
     spec='v1:1:textSp:int:28'
     if [[ $mode == reader* ]]; then
-      pkg=dev.modkit.reader
+      pkg=dev.modkit.guide.reader
       activity=Reader
       target=reader
       case "$mode" in
@@ -63,7 +69,7 @@ for mode in "${modes[@]}"; do
     if [[ $mode == catalog ]]; then pkg=dev.modkit.catalogsample; fi
     if [[ $mode != absent_contract && $mode != catalog ]]; then
       endpoint=$(cat <<XML
-<activity android:name="$pkg.$activity\$Configured" android:taskAffinity="$pkg.configured" android:exported="true" android:permission="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY">
+<activity android:name="$pkg.$activity\$Configured" android:taskAffinity="$pkg.configured" android:exported="true" android:permission="io.github.ffenuss.modkit.guide.permission.OWNED_DISPLAY">
 <meta-data android:name="dev.modkit.optin.DISPLAY" android:value="$spec"/>
 </activity>
 XML
@@ -74,12 +80,20 @@ XML
     activity=SessionGame
   fi
   namespace=dev.modkit.fixture
-  if [[ $mode == reader* ]]; then namespace=$pkg; fi
+  host=io.github.ffenuss.modkit.test
+  label=$activity
+  if [[ $entry == ProfileGame ]]; then
+    namespace=dev.modkit.guide.game
+    host=io.github.ffenuss.modkit.guide
+    label="Testgame Старт"
+    if [[ $mode == reader* ]]; then namespace=$pkg; label="Reader Старт"; fi
+    if [[ $mode == catalog ]]; then label="Пример без настроек"; fi
+  fi
   cat > "$work/AndroidManifest.xml" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$pkg" android:versionCode="$version">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
-<queries><package android:name="dev.modkit.fixture"/><package android:name="io.github.ffenuss.modkit.test"/></queries>
-<application android:debuggable="true" android:allowBackup="false" android:label="$activity">
+<queries><package android:name="dev.modkit.fixture"/><package android:name="$host"/></queries>
+<application android:debuggable="true" android:allowBackup="false" android:label="$label">
 $endpoint
 <activity android:name="$namespace.$activity" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

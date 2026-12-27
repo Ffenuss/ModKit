@@ -10,7 +10,7 @@ restore = scenario in ("restore", "race")
 mode = "reader" if restore or scenario in ("upgrade2", "upgrade3", "upgrade4") else scenario
 if scenario in ("game_save", "center"):
     mode = "launch"
-button = "Запустить тестовую сессию"
+button = "Применить и открыть игру" if len(sys.argv) == 3 else "Запустить тестовую сессию"
 expected = {
     "catalog": "Профиль несовместим",
     "signature": "Подписи тестовых сборок не совпадают",
@@ -19,8 +19,8 @@ expected = {
     "launch": button,
     "reader": "Применить вариант",
     "race_result": "Профиль изменился",
-    "absent_contract": "Нет контракта настройки",
-    "invalid_contract": "Недопустимый контракт настройки",
+    "absent_contract": "Приложение не объявило настройки",
+    "invalid_contract": "Описание настроек не поддерживается",
     "absent": "Нет видимого рабочего профиля",
     "missing": "Рабочая копия ModKit недоступна",
     "stopped": "Профиль заблокирован или остановлен",
@@ -32,7 +32,7 @@ def shell(*args):
     return subprocess.check_output(["adb", "shell", *args], text=True, timeout=30)
 
 
-app = "io.github.ffenuss.modkit.test"
+app = "io.github.ffenuss.modkit.guide" if len(sys.argv) == 3 else "io.github.ffenuss.modkit.test"
 user = ["--user", sys.argv[2]] if len(sys.argv) == 3 else []
 activity = "ProfileGame$Configured" if user else "SessionGame"
 if mode == "reader":
@@ -43,12 +43,13 @@ def tap(label):
         shell("uiautomator", "dump", "/sdcard/route.xml")
         tree = ET.fromstring(shell("cat", "/sdcard/route.xml"))
         for node in tree.iter("node"):
-            if node.get("text") == label:
+            if node.get("text") == label or node.get("content-desc") == label:
                 x, y, r, b = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                 shell("input", "tap", str((x + r) // 2), str((y + b) // 2))
                 print("Tapped", label, flush=True)
                 return
-        if label in ("Новый вариант", "Загрузить Вариант 1", "Сравнить Вариант 1",
+        if label in ("Другие приложения", "Пример без настроек", "Проверить приложение · Reader · Читалка",
+                     "Новый вариант", "Загрузить Вариант 1", "Сравнить Вариант 1",
                      "Экспорт", "Импорт", "Сохранить вариант", "Применить вариант") and any(
                 n.get("scrollable") == "true" and n.get("package") == app for n in tree.iter("node")):
             shell("input", "swipe", "450", "1100", "450", "730", "400")
@@ -110,13 +111,24 @@ def snapshot():
     return shell("cat", "/sdcard/beta.xml")
 
 
+def capture(name, owner):
+    from pathlib import Path
+    if shell("getprop", "ro.kernel.qemu").strip() != "1":
+        raise SystemExit("Screenshots require disposable emulator")
+    tree = ET.fromstring(snapshot())
+    if not any(n.get("package") == owner for n in tree.iter("node")):
+        raise SystemExit("Unexpected screenshot owner")
+    Path("guide-ui").mkdir(exist_ok=True)
+    Path("guide-ui", name + ".png").write_bytes(subprocess.check_output(["adb", "exec-out", "screencap", "-p"]))
+
+
 def reopen():
     shell("am", "force-stop", *user, app)
     shell("am", "start", "-W", *user, "-n", app + "/io.github.ffenuss.modkit.MainActivity")
     doc = snapshot()
     if "Подтвердить запуск" in doc or "Сохранить копию" in doc:
         raise SystemExit("Previous consent restored")
-    tap("Проверить читалку")
+    tap("Проверить приложение · Reader · Читалка")
 
 
 if scenario == "race_result":
@@ -132,7 +144,14 @@ if user:
     if mode in ("catalog", "cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
         tap("Открыть другой профиль")
         tap("Отмена" if mode == "cancel" else "Продолжить")
+        if mode != "cancel":
+            for _ in range(5):
+                if "Рабочий профиль подтверждён" in snapshot():
+                    break
+            else:
+                raise SystemExit("No verified work screen")
         if scenario == "game_save":
+            capture("work", app)
             tap("Диагностика")
             report = snapshot()
             for field in ("ModKit 0.0.30", "API ", "ABI ·", "текущий рабочий", "Последняя ошибка · ANALYSIS"):
@@ -148,8 +167,8 @@ if user:
                 for _ in range(5):
                     shell("uiautomator", "dump", "/sdcard/center.xml")
                     doc = shell("cat", "/sdcard/center.xml")
-                    if "dev.modkit.reader · Вариант 1 · Устарел" in doc and (
-                        ("dev.modkit.fixture · " + game + " · Готов") in doc if game else "dev.modkit.fixture" not in doc):
+                    if "Reader · Вариант 1 · Устарел" in doc and (
+                        ("Testgame · " + game + " · Готов") in doc if game else "Testgame · " not in doc):
                         return
                 raise SystemExit("Unexpected variant list " + repr(re.findall('text="([^"]+)"', doc)))
             center_check("Игра 1")
@@ -167,7 +186,9 @@ if user:
             print("Confirmed cancellation, rename, isolated removal and preserved Reader variant")
             sys.exit(0)
         if mode == "catalog":
-            tap("dev.modkit.catalogsample")
+            tap("Другие приложения")
+            tap("Пример без настроек")
+            tap("Технические сведения")
             require_status(expected)
             xml = shell("cat", "/sdcard/status.xml")
             for marker in ("Версия 1", "Подпись SHA-256", "движок не определён", "Обычный запуск"):
@@ -184,15 +205,15 @@ if user:
                 time.sleep(0.5)
             raise SystemExit("Ordinary launch failed")
         if mode != "cancel":
-            tap("Проверить читалку" if mode == "reader" else "Проверить тестовую игру")
+            tap("Проверить приложение · Reader · Читалка" if mode == "reader" else "Проверить приложение · Testgame · Игра")
 else:
     shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
           "--ez", "open_profiles", "true")
 if scenario == "game_save":
-    tap("Сохранить игру")
+    tap("Сохранить пример")
 if mode == "reader":
     if scenario == "upgrade3":
-        require_status("Недопустимый контракт настройки")
+        require_status("Описание настроек не поддерживается")
         sys.exit(0)
     if scenario in ("upgrade2", "upgrade4"):
         require_status("Устаревшие варианты: " + ("2" if scenario == "upgrade2" else "3"))
@@ -225,7 +246,7 @@ if mode == "reader":
                     time.sleep(0.5)
                 else:
                     raise SystemExit("SAF did not return a ModKit copy preview")
-                if not all(t in preview for t in ("Имя занято", "Вариант 4", "Вариант 5", "sepia", "30 sp")):
+                if not all(t in preview for t in ("Имя занято", "Вариант 4", "Вариант 5", "Сепия", "30 sp")):
                     raise SystemExit("Incorrect duplicate preview " + repr(re.findall('text="([^"]+)"', preview)))
                 if action == "interrupt":
                     reopen()
@@ -259,7 +280,7 @@ if mode == "reader":
         try:
             time.sleep(2)
             landscape = snapshot()
-            if "dev.modkit.reader" not in landscape or "Версия 1" not in landscape:
+            if "Reader · Читалка" not in landscape or "Версия 1" not in landscape:
                 raise SystemExit("Reader route lost on rotation")
             print("Reader route visible, reported rotation", ET.fromstring(landscape).get("rotation"))
         finally:
@@ -273,7 +294,7 @@ if mode == "reader":
         print("Cancelled before dispatch")
         tap("Новый вариант")
         tap("Сепия")
-        tap("30 sp")
+        tap("Крупный")
         tap("Сохранить вариант")
 for attempt in range(10):
     shell("uiautomator", "dump", "/sdcard/pair.xml")
@@ -289,11 +310,26 @@ for attempt in range(10):
     if mode not in ("launch", "reader"):
         if mode in ("absent", "missing", "stopped") and "Открыть другой профиль" in labels:
             raise SystemExit("Unavailable switch offered")
+        if mode == "absent":
+            if not any("С чего начать" in t for t in labels) or any("dev.modkit." in t for t in labels):
+                raise SystemExit("Unexpected first launch")
+            capture("start", app)
+            tap("Проверить приложение · Reader · Читалка")
+            tap("Ночь")
+            tap("Обычный")
+            doc = snapshot()
+            if "Только пример в ModKit" not in doc or any(t in doc for t in ("Применить вариант", "Сохранить вариант", "Обычный запуск")):
+                raise SystemExit("Personal preview not isolated")
+            capture("preview", app)
+        if mode == "invalid_contract":
+            capture("refusal", app)
         if button in labels:
             raise SystemExit("Incompatible pair has launch action")
         break
     x, y, right, bottom = map(int, re.findall(r"\d+", match.attrib["bounds"]))
     shell("input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+    if mode == "launch" and user:
+        tap("Подтвердить запуск")
     if mode == "reader":
         shell("uiautomator", "dump", "/sdcard/confirm.xml")
         wanted = "Вариант 1 · Ночь · 24 sp" if restore else "Вариант 2 · Сепия · 30 sp"
@@ -318,11 +354,21 @@ for attempt in range(10):
     if user:
         shell("uiautomator", "dump", "/sdcard/display.xml")
         screen = shell("cat", "/sdcard/display.xml")
-        effect = "Large game status 28sp"
+        effect = "Настройки применены · крупный текст"
         if mode == "reader":
-            effect = "Reader · Night · 24sp" if restore or scenario == "upgrade2" else "Reader · Sepia · 30sp"
+            effect = "Ночь · 24" if restore or scenario == "upgrade2" else "Сепия · 30"
         if effect not in screen:
             raise SystemExit("Missing configured game status")
+        if mode == "launch":
+            def bounds(prefix):
+                return list(map(int, re.findall(r"\d+", next(n.get("bounds") for n in
+                    ET.fromstring(screen).iter("node") if n.get("text", "").startswith(prefix)))))
+            heading, health = bounds(effect), bounds("Здоровье · 100")
+            if not (0 < heading[1] < heading[3] <= health[1] < health[3]):
+                raise SystemExit("Overlapping game status")
+            capture("game", "dev.modkit.guide.game")
+        elif scenario == "reader":
+            capture("reader", "dev.modkit.guide.reader")
         print("Verified", effect)
     break
 else:

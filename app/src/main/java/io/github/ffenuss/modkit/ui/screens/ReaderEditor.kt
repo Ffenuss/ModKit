@@ -126,7 +126,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     val theme = if (night) "Ночь" else "Сепия"
     val paper = if (night) Color(0xff101826) else Color(0xffefdab1)
     val ink = if (night) Color(0xffe0eaff) else Color(0xff202020)
-    Text("Пример текста", Modifier.fillMaxWidth().background(paper).padding(10.dp),
+    Text("На берегу тихо шумит лес.", Modifier.fillMaxWidth().background(paper).padding(10.dp),
         color = ink, fontSize = draft.textSp.sp, lineHeight = (draft.textSp + 4).sp)
     for (field in defaults.controls()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,7 +138,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
                 }
                 ReaderSettings.Field.TEXT_SP -> for (size in ReaderSettings.SIZES) {
                     FilterChip(selected = draft.textSp == size, enabled = enabled,
-                        onClick = { draft = ReaderSettings.of(draft.theme, size) }, label = { Text("$size sp") })
+                        onClick = { draft = ReaderSettings.of(draft.theme, size) }, label = { Text(if (size == 24) "Обычный" else "Крупный") })
                 }
                 else -> error("Неизвестное поле")
             }
@@ -207,8 +207,8 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
             title = { Text("Сравнение настроек") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${dialog.source} · APK ${dialog.review.sourceVersion} · ${describe(old)}")
-                    Text("APK $version по умолчанию · ${describe(defaults)}")
+                    Text("${dialog.source} · версия ${dialog.review.sourceVersion} · ${describe(old)}")
+                    Text("Версия $version по умолчанию · ${describe(defaults)}")
                     for ((field, status) in dialog.review.changes) {
                         val key = if (field == ReaderSettings.Field.THEME) "Тема" else "Размер текста"
                         val reason = when (status) {

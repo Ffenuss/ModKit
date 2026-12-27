@@ -1,4 +1,4 @@
-package dev.modkit.reader;
+package dev.modkit.guide.reader;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -9,6 +9,7 @@ public class Reader extends Activity {
     public static final class Configured extends Reader {}
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         boolean night = this instanceof Configured;
         if (night) {
             try {
@@ -28,7 +29,10 @@ public class Reader extends Activity {
         page.setTextSize(size);
         page.setBackgroundColor(sepia ? 0xffefdab1 : night ? 0xff101826 : 0xfffaf8ef);
         page.setTextColor(night && !sepia ? 0xffe0eaff : 0xff202020);
-        page.setText((sepia ? "Reader · Sepia" : night ? "Reader · Night" : "Reader · Day") + " · " + size + "sp");
+        page.setPadding(36, 72, 36, 72);
+        page.setText((sepia ? "Сепия" : night ? "Ночь" : "День") + " · " + size +
+                (night ? "\nНастройки применены" : "\nОбычный запуск") +
+                "\n\nНа берегу тихо шумит лес." + (night ? "" : "\n\nВыберите тему в ModKit Старт."));
         setContentView(page);
         if (night) android.util.Log.i("OwnedProfile", "Reader theme=" + getIntent().getStringExtra("theme") + " size=" + size + " digest=" +
                 getIntent().getStringExtra("profile") + " uid=" + android.os.Process.myUid() + " count=" + count);

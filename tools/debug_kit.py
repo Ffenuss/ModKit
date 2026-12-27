@@ -41,7 +41,7 @@ def inspect(apk, package, version):
                       "NativeMetricAccessibilityService", "SpaceReadOnlyMenuProvider", "RepackedInstallStatusReceiver"):
         require(forbidden not in manifest, "forbidden beta manifest entry " + forbidden)
     with zipfile.ZipFile(apk) as z:
-        if package == "io.github.ffenuss.modkit.test":
+        if package == "io.github.ffenuss.modkit.guide":
             from beta_boundary import verify
             verify(z, root)
         for path in z.namelist():
@@ -66,8 +66,8 @@ def inspect(apk, package, version):
 def main():
     kit.mkdir()
     rows = []
-    packages = [("host", "io.github.ffenuss.modkit.test", 30),
-                ("single", "dev.modkit.fixture", 1), ("reader", "dev.modkit.reader", 1)]
+    packages = [("host", "io.github.ffenuss.modkit.guide", 30),
+                ("single", "dev.modkit.guide.game", 1), ("reader", "dev.modkit.guide.reader", 1)]
     for name, package, version in packages:
         apk = kit / (name + ".apk")
         shutil.copyfile(source / apk.name, apk)

@@ -13,7 +13,7 @@ public final class DisplayReceiver {
 
     public static boolean accepts(Activity activity) throws Exception {
         if (!ManagedProfile.current(activity)) return false;
-        String host = "io.github.ffenuss.modkit.test";
+        String host = "io.github.ffenuss.modkit.guide";
         String pkg = activity.getPackageName();
         PackageManager pm = activity.getPackageManager();
         if (pm.checkSignatures(host, pkg) != PackageManager.SIGNATURE_MATCH ||

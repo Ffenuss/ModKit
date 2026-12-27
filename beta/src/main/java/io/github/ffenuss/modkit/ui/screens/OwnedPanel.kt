@@ -37,8 +37,8 @@ internal fun OwnedSessionPanel(choice: DisplayContract, onSaved: (Identity) -> U
                 ready = result
                 val profile = result.profile
                 val version = profile.source.versionCode
-                message = if (choice == DisplayContract.READER) "Профиль готов · Читалка · APK $version · профиль v2"
-                    else "Профиль готов · ${choice.pkg} · v1 · textSp = ${result.setting}"
+                message = if (choice == DisplayContract.READER) "Проверка пройдена. Выберите тему и размер, затем сохраните пример."
+                    else "Проверка пройдена. Сохраните пример, затем запустите игру."
                 onSaved(profile)
                 if (previous != null) {
                     val selected = withContext(Dispatchers.IO) {

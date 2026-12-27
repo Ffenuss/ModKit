@@ -12,6 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ffenuss.modkit.space.DisplayContract
@@ -43,22 +47,72 @@ internal fun LocalCatalog(refresh: Int, select: (String) -> Unit) {
         if (unavailable) BetaError.CATALOG.record(context)
         value = result.getOrDefault(emptyList())
     }
-    Text("Приложения текущего профиля", style = MaterialTheme.typography.titleMedium)
     if (apps == null) LinearProgressIndicator()
-    if (unavailable) Text("Каталог недоступен. Проверьте доступ и нажмите «Обновить статус».")
-    else if (apps?.isEmpty() == true) Text("Нет доступных приложений с ярлыком")
+    if (unavailable) Text("Список недоступен. Нажмите «Обновить статус».")
+    var more by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    if (apps.orEmpty().size > 8) OutlinedTextField(query, { query = it }, label = { Text("Поиск по пакету") })
-    apps.orEmpty().filter { it.contains(query, true) }.take(40).forEach { pkg ->
-        OutlinedButton(onClick = { select(pkg) }) {
-            Text(when (pkg) {
-                DisplayContract.GAME.pkg -> "Проверить тестовую игру"
-                DisplayContract.READER.pkg -> "Проверить читалку"
-                else -> pkg
-            })
+    for (item in DisplayContract.values()) {
+        val game = item == DisplayContract.GAME
+        val title = if (game) "Testgame · Игра" else "Reader · Читалка"
+        val found = item.pkg in apps.orEmpty()
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(if (game) "Увеличить строку здоровья" else "Выбрать тему и размер текста")
+                if (found) Button(onClick = { select(item.pkg) },
+                    modifier = Modifier.semantics { contentDescription = "Проверить приложение · $title" }) {
+                    Text("Проверить приложение")
+                } else if (apps != null && !unavailable) {
+                    Text("В этом профиле приложение не видно. Нужна копия из того же комплекта.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
     }
-    if (apps.orEmpty().count { it.contains(query, true) } > 40) Text("Показаны первые 40. Уточните поиск.")
+    TextButton(onClick = { more = !more }) { Text(if (more) "Скрыть список" else "Другие приложения") }
+    if (!more) return
+    Text("Только сведения и обычный запуск. Настройки не создаются.")
+    val other = apps.orEmpty().filter { pkg -> DisplayContract.values().none { it.pkg == pkg } }
+    if (other.size > 8) OutlinedTextField(query, { query = it }, label = { Text("Поиск по имени") })
+    val names by produceState<List<Pair<String,String>>>(emptyList(), other) {
+        value = withContext(Dispatchers.IO) {
+            other.mapNotNull { pkg ->
+                runCatching {
+                    val pm = context.packageManager
+                    pkg to pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().take(64)
+                }.getOrNull()
+            }
+        }
+    }
+    val matches = names.filter { it.second.contains(query, true) }
+    for ((pkg, label) in matches.take(40)) {
+        OutlinedButton(onClick = { select(pkg) }) { Text(label) }
+    }
+    if (matches.size > 40) Text("Показаны первые 40. Уточните поиск.")
+}
+
+@Composable
+private fun PersonalExample(game: Boolean) {
+    var large by remember { mutableStateOf(true) }
+    var sepia by remember { mutableStateOf(true) }
+    Text("Только пример в ModKit", style = MaterialTheme.typography.titleLarge)
+    Text("Рабочее окружение здесь не подтверждено. Сохранение и применение отключены. Настройки приложения не изменятся.")
+    if (!game) Row {
+        FilterChip(!sepia, { sepia = false }, { Text("Ночь") })
+        FilterChip(sepia, { sepia = true }, { Text("Сепия") })
+    }
+    Row {
+        FilterChip(!large, { large = false }, { Text("Обычный") })
+        FilterChip(large, { large = true }, { Text("Крупный") })
+    }
+    val size = if (game) { if (large) 28 else 19 } else if (large) 30 else 24
+    val dark = !game && !sepia
+    Surface(color = if (dark) Color(0xff101826) else Color(0xffefdab1),
+        contentColor = if (dark) Color.White else Color(0xff202020), modifier = Modifier.fillMaxWidth()) {
+        Text(if (game) "Здоровье · 100" else "На берегу тихо шумит лес.", Modifier.padding(16.dp),
+            fontSize = size.sp, lineHeight = (size + 6).sp)
+    }
+    Text("Для запуска с настройками нужна разрешённая рабочая копия ModKit и этого приложения. Можно закончить на этом шаге.")
 }
 
 private data class Facts(val version: Long, val engine: String, val signature: String)
@@ -101,9 +155,10 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val choice = DisplayContract.values().singleOrNull { it.pkg == pkg }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TextButton(onClick = back) { Text("Назад") }
-                Text(pkg)
+                Text(when(choice) { DisplayContract.GAME -> "Testgame · Игра"; DisplayContract.READER -> "Reader · Читалка"; null -> "О приложении" })
             }
             val current = info
             if (current == null) {
@@ -111,17 +166,17 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
                 if (failed) TextButton(onClick = { retry++ }) { Text("Повторить анализ") }
                 return@Column
             }
-            Text("Версия ${current.version} · ${current.engine}")
+            Text("Сведения получены · Версия ${current.version}")
             TextButton(onClick = { details = !details }) {
-                Text("Подпись SHA-256 · " + current.signature.take(12))
+                Text("Технические сведения")
             }
-            if (details) Text(current.signature)
-            val choice = DisplayContract.values().singleOrNull { it.pkg == pkg }
+            if (details) Text("$pkg · ${current.engine}\nПодпись SHA-256 · ${current.signature}")
             if (work && choice != null) {
                 OwnedSessionPanel(choice) {}
+            } else if (choice != null) {
+                PersonalExample(choice == DisplayContract.GAME)
             } else {
-                Text(if (choice == null) "Профиль несовместим · только обычный запуск"
-                    else "Профиля нет · настройка доступна в рабочем профиле")
+                Text("Профиль несовместим · только обычный запуск")
                 if (failed) Text("Приложение изменилось или недоступно")
                 OutlinedButton(onClick = {
                     scope.launch {

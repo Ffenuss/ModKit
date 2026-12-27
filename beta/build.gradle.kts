@@ -8,7 +8,7 @@ val shared = layout.buildDirectory.dir("generated/owned").get().asFile
 val syncOwned by tasks.registering(Sync::class) {
     val root = "io/github/ffenuss/modkit"
     from(rootProject.file("app/src/main/java")) {
-        for (type in listOf("DisplayContract", "ReaderFile", "ReaderReview", "Variant", "ManagedProfile"))
+        for (type in listOf("DisplayContract", "ReaderFile", "ReaderReview", "Variant", "ManagedProfile", "ProfileChoice"))
             include("$root/space/$type.java")
         for (screen in listOf("WorkEntry", "LocalCatalog", "BetaDiagnostics", "ReaderEditor", "ReaderTransfer", "VariantCenter"))
             include("$root/ui/screens/$screen.kt")
@@ -21,7 +21,7 @@ android {
     namespace = "io.github.ffenuss.modkit"
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig {
-        applicationId = "io.github.ffenuss.modkit.test"
+        applicationId = "io.github.ffenuss.modkit.guide"
         minSdk = 26
         targetSdk = 36
         versionCode = 30

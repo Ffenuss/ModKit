@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ffenuss.modkit.space.DisplayContract
 import io.github.ffenuss.modkit.space.OwnedSession
 import io.github.ffenuss.modkit.space.Variant
@@ -55,13 +56,13 @@ internal fun VariantCenter(work: Boolean, back: () -> Unit, select: (VariantRow)
             TextButton(onClick = back) { Text("К каталогу") }
             Text(if (work) "Варианты · рабочий профиль" else "Варианты · текущий профиль")
             TextButton(onClick = { refresh++ }, enabled = !busy && rows != null) { Text("Проверить снова") }
-            if (rows == null) Text("Проверка APK…")
+            if (rows == null) Text("Проверка приложений…")
             else if (rows.isNullOrEmpty()) Text("Нет вариантов. Выберите приложение в каталоге рабочего профиля.")
             if (error.isNotEmpty()) Text(error)
             for (row in rows.orEmpty()) {
                 HorizontalDivider()
-                Text("${row.app.pkg} · ${row.name} · ${row.status}")
-                row.value?.let { Text("APK ${it.version} · SHA-256 ${it.hash.take(16)}…") }
+                Text("${if (row.app == DisplayContract.GAME) "Testgame" else "Reader"} · ${row.name} · ${row.status}")
+                row.value?.let { Text("Версия ${it.version}") }
                 if (row.value != null && work) TextButton(onClick = { select(row) }) {
                     Text(if (row.status == "Готов") "Просмотр и запуск" else "Повторить анализ и пересоздать")
                 }
@@ -83,7 +84,7 @@ internal fun VariantCenter(work: Boolean, back: () -> Unit, select: (VariantRow)
             title = { Text(if (deleting) "Удалить только вариант?" else "Переименовать вариант?") },
             text = {
                 Column {
-                    Text("${row.app.pkg} · ${row.name}. APK и данные приложения сохранятся.")
+                    Text("${if (row.app == DisplayContract.GAME) "Testgame" else "Reader"} · ${row.name}. Игра или читалка и их данные сохранятся.")
                     if (!deleting) {
                         OutlinedTextField(target, { if (it.length <= 32) target = it }, singleLine = true,
                             label = { Text("Новое имя") })
@@ -124,7 +125,14 @@ internal fun GameEditor(prepared: OwnedSession.Prepared, busy: Boolean, launch: 
     val raw = runCatching { Variant.game(name, hash, version) }.getOrNull()
     val saved = raw != null && all[name] == raw
     val enabled = !busy && !saving
-    Text("Игра · крупный текст 28 sp. Запуск только после нажатия кнопки.")
+    Text("Предпросмотр · крупная строка здоровья")
+    Text("Здоровье · 100", fontSize = 28.sp, lineHeight = 34.sp)
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm && saved) AlertDialog(onDismissRequest = { confirm = false },
+        title = { Text("Применить и открыть игру?") },
+        text = { Text("«$name» увеличит строку здоровья только в рабочей игре.") },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Отмена") } },
+        confirmButton = { TextButton(onClick = { confirm = false; launch(name, raw) }) { Text("Подтвердить запуск") } })
     OutlinedTextField(name, { if (it.length <= 32) name = it }, enabled = enabled, singleLine = true,
         label = { Text("Имя варианта") })
     if (name in all && !saved) Text("Имя занято другой записью. Для новой копии измените имя.")
@@ -144,14 +152,14 @@ internal fun GameEditor(prepared: OwnedSession.Prepared, busy: Boolean, launch: 
             catch (_: Exception) { BetaError.STORAGE.record(context); error = "Не удалось сохранить. Повторите анализ." }
             finally { saving = false }
         }
-    }) { Text("Сохранить игру") }
+    }) { Text("Сохранить пример") }
     Row {
         VariantTransfer(prepared, enabled, name, raw.takeIf { saved }, { saving = it }) { updated, label, _ ->
             records = updated
             name = label
         }
     }
-    Button(enabled = enabled && saved, onClick = { launch(name, raw) }) { Text("Запустить тестовую сессию") }
+    Button(enabled = enabled && saved, onClick = { confirm = true }) { Text("Применить и открыть игру") }
     for ((label, record) in all) {
         if (runCatching { Variant.game(label, hash, version) == record }.getOrDefault(false))
             TextButton(enabled = enabled, onClick = { name = label }) { Text("Загрузить $label") }

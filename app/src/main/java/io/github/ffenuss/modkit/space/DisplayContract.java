@@ -2,11 +2,11 @@ package io.github.ffenuss.modkit.space;
 
 /** Closed protocol shared with the two owned fixtures. No executable metadata. */
 public enum DisplayContract {
-    GAME("dev.modkit.fixture", ".ProfileGame$Configured", "textSp", "int", 28),
-    READER("dev.modkit.reader", ".Reader$Configured", "theme", "enum", "night");
+    GAME("dev.modkit.guide.game", ".ProfileGame$Configured", "textSp", "int", 28),
+    READER("dev.modkit.guide.reader", ".Reader$Configured", "theme", "enum", "night");
 
     public static final String META = "dev.modkit.optin.DISPLAY";
-    public static final String PERMISSION = "io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY";
+    public static final String PERMISSION = "io.github.ffenuss.modkit.guide.permission.OWNED_DISPLAY";
     public final String pkg, endpoint, key, declaration;
     public final Object value;
 
