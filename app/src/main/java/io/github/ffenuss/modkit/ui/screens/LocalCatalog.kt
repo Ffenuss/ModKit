@@ -35,12 +35,18 @@ private fun installed(context: Context): List<String> {
 @Composable
 internal fun LocalCatalog(refresh: Int, select: (String) -> Unit) {
     val context = LocalContext.current
+    var unavailable by remember(refresh) { mutableStateOf(false) }
     val apps by produceState<List<String>?>(null, refresh) {
         value = null
-        value = withContext(Dispatchers.IO) { runCatching { installed(context) }.getOrDefault(emptyList()) }
+        val result = withContext(Dispatchers.IO) { runCatching { installed(context) } }
+        unavailable = result.isFailure
+        if (unavailable) BetaError.CATALOG.record(context)
+        value = result.getOrDefault(emptyList())
     }
     Text("Приложения текущего профиля", style = MaterialTheme.typography.titleMedium)
-    if (apps?.isEmpty() == true) Text("Нет доступных приложений с ярлыком")
+    if (apps == null) LinearProgressIndicator()
+    if (unavailable) Text("Каталог недоступен. Проверьте доступ и нажмите «Обновить статус».")
+    else if (apps?.isEmpty() == true) Text("Нет доступных приложений с ярлыком")
     var query by remember { mutableStateOf("") }
     if (apps.orEmpty().size > 8) OutlinedTextField(query, { query = it }, label = { Text("Поиск по пакету") })
     apps.orEmpty().filter { it.contains(query, true) }.take(40).forEach { pkg ->
@@ -84,9 +90,12 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     var details by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val info by produceState<Facts?>(null, pkg) {
+    var retry by remember { mutableIntStateOf(0) }
+    val info by produceState<Facts?>(null, pkg, retry) {
+        failed = false
         value = withContext(Dispatchers.IO) { runCatching { facts(context, pkg) }.getOrNull() }
         failed = value == null
+        if (failed) BetaError.PACKAGE.record(context)
     }
     BackHandler { back() }
     Surface(Modifier.fillMaxSize()) {
@@ -99,6 +108,7 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
             val current = info
             if (current == null) {
                 Text(if (failed) "APK недоступен. Обновите каталог." else "Анализ APK…")
+                if (failed) TextButton(onClick = { retry++ }) { Text("Повторить анализ") }
                 return@Column
             }
             Text("Версия ${current.version} · ${current.engine}")
@@ -121,6 +131,7 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
                         check(intent.component?.packageName == pkg)
                         context.startActivity(intent)
                         }.isFailure
+                        if (failed) BetaError.LAUNCH.record(context)
                     }
                 }) { Text("Обычный запуск") }
             }

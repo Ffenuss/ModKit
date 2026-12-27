@@ -21,7 +21,8 @@ internal object OwnedSession {
     data class Prepared(val profile: DeveloperProfile, val choice: DisplayContract?, val setting: Any?)
 
     @Suppress("DEPRECATION")
-    fun prepare(context: Context, choice: DisplayContract?, previous: Prepared? = null): Prepared {
+    fun prepare(context: Context, choice: DisplayContract?, previous: Prepared? = null,
+                signal: AtomicCancellationSignal = AtomicCancellationSignal()): Prepared {
         check(BuildConfig.DEBUG)
         val managed = managedBuild(context)
         check(managed == (choice != null))
@@ -71,7 +72,7 @@ internal object OwnedSession {
         val results = apps.mapIndexed { i, app ->
             val file = File(app.sourceDir)
             check(file.length() in 1L..16_777_216L) { "Недопустимый размер APK" }
-            FastArtifactIndexer.index(listOf(file), AtomicCancellationSignal(), ProgressSink { }).also {
+            FastArtifactIndexer.index(listOf(file), signal, ProgressSink { }).also {
                 check(it.index.artifactSha256 == pins[if (choice == DisplayContract.READER) version.toInt() else i]) { "APK ${app.packageName} отличается от проверенной сборки" }
             }
         }
@@ -88,6 +89,7 @@ internal object OwnedSession {
         }
         if (saved != null && saved.matches(pkg, version, digest) && saved.apkCount == 1) return Prepared(saved, choice, setting)
         val profile = DeveloperProfile.create(source, results.first().index, 0, emptyList(), true)
+        if (signal.isCancelled()) throw java.util.concurrent.CancellationException()
         DeveloperProfiles.save(context, profile)
         check(DeveloperProfiles.read(context, digest) == profile) { "Не удалось сохранить профиль" }
         return Prepared(profile, choice, setting)

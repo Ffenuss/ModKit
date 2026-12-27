@@ -51,6 +51,7 @@ internal fun VariantTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, 
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                BetaError.DOCUMENT.record(context)
                 notice = "Операция отклонена. Проверьте доступ к документу и совместимость APK."
             } finally { lock(false) }
         }
@@ -84,6 +85,7 @@ internal fun VariantTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, 
                 } to cert
             }
             val file = result.first.getOrElse {
+                BetaError.FORMAT.record(context)
                 notice = (it as? IllegalArgumentException)?.message ?: "Не удалось прочитать файл"
                 return@task
             }
@@ -98,6 +100,7 @@ internal fun VariantTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, 
         try { action() } catch (_: Exception) {
             lock(false)
             outgoing = null
+            BetaError.PICKER.record(context)
             notice = "Системный выбор файла недоступен"
         }
     }

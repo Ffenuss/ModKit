@@ -54,6 +54,7 @@ internal fun VariantCenter(work: Boolean, back: () -> Unit, select: (VariantRow)
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
             TextButton(onClick = back) { Text("К каталогу") }
             Text(if (work) "Варианты · рабочий профиль" else "Варианты · текущий профиль")
+            TextButton(onClick = { refresh++ }, enabled = !busy && rows != null) { Text("Проверить снова") }
             if (rows == null) Text("Проверка APK…")
             else if (rows.isNullOrEmpty()) Text("Нет вариантов. Выберите приложение в каталоге рабочего профиля.")
             if (error.isNotEmpty()) Text(error)
@@ -100,7 +101,7 @@ internal fun VariantCenter(work: Boolean, back: () -> Unit, select: (VariantRow)
                         withContext(Dispatchers.IO) { variants(row.app).change(context, row.name, row.raw, destination) }
                         error = ""
                     } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { error = "Не удалось изменить запись. Проверьте имя и состояние варианта." }
+                    catch (_: Exception) { BetaError.STORAGE.record(context); error = "Не удалось изменить запись. Проверьте имя и состояние варианта." }
                     finally { busy = false; refresh++ }
                 }
             }) { Text(if (deleting) "Подтвердить удаление" else "Подтвердить имя") } })
@@ -140,7 +141,7 @@ internal fun GameEditor(prepared: OwnedSession.Prepared, busy: Boolean, launch: 
                 }
                 error = ""
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { error = "Не удалось сохранить. Повторите анализ." }
+            catch (_: Exception) { BetaError.STORAGE.record(context); error = "Не удалось сохранить. Повторите анализ." }
             finally { saving = false }
         }
     }) { Text("Сохранить игру") }

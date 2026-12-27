@@ -92,6 +92,20 @@ def require_status(fragment):
     raise SystemExit("Missing status " + fragment + repr(labels))
 
 
+def snapshot():
+    shell("uiautomator", "dump", "/sdcard/beta.xml")
+    return shell("cat", "/sdcard/beta.xml")
+
+
+def reopen():
+    shell("am", "force-stop", *user, app)
+    shell("am", "start", "-W", *user, "-n", app + "/io.github.ffenuss.modkit.MainActivity")
+    doc = snapshot()
+    if "Подтвердить запуск" in doc or "Сохранить копию" in doc:
+        raise SystemExit("Previous consent restored")
+    tap("Проверить читалку")
+
+
 if scenario == "race_result":
     tap("Подтвердить запуск")
     require_status(expected)
@@ -105,6 +119,16 @@ if user:
     if mode in ("catalog", "cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
         tap("Открыть другой профиль")
         tap("Отмена" if mode == "cancel" else "Продолжить")
+        if scenario == "game_save":
+            tap("Диагностика")
+            report = snapshot()
+            for field in ("ModKit 0.0.30", "API ", "ABI ·", "текущий рабочий", "Последняя ошибка · ANALYSIS"):
+                if field not in report:
+                    raise SystemExit("Diagnostic field missing " + field)
+            if any(t in report for t in ("/data/", "/storage/", "content://", "dev.modkit.", "SHA-256")):
+                raise SystemExit("Unexpected diagnostic field")
+            tap("Закрыть")
+            print("Checked local work diagnostics after invalid contract")
         if scenario == "center":
             tap("Мои варианты")
             def center_check(game):
@@ -175,18 +199,51 @@ if mode == "reader":
             tap("Экспорт")
             picker()
             tap("Закрыть")
-            for action in ("Отмена", "Сохранить копию"):
+            for action in ("Отмена", "interrupt", "Сохранить копию"):
                 tap("Импорт")
                 picker(True)
                 shell("uiautomator", "dump", "/sdcard/import.xml")
                 preview = shell("cat", "/sdcard/import.xml")
                 if not all(t in preview for t in ("Имя занято", "Вариант 4", "Вариант 5", "sepia", "30 sp")):
                     raise SystemExit("Incorrect duplicate preview " + repr(re.findall('text="([^"]+)"', preview)))
-                tap(action)
+                if action == "interrupt":
+                    reopen()
+                    doc = snapshot()
+                    if "Сохранить копию" in doc or "Применить вариант" in doc:
+                        raise SystemExit("Unrequested import after restart")
+                    print("Import interrupted before write")
+                else:
+                    tap(action)
             print("SAF copy after cancellation, original retained")
     elif restore:
+        if scenario == "restore":
+            tap("Загрузить Вариант 1")
+            tap("Применить вариант")
+            if "Подтвердить запуск" not in snapshot():
+                raise SystemExit("Missing pending consent")
+            reopen()
+            if "Подтвердить запуск" in snapshot():
+                raise SystemExit("Launch approval survived process death")
+            print("Pending launch discarded after force-stop")
         tap("Загрузить Вариант 1")
     else:
+        # Interrupt the selection/analysis flow immediately. Indexing may already have completed.
+        reopen()
+        if "Сохранить вариант" not in snapshot():
+            raise SystemExit("Missing editor on retry")
+        if shell("getprop", "ro.kernel.qemu").strip() != "1":
+            raise SystemExit("Rotation test requires emulator")
+        shell("settings", "put", "system", "accelerometer_rotation", "0")
+        shell("settings", "put", "system", "user_rotation", "1")
+        try:
+            time.sleep(2)
+            landscape = snapshot()
+            if "dev.modkit.reader" not in landscape or "Версия 1" not in landscape:
+                raise SystemExit("Reader route lost on rotation")
+            print("Reader route visible, reported rotation", ET.fromstring(landscape).get("rotation"))
+        finally:
+            shell("settings", "put", "system", "user_rotation", "0")
+        time.sleep(2)
         tap("Сохранить вариант")
         tap("Применить вариант")
         tap("Отмена")

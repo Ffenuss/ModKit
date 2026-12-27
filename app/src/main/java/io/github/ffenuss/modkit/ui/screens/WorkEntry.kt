@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -56,9 +57,9 @@ internal fun WorkEntry(onExit: () -> Unit) {
     val context = LocalContext.current
     var route by remember { mutableStateOf(inspect(context)) }
     var pending by remember { mutableStateOf<Route?>(null) }
-    var center by remember { mutableStateOf(false) }
+    var center by rememberSaveable { mutableStateOf(false) }
     var requested by remember { mutableStateOf<VariantRow?>(null) }
-    var selected by remember { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
     selected?.let { pkg ->
@@ -81,12 +82,19 @@ internal fun WorkEntry(onExit: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Рабочий профиль", style = MaterialTheme.typography.headlineSmall)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Каталог", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                DiagnosticsButton()
+            }
             Text(route.message)
             if (route.target != null) Button(onClick = { pending = route }) { Text("Открыть другой профиль") }
             if (notice.isNotEmpty()) Text(notice)
+            Row {
             OutlinedButton(onClick = { route = inspect(context); refresh++; notice = "" }) { Text("Обновить статус") }
             TextButton(onClick = { route = inspect(context); center = true }) { Text("Мои варианты") }
+            }
+            Text("Исходный APK не меняется. Для несовместимых приложений профиль не создаётся.",
+                style = MaterialTheme.typography.bodySmall)
             LocalCatalog(refresh) { pkg ->
                 route = inspect(context)
                 selected = pkg
@@ -109,6 +117,7 @@ internal fun WorkEntry(onExit: () -> Unit) {
                             .startMainActivity(ComponentName(context, MainActivity::class.java), target)
                         notice = ""
                     } catch (_: RuntimeException) {
+                        BetaError.SWITCH.record(context)
                         notice = "Переход недоступен. $MANUAL"
                     }
                 } else notice = "Состояние профиля изменилось"

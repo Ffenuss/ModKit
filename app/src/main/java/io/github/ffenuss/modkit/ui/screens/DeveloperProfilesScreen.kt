@@ -239,16 +239,22 @@ internal fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProf
     var ready by remember { mutableStateOf<OwnedSession.Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Проверяем совместимость…") }
+    var signal by remember { mutableStateOf<AtomicCancellationSignal?>(null) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(Unit) { onDispose { signal?.cancel() } }
     fun verify(previous: OwnedSession.Prepared?, variant: String? = null, expected: String? = null) {
         if (busy) return
         busy = true
-        scope.launch {
+        val token = AtomicCancellationSignal()
+        signal = token
+        job = scope.launch {
             try {
                 val profile = withContext(Dispatchers.IO) {
                     try {
-                        OwnedSession.prepare(context, choice, previous)
-                    } catch (failure: Exception) {
-                        if (choice == DisplayContract.READER) ReaderVariants.expire(context)
+                        OwnedSession.prepare(context, choice, previous, token)
+                    } catch (failure: IllegalStateException) {
+                        ensureActive()
+                        if (choice == DisplayContract.READER && !token.isCancelled()) ReaderVariants.expire(context)
                         throw failure
                     }
                 }
@@ -273,19 +279,31 @@ internal fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProf
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                if (token.isCancelled()) return@launch
+                (if (previous == null) BetaError.ANALYSIS else BetaError.APPLY).record(context)
                 ready = null
                 message = (if (choice == DisplayContract.READER) "Сохранённые варианты недоступны. Повторите анализ и подтвердите новые настройки. " else "Запуск недоступен. ") + ((failure as? IllegalStateException)?.message
                     ?: "Проверьте установку тестовой пары.")
             } finally {
-                busy = false
+                if (signal === token) busy = false
             }
         }
     }
     LaunchedEffect(Unit) { verify(null) }
+    if (busy) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        TextButton(onClick = {
+            signal?.cancel()
+            job?.cancel()
+            busy = false
+            ready = null
+            message = "Проверка отменена. Запуск не выполнен."
+        }) { Text("Отменить проверку") }
+    }
     Text(when {
         choice == null -> message
         ready != null -> "Профиль готов · $message"
-        busy -> message
+        busy || signal?.isCancelled() == true -> message
         else -> "Профиль несовместим · $message"
     })
     val current = ready
