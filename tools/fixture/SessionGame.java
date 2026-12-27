@@ -8,6 +8,21 @@ import java.util.Locale;
 
 /** Disposable SDK test build only. No external code is loaded. */
 public final class SessionGame extends GameActivity {
+    private void trace(String event) {
+        android.util.Log.i("PairLifecycle", "pid=" + android.os.Process.myPid()
+                + " uid=" + android.os.Process.myUid() + " " + event);
+    }
+
+    @Override public void onCreate(android.os.Bundle saved) {
+        trace("create restored=" + (saved != null));
+        super.onCreate(saved);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        trace("resumed");
+    }
+
     @Override protected boolean acceptSession() {
         String original = "dev.modkit.fixture";
         try {
@@ -30,7 +45,9 @@ public final class SessionGame extends GameActivity {
             android.content.SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
             String key = id.toString();
             int launches = prefs.getInt(key, 0) + 1;
+            trace("prior=" + (launches - 1));
             if (!prefs.edit().putInt(key, launches).commit()) throw new IllegalStateException();
+            trace("committed=" + launches);
             setTitle("Session " + launches);
             return true;
         } catch (Exception failure) {
