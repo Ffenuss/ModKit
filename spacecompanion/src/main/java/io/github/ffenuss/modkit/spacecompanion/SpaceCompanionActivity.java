@@ -222,6 +222,15 @@ public final class SpaceCompanionActivity extends Activity {
         renderAnalysis(games, selected);
     }
 
+    private static String startSummary(int mask) {
+        switch (mask) {
+            case PracticeSession.BOTH: return "шаг ×2 и щит";
+            case PracticeSession.DOUBLE_STEP: return "шаг ×2";
+            case PracticeSession.SHIELD: return "щит";
+            default: return "без эффектов";
+        }
+    }
+
     private void renderAnalysis(List<AnalysisGame> games, AnalysisGame game) {
         final SpaceAnalysisReader.Profile profile = game.profile;
         final int ticket = ++analysisTicket;
@@ -266,9 +275,26 @@ public final class SpaceCompanionActivity extends Activity {
         if (profile.practice && game.problem == null) {
             Button practice = new Button(this);
             practice.setAllCaps(false);
-            practice.setText("Тренировка · шаг ×2 и щит");
+            practice.setText("Тренировка · " + startSummary(profile.initial));
             practice.setOnClickListener(v -> {
-                if (ticket == analysisTicket) PracticeActivity.open(this, profile);
+                if (ticket != analysisTicket) return;
+                if (PracticeSession.PRESET.equals(profile.preset)) {
+                    PracticeActivity.open(this, profile, profile.initial);
+                    return;
+                }
+                boolean[] enabled = {(profile.initial & PracticeSession.DOUBLE_STEP) != 0,
+                        (profile.initial & PracticeSession.SHIELD) != 0};
+                chooser = new AlertDialog.Builder(this)
+                    .setTitle("Эффекты на один запуск")
+                    .setMultiChoiceItems(new String[]{"Шаг ×2", "Щит"}, enabled,
+                        (dialog, index, checked) -> enabled[index] = checked)
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Начать", (dialog, which) -> {
+                        if (ticket != analysisTicket || isDestroyed() || isFinishing()) return;
+                        int mask = (enabled[0] ? PracticeSession.DOUBLE_STEP : 0) |
+                            (enabled[1] ? PracticeSession.SHIELD : 0);
+                        PracticeActivity.open(this, profile, mask);
+                    }).show();
             });
             analysisPanel.addView(practice);
         }

@@ -32,6 +32,8 @@ final class SpaceAnalysisReader {
         final long version;
         final int count, candidates;
         final boolean partial, practice;
+        final String preset;
+        final int initial;
 
         Profile(String publisher, JSONObject json) throws Exception {
             this.publisher = publisher;
@@ -42,7 +44,9 @@ final class SpaceAnalysisReader {
             hash = json.getString("artifactSha256");
             engines = json.getString("engineSummary");
             partial = json.getBoolean("partial");
-            practice = PracticeSession.supports(pkg, version, json.optString("practicePreset", ""));
+            preset = json.optString("practicePreset", "");
+            initial = PracticeSession.initial(pkg, version, preset, json.opt("practiceStart"));
+            practice = initial >= 0;
             if (pkg.length() > 255 || !pkg.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+") ||
                     version < 0 || count < 1 || candidates < 0 || !hash.matches("[0-9a-f]{64}") ||
                     engines.length() > 512) throw new IOException("Malformed analysis profile");
@@ -50,7 +54,8 @@ final class SpaceAnalysisReader {
 
         boolean same(Profile other) {
             return other != null && publisher.equals(other.publisher) && pkg.equals(other.pkg) &&
-                version == other.version && count == other.count && practice == other.practice && hash.equals(other.hash);
+                version == other.version && count == other.count && hash.equals(other.hash) &&
+                initial == other.initial && preset.equals(other.preset);
         }
     }
 

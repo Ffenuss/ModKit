@@ -278,7 +278,9 @@ class AutoModDeviceTest {
             assertEquals(2, items.length())
             assertEquals(other.packageName, items.getJSONObject(0).getString("packageName"))
             assertFalse(items.getJSONObject(0).has("practicePreset"))
-            assertEquals("owned_movement_shield_v1", items.getJSONObject(1).getString("practicePreset"))
+            assertEquals("owned_movement_shield_v2", items.getJSONObject(1).getString("practicePreset"))
+            assertEquals(3, items.getJSONObject(1).getInt("practiceStart"))
+            assertFalse(items.getJSONObject(0).has("practiceStart"))
             assertEquals(fixturePackage, items.getJSONObject(1).getString("packageName"))
             assertEquals(other.packageName, read("analysis").getString("packageName"))
             SpaceTrustedHost.open(context)
@@ -336,6 +338,11 @@ class AutoModDeviceTest {
         }
     }
 
+    private fun confirmPractice() {
+        val label = Pattern.compile("Начать", Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
+        requireNotNull(device.wait(Until.findObject(By.text(label).enabled(true)), 10_000)).click()
+    }
+
     @Test fun ac_isolatedPracticeLoadsProfileResetsAndStopsOnRevocation() {
         val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
         val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal))
@@ -351,6 +358,8 @@ class AutoModDeviceTest {
         fun state(health: Int, path: Int) = shown("Здоровье $health  ·  Путь $path")
         fun enter() {
             tap("Тренировка · шаг ×2 и щит")
+            shown("Эффекты на один запуск")
+            confirmPractice()
             shown("Изолированный сеанс активен")
             state(20, 0)
             shown("Шаг ×2 включён")
@@ -414,6 +423,79 @@ class AutoModDeviceTest {
             throw error
         } finally {
             SpaceAnalysisSelection.clear(context)
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    @Test fun ad_startOptionsFollowExactProfileAndOverrideOnlyOneRun() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal))
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun publish(mask: Int) = SpaceAnalysisSelection.select(context, profile, signal, mask)
+        fun shown(label: String) {
+            assertTrue("Expected $label", device.wait(Until.hasObject(By.pkg(host).text(label)), 15_000))
+        }
+        fun tap(label: String) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun start(summary: String, disableShield: Boolean = false) {
+            tap("Тренировка · $summary")
+            shown("Эффекты на один запуск")
+            if (disableShield) {
+                val shield = requireNotNull(device.wait(Until.findObject(By.text("Щит").checked(true)), 8_000))
+                shield.click()
+                assertTrue(device.wait(Until.hasObject(By.text("Щит").checked(false)), 5_000))
+                evidence("practice-options.png") { device.takeScreenshot(it) }
+            }
+            confirmPractice()
+            shown("Изолированный сеанс активен")
+            shown("Здоровье 20  ·  Путь 0")
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            publish(2)
+            assertEquals(2, SpaceAnalysisSelection.editableStart(context, profile))
+            assertTrue(runCatching { publish(4) }.exceptionOrNull() is IllegalArgumentException)
+            SpaceAnalysisSelection.revoke(context, profile.sha256)
+            SpaceAnalysisSelection.select(context, profile, signal)
+            assertEquals(2, SpaceAnalysisSelection.editableStart(context, profile))
+            SpaceTrustedHost.open(context)
+            start("щит", disableShield = true)
+            shown("Шаг ×2 выключен")
+            shown("Щит выключен")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 1")
+            tap("Получить удар")
+            shown("Здоровье 13  ·  Путь 1")
+            device.pressBack()
+            start("щит")
+            shown("Щит включён")
+            shown("Шаг ×2 выключен")
+            tap("Получить удар")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 1")
+            publish(1)
+            shown("Сеанс закрыт")
+            device.pressBack()
+            start("шаг ×2")
+            shown("Шаг ×2 включён")
+            shown("Щит выключен")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 2")
+            tap("Получить удар")
+            shown("Здоровье 13  ·  Путь 2")
+            evidence("practice-step-only.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            shown("Тренировка · шаг ×2")
+        } catch (error: Throwable) {
+            evidence("practice-start-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            try { publish(3) } finally { SpaceAnalysisSelection.clear(context) }
             val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14000000")
             device.waitForIdle()

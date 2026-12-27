@@ -15,7 +15,7 @@
             android:exported="true" android:isolatedProcess="true"
             android:process=":practice"
             android:permission="io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE">
-            <meta-data android:name="dev.modkit.fixture.PRESET" android:value="owned_movement_shield_v1" />
+            <meta-data android:name="dev.modkit.fixture.PRESET" android:value="owned_movement_shield_v2" />
         </service>
         <activity android:name=".GameActivity" android:exported="true">
             <intent-filter>

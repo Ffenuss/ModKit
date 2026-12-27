@@ -36,7 +36,7 @@ internal object SpaceAnalysisSelection {
     }
 
     /** Called on a worker thread. Never publish merely because a package name matched. */
-    fun select(context: Context, profile: DeveloperProfile, signal: CancellationSignal) {
+    fun select(context: Context, profile: DeveloperProfile, signal: CancellationSignal, initial: Int? = null) {
         check(SpaceTrustedHost.companionInstalled(context)) {
             "Установите Space Companion из той же сборки ModKit."
         }
@@ -46,7 +46,13 @@ internal object SpaceAnalysisSelection {
             "Установленная версия или состав APK изменились. Повторите анализ."
         }
         check(!signal.isCancelled()) { "Передача отменена." }
-        update(context, focus = true) { SharedAnalysisIndex.add(it, profile) }
+        if (initial != null) {
+            require(PracticeOptions.initial(initial) != null)
+            check(practicePreset(context, profile) == PracticeOptions.CUSTOM) {
+                "Эта сборка не поддерживает выбор стартовых эффектов."
+            }
+        }
+        update(context, focus = true, initial = initial) { SharedAnalysisIndex.add(it, profile) }
     }
 
     fun clear(context: Context) = update(context) { emptyList() }
@@ -54,10 +60,13 @@ internal object SpaceAnalysisSelection {
     fun revoke(context: Context, digest: String) =
         update(context) { SharedAnalysisIndex.remove(it, digest) }
 
-    private fun update(context: Context, focus: Boolean = false, transform: (List<DeveloperProfile>) -> List<DeveloperProfile>) {
+    private fun update(context: Context, focus: Boolean = false, initial: Int? = null,
+                       transform: (List<DeveloperProfile>) -> List<DeveloperProfile>) {
         synchronized(this) {
             val records = transform(shared(context))
             val edit = prefs(context).edit()
+            // Store launch options and the exact shared record in the same commit.
+            if (initial != null) edit.putInt(PracticeOptions.key(records.first()), initial)
             // An explicit re-open of the same primary game must override a local choice.
             if (focus) edit.putString(FOCUS, java.util.UUID.randomUUID().toString())
             if (records.isEmpty()) edit.remove(FOCUS)
@@ -89,27 +98,41 @@ internal object SpaceAnalysisSelection {
             .put("selected", record != null).toString().toByteArray(Charsets.UTF_8)
     }
 
-    // An analysis hint or method name can never opt an arbitrary game into practice.
     @Suppress("DEPRECATION")
-    private fun practiceSupported(context: Context, record: DeveloperProfile): Boolean {
+    private fun practicePreset(context: Context, record: DeveloperProfile): String? {
+        if (!PracticeOptions.eligible(record)) return null
         val pkg = record.source.packageName
-        if (pkg != "dev.modkit.fixture" || record.source.versionCode != 1L) return false
         return runCatching {
             val service = context.packageManager.getServiceInfo(
                 android.content.ComponentName(pkg, "$pkg.IsolatedGameService"),
                 android.content.pm.PackageManager.GET_META_DATA)
-            service.exported && service.enabled &&
-                service.permission == "io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE" &&
-                (service.flags and android.content.pm.ServiceInfo.FLAG_ISOLATED_PROCESS) != 0 &&
-                service.metaData?.getString("dev.modkit.fixture.PRESET") == "owned_movement_shield_v1"
-        }.getOrDefault(false)
+            if (!service.exported || !service.enabled ||
+                service.permission != "io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE" ||
+                (service.flags and android.content.pm.ServiceInfo.FLAG_ISOLATED_PROCESS) == 0) return@runCatching null
+            service.metaData?.getString("dev.modkit.fixture.PRESET")?.takeIf {
+                it == PracticeOptions.CUSTOM || it == PracticeOptions.LEGACY
+            }
+        }.getOrNull()
     }
+
+    private fun saved(context: Context, profile: DeveloperProfile): Int? =
+        PracticeOptions.initial(prefs(context).all[PracticeOptions.key(profile)])
+
+    /** UI hint only. select() re-verifies the installed set before publishing edits. */
+    fun editableStart(context: Context, profile: DeveloperProfile): Int? =
+        if (practicePreset(context, profile) == PracticeOptions.CUSTOM)
+            saved(context, profile) ?: 0 else null
 
     @Synchronized fun catalog(context: Context): ByteArray {
         val profiles = JSONArray()
         shared(context).forEach { record ->
             val item = summary(record)
-            if (practiceSupported(context, record)) item.put("practicePreset", "owned_movement_shield_v1")
+            when (practicePreset(context, record)) {
+                PracticeOptions.LEGACY -> item.put("practicePreset", PracticeOptions.LEGACY)
+                PracticeOptions.CUSTOM -> saved(context, record)?.let { mask ->
+                    item.put("practicePreset", PracticeOptions.CUSTOM).put("practiceStart", mask)
+                }
+            }
             profiles.put(item)
         }
         return JSONObject().put("schema", "modkit.space.catalog.v2")

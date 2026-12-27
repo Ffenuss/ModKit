@@ -21,6 +21,45 @@ public final class PracticeSessionTest {
         assertFalse(supports("dev.modkit.other", 1, PRESET));
     }
 
+    @Test public void customOpenAppliesEveryCombinationOnTheFirstFrame() {
+        for (int mask = 0; mask <= BOTH; mask++) {
+            assertEquals(mask, initial("dev.modkit.fixture", 1, CUSTOM, mask));
+            assertTrue(allows(CUSTOM, mask));
+            PracticeSession s = new PracticeSession();
+            assertTrue(s.accept(s.request(OPEN, mask), 99001, 10100, 10101, 80 | mask, 0));
+            assertEquals(mask, s.flags());
+            int traveled = (mask & DOUBLE_STEP) != 0 ? 2 : 1;
+            assertTrue(s.accept(s.request(STEP, mask), 99001, 10100, 10101, 80 | mask, traveled));
+            int health = (mask & SHIELD) != 0 ? 20 : 13;
+            assertTrue(s.accept(s.request(HIT, mask), 99001, 10100, 10101, (health << 2) | mask, traveled));
+            assertEquals(health, s.health());
+        }
+    }
+
+    @Test public void fixedStartsRemainCompatibleButCannotBeOverridden() {
+        assertEquals(BOTH, initial("dev.modkit.fixture", 1, PRESET, null));
+        assertEquals(-1, initial("dev.modkit.fixture", 1, PRESET, 0));
+        assertTrue(allows(PRESET, BOTH));
+        assertFalse(allows(PRESET, SHIELD));
+        assertFalse(allows(CUSTOM, 4));
+        assertFalse(allows("unknown", BOTH));
+    }
+
+    @Test public void invalidStartsNeverDefaultToBoth() {
+        for (Object value : new Object[]{null, -1, 4, "1", true, 1.0, 4294967296L}) {
+            assertEquals(-1, initial("dev.modkit.fixture", 1, CUSTOM, value));
+        }
+        assertEquals(-1, initial("dev.modkit.fixture", 2, CUSTOM, SHIELD));
+        assertEquals(-1, initial("dev.modkit.other", 1, CUSTOM, SHIELD));
+        assertEquals(-1, initial("dev.modkit.fixture", 1, "unknown", SHIELD));
+    }
+
+    @Test public void openingWithUnexpectedEffectsNeverEnablesControls() {
+        PracticeSession s = new PracticeSession();
+        assertFalse(s.accept(s.request(OPEN, 0), 99001, 10100, 10101, 83, 0));
+        assertFalse(s.ready());
+    }
+
     @Test public void noHostOrGameUidCanActAsIsolatedService() {
         for (int uid : new int[]{-1, 10100, 10101}) {
             PracticeSession s = new PracticeSession();

@@ -39,16 +39,19 @@ public final class PracticeActivity extends Activity {
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::receive));
     private final Runnable timeout = () -> end("Игра не ответила. Запустите тренировку заново.");
     private SpaceAnalysisReader.Profile profile;
-    private int gameUid, padding;
+    private int gameUid, padding, startMask;
     private boolean bound, observing, ended;
     private Messenger remote;
     private TextView status, counters, identity, reminder;
     private Button movement, shield, step, hit;
 
-    static void open(Activity activity, SpaceAnalysisReader.Profile selected) {
+    static void open(Activity activity, SpaceAnalysisReader.Profile selected, int mask) {
+        if (!selected.practice || !PracticeSession.allows(selected.preset, mask)) return;
         activity.startActivity(new Intent(activity, PracticeActivity.class)
             .putExtra("publisher", selected.publisher).putExtra("hash", selected.hash)
-            .putExtra("count", selected.count));
+            .putExtra("pkg", selected.pkg).putExtra("version", selected.version)
+            .putExtra("preset", selected.preset).putExtra("initial", selected.initial)
+            .putExtra("count", selected.count).putExtra("mask", mask));
     }
 
     static void lightSystemBars(Activity activity) {
@@ -67,7 +70,7 @@ public final class PracticeActivity extends Activity {
             final String hash = getIntent().getStringExtra("hash");
             io.execute(() -> {
                 if (find(publisher, hash) == null)
-                    main.post(() -> end("Профиль отозван или недоступен. Тренировка завершена."));
+                    main.post(() -> end("Профиль изменён или недоступен. Тренировка завершена."));
             });
         }
     };
@@ -80,7 +83,7 @@ public final class PracticeActivity extends Activity {
                 return;
             }
             remote = new Messenger(binder);
-            command(PracticeSession.OPEN, PracticeSession.BOTH);
+            command(PracticeSession.OPEN, startMask);
         }
         @Override public void onServiceDisconnected(ComponentName name) { end("Игра отключилась."); }
         @Override public void onBindingDied(ComponentName name) { end("Сборка игры изменилась."); }
@@ -94,6 +97,11 @@ public final class PracticeActivity extends Activity {
     private SpaceAnalysisReader.Profile find(String publisher, String hash) {
         for (SpaceAnalysisReader.Profile p : SpaceAnalysisReader.catalog(this).profiles)
             if (p.practice && p.publisher.equals(publisher) && p.hash.equals(hash) &&
+                    p.pkg.equals(getIntent().getStringExtra("pkg")) &&
+                    p.version == getIntent().getLongExtra("version", -1L) &&
+                    p.preset.equals(getIntent().getStringExtra("preset")) &&
+                    p.initial == getIntent().getIntExtra("initial", -1) &&
+                    PracticeSession.allows(p.preset, startMask) &&
                     p.count == getIntent().getIntExtra("count", -1)) return p;
         return null;
     }
@@ -104,7 +112,7 @@ public final class PracticeActivity extends Activity {
             ServiceInfo service = getPackageManager().getServiceInfo(component(p), PackageManager.GET_META_DATA);
             if (service.enabled && service.exported && PERMISSION.equals(service.permission) &&
                     (service.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0 &&
-                    service.metaData != null && PracticeSession.PRESET.equals(
+                    service.metaData != null && p.preset.equals(
                         service.metaData.getString("dev.modkit.fixture.PRESET")))
                 return service.applicationInfo.uid;
         } catch (PackageManager.NameNotFoundException | RuntimeException missing) {
@@ -116,6 +124,7 @@ public final class PracticeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) { finish(); return; }
+        startMask = getIntent().getIntExtra("mask", -1);
         buildScreen();
         lightSystemBars(this);
         String publisher = getIntent().getStringExtra("publisher");
@@ -158,7 +167,7 @@ public final class PracticeActivity extends Activity {
             boolean valid = SpaceAnalysisReader.verifies(this, profile) && isolatedUidOwner(profile) == gameUid;
             main.post(() -> {
                 if (ended) return;
-                if (!valid) { end("Профиль отозван или недоступен. Тренировка завершена."); return; }
+                if (!valid) { end("Профиль изменён или недоступен. Тренировка завершена."); return; }
                 Message message = Message.obtain(null, serial, operation, mask);
                 message.replyTo = replies;
                 try { remote.send(message); }

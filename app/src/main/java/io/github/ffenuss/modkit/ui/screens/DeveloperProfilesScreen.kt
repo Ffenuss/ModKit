@@ -15,6 +15,7 @@ import io.github.ffenuss.modkit.data.InstalledAppRepository
 import io.github.ffenuss.modkit.space.DeveloperProfile
 import io.github.ffenuss.modkit.space.DeveloperProfiles
 import io.github.ffenuss.modkit.space.OriginalInstalledPackageLauncher
+import io.github.ffenuss.modkit.space.PracticeOptions
 import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
 import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import kotlinx.coroutines.*
@@ -152,13 +153,35 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                             }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (busy) "Сверяем APK…" else "Проверить и запустить оригинал")
                             }
+                            var initial by remember(profile.sha256) { mutableStateOf<Int?>(null) }
+                            var optionsLoaded by remember(profile.sha256) { mutableStateOf(false) }
+                            LaunchedEffect(profile.sha256) {
+                                initial = withContext(Dispatchers.IO) {
+                                    SpaceAnalysisSelection.editableStart(context, profile)
+                                }
+                                optionsLoaded = true
+                            }
+                            initial?.let { mask ->
+                                Text("В начале тренировки", style = MaterialTheme.typography.titleSmall)
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Checkbox(checked = (mask and PracticeOptions.STEP) != 0,
+                                        onCheckedChange = { initial = mask xor PracticeOptions.STEP }, enabled = !busy)
+                                    Text("Шаг ×2")
+                                    Spacer(Modifier.width(16.dp))
+                                    Checkbox(checked = (mask and PracticeOptions.SHIELD) != 0,
+                                        onCheckedChange = { initial = mask xor PracticeOptions.SHIELD }, enabled = !busy)
+                                    Text("Щит")
+                                }
+                                Text("Настройки сохранятся при передаче этого комплекта APK. На обычный запуск они не влияют.",
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                             OutlinedButton(onClick = {
                                 busy = true
                                 status = null
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) {
-                                            SpaceAnalysisSelection.select(context, profile, signal)
+                                            SpaceAnalysisSelection.select(context, profile, signal, initial)
                                         }
                                         shared = withContext(Dispatchers.IO) {
                                             SpaceAnalysisSelection.shared(context).map { it.sha256 }.toSet()
@@ -171,8 +194,12 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                                         status = failure.message ?: "Не удалось открыть Companion."
                                     } finally { busy = false }
                                 }
-                            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                                Text(if (profile.sha256 in shared) "Открыть в Companion" else "Передать в Space Companion")
+                            }, enabled = !busy && optionsLoaded, modifier = Modifier.fillMaxWidth()) {
+                                Text(when {
+                                    profile.sha256 !in shared -> "Передать в Space Companion"
+                                    initial != null -> "Сохранить и открыть в Companion"
+                                    else -> "Открыть в Companion"
+                                })
                             }
                             if (profile.sha256 in shared) {
                                 OutlinedButton(onClick = { revoke(profile.sha256) }, enabled = !busy,

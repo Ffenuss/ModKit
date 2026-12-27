@@ -37,7 +37,7 @@ public final class IsolatedGameService extends Service {
             if (closed || request.replyTo == null || request.sendingUid < 0 ||
                     request.what != sequence + 1 || request.arg2 < 0 || request.arg2 > 3) return true;
             if (client == null) {
-                if (request.arg1 != OPEN || request.arg2 != (DOUBLE_STEP | SHIELD)) return true;
+                if (request.arg1 != OPEN) return true;
                 client = request.replyTo;
                 uid = request.sendingUid;
                 flags = request.arg2;
