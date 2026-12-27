@@ -36,7 +36,7 @@ python3 tools/check_pair_ui.py missing "$work"
 adb shell pm install-existing --user "$work" "$host"
 python3 tools/check_pair_ui.py cancel "$work"
 # Disposable negative builds are removed before establishing the personal baseline.
-for bad in signature version changed; do
+for bad in signature version changed absent_contract invalid_contract; do
   adb install --user "$work" "testgame/build/pair/$bad.apk"
   python3 tools/check_pair_ui.py "$bad" "$work"
   adb uninstall "$pkg"
@@ -93,3 +93,20 @@ launch 0
 personal
 [[ $(logs | grep -Fc "work=false dir=") -ge 2 ]]
 echo 'PASS same signed APK, separate managed profile storage, two cold starts'
+reader=dev.modkit.reader
+[[ -z $(adb shell pm list packages -u "$reader") ]]
+book=testgame/build/pair/reader.apk
+[[ $(certificate "$book") == "$cert" ]]
+book_hash=$(sha256sum "$book" | cut -d' ' -f1)
+adb install --user "$work" "$book"
+denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.reader/.Reader\$Configured' 2>&1 || true)
+grep -F 'Permission Denial' <<< "$denied"
+python3 tools/check_pair_ui.py reader "$work"
+logs | grep -F "Reader theme=night digest=v1.$reader.1.$book_hash"
+reader_path=$(adb shell pm path --user "$work" "$reader")
+[[ $reader_path == package:/* && $reader_path != *$'\n'* ]]
+adb exec-out cat "${reader_path#package:}" > "$tmp/reader.apk"
+cmp "$book" "$tmp/reader.apk"
+personal
+verify_apk "$work"
+echo 'PASS two declared configurations and unchanged signed APKs'

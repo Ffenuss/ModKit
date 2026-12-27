@@ -12,6 +12,9 @@ expected = {
     "version": "Не поддерживается версия",
     "changed": "отличается от проверенной сборки",
     "launch": button,
+    "reader": button,
+    "absent_contract": "Нет контракта настройки",
+    "invalid_contract": "Недопустимый контракт настройки",
     "absent": "Нет видимого рабочего профиля",
     "missing": "Рабочая копия ModKit недоступна",
     "stopped": "Профиль заблокирован или остановлен",
@@ -26,6 +29,8 @@ def shell(*args):
 app = "io.github.ffenuss.modkit.test"
 user = ["--user", sys.argv[2]] if len(sys.argv) == 3 else []
 activity = "ProfileGame$Configured" if user else "SessionGame"
+if mode == "reader":
+    activity = "Reader$Configured"
 
 def tap(label):
     for _ in range(6):
@@ -44,11 +49,11 @@ shell("am", "force-stop", *user, app)
 if user:
     shell("am", "force-stop", "--user", "0", app)
     shell("am", "start", "-W", "--user", "0", "-n", app + "/io.github.ffenuss.modkit.MainActivity")
-    if mode in ("cancel", "launch", "signature", "version", "changed"):
+    if mode in ("cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
         tap("Открыть другой профиль")
         tap("Отмена" if mode == "cancel" else "Продолжить")
         if mode != "cancel":
-            tap("Проверить тестовую игру")
+            tap("Проверить читалку" if mode == "reader" else "Проверить тестовую игру")
 else:
     shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
           "--ez", "open_profiles", "true")
@@ -61,7 +66,7 @@ for attempt in range(10):
         time.sleep(1)
         continue
     print(mode, match.get("text"), flush=True)
-    if mode != "launch":
+    if mode not in ("launch", "reader"):
         if mode in ("absent", "missing", "stopped") and "Открыть другой профиль" in labels:
             raise SystemExit("Unavailable switch offered")
         if button in labels:
@@ -79,9 +84,10 @@ for attempt in range(10):
     if user:
         shell("uiautomator", "dump", "/sdcard/display.xml")
         screen = shell("cat", "/sdcard/display.xml")
-        if "Large game status 28sp" not in screen:
+        effect = "Reader · Night" if mode == "reader" else "Large game status 28sp"
+        if effect not in screen:
             raise SystemExit("Missing configured game status")
-        print("Verified large game status 28sp")
+        print("Verified", effect)
     break
 else:
     raise SystemExit("Unexpected profiles UI " + repr(labels))

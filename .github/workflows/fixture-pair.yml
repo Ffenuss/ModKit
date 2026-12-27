@@ -28,7 +28,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
           bash tools/build_fixture_pair.sh single-profile
           mkdir -p app/src/debug/assets
-          sha256sum testgame/build/pair/single.apk | cut -d' ' -f1 > app/src/debug/assets/owned-work.sha256
+          sha256sum testgame/build/pair/{single,reader}.apk | cut -d' ' -f1 > app/src/debug/assets/owned-work.sha256
           gradle --no-daemon :app:assembleDebug
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks testgame/build/pair/ci-only.jks --ks-pass pass:android --out testgame/build/pair/host.apk app/build/outputs/apk/debug/*.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

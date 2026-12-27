@@ -20,10 +20,11 @@ import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
 import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import kotlinx.coroutines.*
 import io.github.ffenuss.modkit.space.OwnedSession
+import io.github.ffenuss.modkit.space.DisplayContract
 import io.github.ffenuss.modkit.BuildConfig
 
 @Composable
-internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: Boolean = false, onBack: () -> Unit) {
+internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: DisplayContract? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<DeveloperProfile>?>(null) }
@@ -88,8 +89,8 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: B
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                if (BuildConfig.DEBUG && (workConsent || remember { context.assets.list("")?.contains("owned-pair.sha256") == true })) {
-                    OwnedSessionPanel { profile ->
+                if (BuildConfig.DEBUG && (workConsent != null || remember { context.assets.list("")?.contains("owned-pair.sha256") == true })) {
+                    OwnedSessionPanel(workConsent) { profile ->
                         profiles = (listOf(profile) + profiles.orEmpty()).distinctBy { it.sha256 }
                     }
                 }
@@ -232,22 +233,22 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: B
 }
 
 @Composable
-private fun OwnedSessionPanel(onSaved: (DeveloperProfile) -> Unit) {
+private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfile) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var ready by remember { mutableStateOf<DeveloperProfile?>(null) }
+    var ready by remember { mutableStateOf<OwnedSession.Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Проверяем тестовую пару…") }
-    fun verify(previous: DeveloperProfile?) {
+    var message by remember { mutableStateOf("Проверяем совместимость…") }
+    fun verify(previous: OwnedSession.Prepared?) {
         if (busy) return
         busy = true
         scope.launch {
             try {
-                val profile = withContext(Dispatchers.IO) { OwnedSession.prepare(context, previous) }
+                val profile = withContext(Dispatchers.IO) { OwnedSession.prepare(context, choice, previous) }
                 ready = profile
-                message = if (OwnedSession.managedBuild(context)) "Рабочий профиль · крупный текст 28 sp · v1"
+                message = if (choice != null) "${choice.pkg} · v1 · ${choice.key} = ${profile.setting}"
                     else "Совместимо · профиль v1 · отдельное хранилище"
-                onSaved(profile)
+                onSaved(profile.profile)
                 if (previous != null) {
                     ensureActive()
                     context.startActivity(OwnedSession.intent(context, profile))
@@ -266,6 +267,6 @@ private fun OwnedSessionPanel(onSaved: (DeveloperProfile) -> Unit) {
     LaunchedEffect(Unit) { verify(null) }
     Text(message)
     Button(onClick = { verify(ready) }, enabled = !busy) {
-        Text(if (ready == null) "Проверить пару" else "Запустить тестовую сессию")
+        Text(if (ready == null) "Повторить проверку" else "Запустить тестовую сессию")
     }
 }

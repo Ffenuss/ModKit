@@ -1,0 +1,29 @@
+package dev.modkit.reader;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.widget.TextView;
+import dev.modkit.DisplayReceiver;
+
+public class Reader extends Activity {
+    public static final class Configured extends Reader {}
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        boolean night = this instanceof Configured;
+        if (night) {
+            try {
+                if (!DisplayReceiver.accepts(this)) { finish(); return; }
+            } catch (Exception invalid) { finish(); return; }
+        }
+        boolean sepia = night && "sepia".equals(getIntent().getStringExtra("theme"));
+        TextView page = new TextView(this);
+        page.setGravity(android.view.Gravity.CENTER);
+        page.setTextSize(24);
+        page.setBackgroundColor(sepia ? 0xffefdab1 : night ? 0xff101826 : 0xfffaf8ef);
+        page.setTextColor(night && !sepia ? 0xffe0eaff : 0xff202020);
+        page.setText(sepia ? "Reader · Sepia" : night ? "Reader · Night" : "Reader · Day");
+        setContentView(page);
+        if (night) android.util.Log.i("OwnedProfile", "Reader theme=" + getIntent().getStringExtra("theme") + " digest=" +
+                getIntent().getStringExtra("profile") + " uid=" + android.os.Process.myUid());
+    }
+}

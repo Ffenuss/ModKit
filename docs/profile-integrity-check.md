@@ -179,3 +179,33 @@ Both profiles used the same APK verified byte for byte after both starts.
 
 - APK SHA-256 fe640f9e1ab6c0f42ef174593e47a59a7e37359b36e2118e80ab1fd695641dec
 - Signer SHA-256 4c1824e40d151183bfedace9b9eea8407baa7023572c133f5adc36771662ac0f
+
+## Consent and opening an existing profile
+
+The owned-work debug build starts at WorkEntry. The personal copy checks
+visible profiles, managed-user support, quiet mode, unlocked storage and
+CrossProfileApps eligibility. Select the switch action, review the Android
+profile label and confirm. Only ModKit's own launcher opens. API 35 filters
+managed targets before switching. On older systems the receiving copy
+checks its own managed status before offering analysis. Review the local
+analysis notice, tap to analyze and then tap separately to launch. Cancel
+or use the main screen to leave. Refresh after changing system settings.
+No administrative role, provisioning, quiet-mode change or data transfer
+between profiles is requested. For enrollment use an authorized DPC and
+Android's consent process outside ModKit.
+
+[Run 52114210519](https://github.com/Ffenuss/ModKit/actions/runs/52114210519)
+at 22509c43db8a4f1fee75028145a2a9abfa0adef2 passed both x86_64 jobs.
+Both tested absent profile, storage locked before first start, missing
+ModKit copy, cancellation, signature/version/content rejection, protected
+entry, consent-based switching and two cold launches with the same signed
+APK and preserved personal marker. API 29 UID 1010150, PIDs 11240/12574.
+API 35 UID 1010213, PIDs 7184/7456. Both counters advanced 0 to 1 to 2.
+The first run 52113329315 hit a Gradle dependency resolution failure on
+29 and Android refused to stop a related user on 35. The final test checks
+locked storage before first start instead of forcing a profile stop.
+No PIN challenge, quiet mode, unsupported hardware, corporate policy
+or physical ARM64 device was exercised.
+
+[CrossProfileApps](https://developer.android.com/reference/android/content/pm/CrossProfileApps)
+and [UserManager](https://developer.android.com/reference/android/os/UserManager).

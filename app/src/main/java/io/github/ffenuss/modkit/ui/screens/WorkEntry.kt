@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ffenuss.modkit.MainActivity
+import io.github.ffenuss.modkit.space.DisplayContract
 
 private data class Route(val message: String, val target: UserHandle? = null, val local: Boolean = false)
 private const val MANUAL = "Откройте ModKit со значком портфеля на вкладке «Работа», если это разрешено."
@@ -27,7 +28,7 @@ private fun inspect(context: Context): Route {
         val users = context.getSystemService(UserManager::class.java) ?: return Route(MANUAL)
         if (!users.isUserUnlocked) return Route(LOCKED)
         if (users.isManagedProfile) return Route(
-            "Рабочий профиль. ModKit проверит только тестовую игру и сохранит профиль анализа здесь. Запуск потребует отдельного нажатия.",
+            "Рабочий профиль. ModKit проверит только выбранное тестовое приложение и сохранит профиль анализа здесь. Запуск потребует отдельного нажатия.",
             local = true
         )
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS))
@@ -56,10 +57,10 @@ internal fun WorkEntry(onExit: () -> Unit) {
     val context = LocalContext.current
     var route by remember { mutableStateOf(inspect(context)) }
     var pending by remember { mutableStateOf<Route?>(null) }
-    var accepted by remember { mutableStateOf(false) }
+    var accepted by remember { mutableStateOf<DisplayContract?>(null) }
     var notice by remember { mutableStateOf("") }
-    if (accepted) {
-        DeveloperProfilesScreen(workConsent = true) { accepted = false }
+    if (accepted != null) {
+        DeveloperProfilesScreen(workConsent = accepted) { accepted = null }
         return
     }
     fun cancel() {
@@ -71,10 +72,10 @@ internal fun WorkEntry(onExit: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Рабочий профиль", style = MaterialTheme.typography.headlineSmall)
             Text(route.message)
-            if (route.local) Button(onClick = {
+            if (route.local) for (item in DisplayContract.values()) Button(onClick = {
                 route = inspect(context)
-                accepted = route.local
-            }) { Text("Проверить тестовую игру") }
+                accepted = item.takeIf { route.local }
+            }) { Text(if (item == DisplayContract.GAME) "Проверить тестовую игру" else "Проверить читалку") }
             if (route.target != null) Button(onClick = { pending = route }) { Text("Открыть другой профиль") }
             if (notice.isNotEmpty()) Text(notice)
             OutlinedButton(onClick = { route = inspect(context); notice = "" }) { Text("Обновить статус") }
