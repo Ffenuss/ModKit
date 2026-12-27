@@ -15,6 +15,7 @@ expected = {
     "changed": "отличается от проверенной сборки",
     "launch": button,
     "reader": "Применить вариант",
+    "race_result": "Профиль изменился",
     "absent_contract": "Нет контракта настройки",
     "invalid_contract": "Недопустимый контракт настройки",
     "absent": "Нет видимого рабочего профиля",
@@ -62,7 +63,7 @@ def require_status(fragment):
 
 if scenario == "race_result":
     tap("Подтвердить запуск")
-    require_status("Профиль изменился")
+    require_status(expected)
     sys.exit(0)
 
 

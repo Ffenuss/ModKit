@@ -43,3 +43,32 @@ variant 1 Night 24 sp and personal Day 24 sp. Both APK comparisons
 passed. The UI evidence comes from rendered accessibility labels, not
 pixel measurement. A real update with retained records and an ARM64
 device remain untested.
+
+## Signed package update experiment
+
+This extends the reader pilot to a fixed per-version APK allowlist.
+The debug host asset contains the game digest followed by the exact
+digests of Reader builds 1 through 4. Hashing covers signed metadata.
+Both the stored profile and launch identity include the actual package
+version, for example v2.dev.modkit.reader.2.<sha256>. The receiving app
+also rechecks its installed version, contract and digest.
+
+Only the dedicated CI workflow passes --exercise-reader-updates to the
+emulator-only harness. No app update operation was added to ModKit.
+Android shares package code between the users. Updating intentionally
+changes both APK paths/bytes, while app data should remain independent.
+The harness compares installed bytes to each intended build, checks
+the original UID, personal file marker and work-side accepted launch
+count. The negative signer sample must fail through Package Manager.
+
+| Reader version | Declaration | Required outcome |
+| --- | --- | --- |
+| 1 | v2, night 24 | Two saved variants, two confirmed opens |
+| 2 | v2, night 24 | Replace while confirmation is visible. Old tap must fail and both names must remain stale. Save and approve variant 3 |
+| 3 | incompatible v3 | No application. Prior records remain locally |
+| 4 | v2, sepia 30 | Show three stale records. Save and approve variant 4 |
+
+This tests one specific race window between the preview and final
+confirmation. It does not schedule a replacement within the last few
+instructions of intent dispatch. No automated migration, deletion of
+Reader or silent reuse of old settings is permitted in this experiment.
