@@ -19,6 +19,8 @@ import io.github.ffenuss.modkit.space.PracticeOptions
 import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
 import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import kotlinx.coroutines.*
+import io.github.ffenuss.modkit.space.OwnedSession
+import io.github.ffenuss.modkit.BuildConfig
 
 @Composable
 internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> Unit) {
@@ -86,6 +88,11 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
+                if (BuildConfig.DEBUG && remember { context.assets.list("")?.contains("owned-pair.sha256") == true }) {
+                    OwnedSessionPanel { profile ->
+                        profiles = (listOf(profile) + profiles.orEmpty()).distinctBy { it.sha256 }
+                    }
+                }
                 if (shared.isNotEmpty()) {
                     Text("В Space Companion · ${shared.size} из 32")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,5 +228,43 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OwnedSessionPanel(onSaved: (DeveloperProfile) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var ready by remember { mutableStateOf<DeveloperProfile?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Проверяем тестовую пару…") }
+    fun verify(previous: DeveloperProfile?) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val profile = withContext(Dispatchers.IO) { OwnedSession.prepare(context, previous) }
+                ready = profile
+                message = "Совместимо · профиль v1 · отдельное хранилище"
+                onSaved(profile)
+                if (previous != null) {
+                    ensureActive()
+                    context.startActivity(OwnedSession.intent(profile))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                ready = null
+                message = "Запуск недоступен. " + ((failure as? IllegalStateException)?.message
+                    ?: "Проверьте установку тестовой пары.")
+            } finally {
+                busy = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) { verify(null) }
+    Text(message)
+    Button(onClick = { verify(ready) }, enabled = !busy) {
+        Text(if (ready == null) "Проверить пару" else "Запустить тестовую сессию")
     }
 }

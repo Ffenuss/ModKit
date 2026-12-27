@@ -52,3 +52,14 @@ rejects a bad profile, checks counters 1 and 2 across force-stop, and
 rechecks the original path, digest, marker and absence of session preferences.
 Local checks covered SDK compilation, signing, export, unchanged APK hashes
 and rejection of the session APK as input. Emulator execution remains pending.
+
+### API 35 emulator evidence, 2026-12-27
+
+[Run 52108973144](https://github.com/Ffenuss/ModKit/actions/runs/52108973144/job/161127267239)
+passed on x86_64, branch audit/fixture-api35-54739a2f, commit
+1d36267d73a971cd92c1f70905b0f16e01eb5d0a (same tree as local 33df9ab).
+Original UID 10209, session UID 10210. An invalid profile left no session
+preferences. Valid launches recorded 1 then 2 across force-stop. Both
+checks preserved the original marker, path and installed APK SHA-256
+12892c4c552c4f5af6a6f313468277b511bc19c203310bccf73470b4d23c0d13.
+No physical device or general-purpose virtualization was tested.

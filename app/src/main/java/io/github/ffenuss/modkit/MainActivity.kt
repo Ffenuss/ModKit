@@ -16,7 +16,9 @@ class MainActivity : ComponentActivity() {
         handleInstallStatus(intent)
         setContent {
             ModKitTheme {
-                ModKitApp()
+                if (BuildConfig.DEBUG && intent.getBooleanExtra("open_profiles", false)) {
+                    io.github.ffenuss.modkit.ui.screens.DeveloperProfilesScreen { finish() }
+                } else ModKitApp()
             }
         }
     }
