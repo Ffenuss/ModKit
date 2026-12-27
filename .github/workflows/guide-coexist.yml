@@ -24,7 +24,9 @@ jobs:
       - name: Check package IDs, fixture pins and signing identities
         run: |
           set -eu
-          bt="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)"
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$bt/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"; fi
+          set -x
           for kit in old guide; do
             unzip -q "$kit.zip" -d "$kit"
             (cd "$kit" && cat versions.txt SHA256SUMS && sha256sum -c SHA256SUMS)
@@ -38,11 +40,13 @@ jobs:
             for name in host single reader; do
               apk="$kit/$name.apk"
               "$bt/apksigner" verify --print-certs "$apk" > cert
+              cat cert
               digest=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' cert)
               test "$digest" = "$(awk '/^certificate SHA256/{print $3}' "$kit/versions.txt")"
               test "${#digest}" = 64
               echo "$digest" > "$kit/signer"
               "$bt/aapt2" dump badging "$apk" > info
+              head -1 info
               test "$(head -1 info | cut -d"'" -f2)" = "${packages[$i]}"
               i=$((i+1))
             done
@@ -54,7 +58,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           cat > verify.sh <<'SCRIPT'
-          set -euo pipefail
+          set -euxo pipefail
           inventory() {
             local kit=$1 i=0 path actual uid pkg
             local names=(host single reader)
