@@ -30,6 +30,10 @@ public final class SpaceCompanionActivity extends Activity {
     private final AtomicInteger generation = new AtomicInteger();
     private TextView status;
     private LinearLayout analysisPanel;
+    private LinearLayout builds;
+    private Button showBuilds;
+    private boolean expanded;
+    private int inset;
     private AlertDialog chooser;
     private int analysisTicket;
     private SharedPreferences library;
@@ -45,43 +49,68 @@ public final class SpaceCompanionActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        inset = padding;
+        expanded = state != null && state.getBoolean("expandedBuilds");
         root.setPadding(padding, padding, padding, padding);
         TextView title = new TextView(this);
         title.setTextSize(24);
-        title.setText("Space Companion · проверка игры");
+        title.setText("Space Companion");
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(0, 0, 0, padding);
         root.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         analysisPanel = new LinearLayout(this);
         analysisPanel.setOrientation(LinearLayout.VERTICAL);
         root.addView(analysisPanel);
+        showBuilds = new Button(this);
+        showBuilds.setAllCaps(false);
+        showBuilds.setOnClickListener(v -> {
+            expanded = !expanded;
+            displayBuilds(true);
+        });
+        root.addView(showBuilds);
+        builds = new LinearLayout(this);
+        builds.setOrientation(LinearLayout.VERTICAL);
+        root.addView(builds);
+        displayBuilds(false);
         TextView explanation = new TextView(this);
-        explanation.setText("Проверка профиля ModKit и установленного APK. " +
-                "Это обычный запуск Android. Доступно плавающее информационное меню; виртуализация и работающие моды пока отсутствуют.");
-        root.addView(explanation);
+        explanation.setTextSize(16);
+        explanation.setText("Сборки ModKit проверяются отдельно. Игры открываются через Android без виртуальной машины.");
+        builds.addView(explanation);
         status = new TextView(this);
         status.setTextSize(17);
         status.setPadding(0, padding, 0, padding);
-        root.addView(status);
+        builds.addView(status);
         Button refresh = new Button(this);
         refresh.setText("Проверить профиль");
         refresh.setOnClickListener(v -> refresh());
-        root.addView(refresh);
+        refresh.setAllCaps(false);
+        builds.addView(refresh);
         start = new Button(this);
         start.setText("Запустить проверенную установленную игру");
         start.setEnabled(false);
         start.setOnClickListener(v -> launchVerified());
-        root.addView(start);
+        start.setAllCaps(false);
+        builds.addView(start);
         TextView gamesTitle = new TextView(this);
         gamesTitle.setTextSize(20);
         gamesTitle.setPadding(0, padding, 0, padding / 2);
         gamesTitle.setText("Сборки игр · отдельные профили");
-        root.addView(gamesTitle);
+        builds.addView(gamesTitle);
         catalogStatus = new TextView(this);
-        root.addView(catalogStatus);
+        builds.addView(catalogStatus);
         catalogRows = new LinearLayout(this);
         catalogRows.setOrientation(LinearLayout.VERTICAL);
-        root.addView(catalogRows);
+        builds.addView(catalogRows);
         ScrollView scroll = new ScrollView(this);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            scroll.setOnApplyWindowInsetsListener((view, window) -> {
+                android.graphics.Insets bars = window.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return window;
+            });
+        }
         scroll.addView(root);
         setContentView(scroll);
 
@@ -105,6 +134,17 @@ public final class SpaceCompanionActivity extends Activity {
                 // onResume still performs a fresh authenticated read.
             }
         }
+    }
+
+    private void displayBuilds(boolean hasGames) {
+        showBuilds.setVisibility(hasGames ? android.view.View.VISIBLE : android.view.View.GONE);
+        builds.setVisibility(!hasGames || expanded ? android.view.View.VISIBLE : android.view.View.GONE);
+        showBuilds.setText(expanded ? "Скрыть сборки ModKit" : "Показать сборки ModKit");
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("expandedBuilds", expanded);
+        super.onSaveInstanceState(state);
     }
 
     @Override public void onResume() {
@@ -160,6 +200,7 @@ public final class SpaceCompanionActivity extends Activity {
     }
 
     private void renderLibrary(List<AnalysisGame> games, String error, String focusId) {
+        displayBuilds(!games.isEmpty());
         if (games.isEmpty()) {
             if (error == null) library.edit().clear().apply();
             if (error != null) {
@@ -197,6 +238,7 @@ public final class SpaceCompanionActivity extends Activity {
             analysisPanel.addView(change);
         }
         TextView label = new TextView(this);
+        label.setPadding(0, inset / 2, 0, inset / 4);
         label.setText(game.label);
         label.setTextSize(21);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -206,6 +248,7 @@ public final class SpaceCompanionActivity extends Activity {
         heading.setText("Профиль анализа · " + profile.pkg);
         analysisPanel.addView(heading);
         TextView info = new TextView(this);
+        info.setPadding(0, inset / 2, 0, inset / 2);
         info.setText("Версия " + profile.version + " · APK: " + profile.count +
                 " · кандидатов: " + profile.candidates + (profile.partial ? " · неполный анализ" : "") +
                 "\n" + profile.engines + "\nSHA-256 · " + profile.hash.substring(0, 12));
@@ -215,6 +258,7 @@ public final class SpaceCompanionActivity extends Activity {
         run.setText("Сверить и запустить оригинал");
         analysisPanel.addView(run);
         TextView note = new TextView(this);
+        note.setPadding(0, inset / 4, 0, inset);
         note.setText(game.problem == null ? "Обычный запуск Android без применения модификаций." : game.problem);
         run.setEnabled(game.problem == null);
         analysisPanel.addView(note);

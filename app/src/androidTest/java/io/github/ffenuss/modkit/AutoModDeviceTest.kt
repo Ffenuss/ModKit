@@ -297,7 +297,12 @@ class AutoModDeviceTest {
                 assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 10_000))
             }
             chooseFixture(false)
+            assertFalse(device.hasObject(By.pkg(host).text("Нет активного профиля в ModKit.")))
             evidence("space-selected-original.png") { device.takeScreenshot(it) }
+            requireNotNull(device.findObject(By.pkg(host).text("Показать сборки ModKit"))).click()
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).textStartsWith("Сборки ModKit проверяются")), 5_000))
+            requireNotNull(device.findObject(By.pkg(host).text("Скрыть сборки ModKit"))).click()
+            assertTrue(device.wait(Until.gone(By.pkg(host).textStartsWith("Сборки ModKit проверяются")), 5_000))
             requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
             assertTrue("A non-primary entry must launch its own unmodified game",
                 device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 25_000))
