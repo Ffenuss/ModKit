@@ -25,7 +25,10 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<DeveloperProfile>?>(null) }
     var selected by rememberSaveable { mutableStateOf(initialHash) }
-    var shared by remember { mutableStateOf<String?>(null) }
+    var shared by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var sharedOnly by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
     var shareError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -33,10 +36,47 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
     DisposableEffect(Unit) { onDispose { signal.cancel() } }
     BackHandler { onBack() }
     LaunchedEffect(Unit) {
-        shared = SpaceAnalysisSelection.selected(context)
-        profiles = withContext(Dispatchers.IO) {
+        val (catalog, local) = withContext(Dispatchers.IO) {
+            val catalog = SpaceAnalysisSelection.shared(context)
             val pinned = initialHash?.let { DeveloperProfiles.read(context, it) }
-            (listOfNotNull(pinned) + DeveloperProfiles.recent(context)).distinctBy { it.sha256 }
+            catalog to (listOfNotNull(pinned) + catalog + DeveloperProfiles.recent(context)).distinctBy { it.sha256 }
+        }
+        shared = catalog.map { it.sha256 }.toSet()
+        profiles = local
+    }
+    fun revoke(digest: String?) {
+        busy = true
+        shareError = null
+        scope.launch {
+            try {
+                shared = withContext(Dispatchers.IO) {
+                    if (digest == null) SpaceAnalysisSelection.clear(context)
+                    else SpaceAnalysisSelection.revoke(context, digest)
+                    SpaceAnalysisSelection.shared(context).map { it.sha256 }.toSet()
+                }
+                if (shared.isEmpty()) sharedOnly = false
+                status = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                shareError = failure.message ?: "Не удалось отозвать профиль."
+            } finally { busy = false }
+        }
+    }
+    if (confirmClear) {
+        AlertDialog(onDismissRequest = { confirmClear = false },
+            title = { Text("Отозвать все профили?") },
+            text = { Text("Companion потеряет доступ к сводкам. Локальные профили останутся в ModKit.") },
+            confirmButton = { TextButton(onClick = { confirmClear = false; revoke(null) }) { Text("Отозвать все") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Отмена") } })
+    }
+    val visible = remember(profiles, shared, sharedOnly, search) {
+        val term = if (profiles.orEmpty().size > 3) search.trim() else ""
+        profiles.orEmpty().filter { item ->
+            (!sharedOnly || shared.isEmpty() || item.sha256 in shared) &&
+                (term.isEmpty() || item.source.packageName.contains(term, true) ||
+                    item.source.versionName.contains(term, true) ||
+                    item.source.versionCode.toString().contains(term) || item.engines.any { it.contains(term, true) })
         }
     }
     Scaffold { padding ->
@@ -45,21 +85,21 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                if (shared != null) {
-                    Text("В Companion выбран профиль · " + shared.orEmpty().take(12))
-                    OutlinedButton(onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                withContext(Dispatchers.IO) { SpaceAnalysisSelection.clear(context) }
-                                shared = null
-                                shareError = null
-                                status = null
-                            } catch (failure: Exception) {
-                                shareError = failure.message
-                            } finally { busy = false }
+                if (shared.isNotEmpty()) {
+                    Text("В Space Companion · ${shared.size} из 32")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { sharedOnly = !sharedOnly }) {
+                            Text(if (sharedOnly) "Все профили" else "Только переданные")
                         }
-                    }, enabled = !busy) { Text("Отозвать профиль") }
+                        TextButton(onClick = { confirmClear = true }, enabled = !busy) {
+                            Text("Отозвать все")
+                        }
+                    }
+                }
+                if (profiles.orEmpty().size > 3) {
+                    OutlinedTextField(value = search, onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Пакет, версия или движок") })
                 }
                 shareError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Профили анализа содержат сведения об игре. Запуск оригинала не активирует модификации.",
@@ -69,14 +109,15 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                     Text("Чтобы создать первый профиль, откройте APK в разделе разработчика и дождитесь завершения анализа.")
                 }
             }
-            items(profiles.orEmpty(), key = { it.sha256 }) { profile ->
+            if (!profiles.isNullOrEmpty() && visible.isEmpty()) item { Text("Совпадений нет") }
+            items(visible, key = { it.sha256 }) { profile ->
                 val source = profile.source
                 val open = selected == profile.sha256
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(source.packageName, style = MaterialTheme.typography.titleMedium)
                         Text("Версия ${source.versionName.ifBlank { "без имени" }} · код ${source.versionCode} · ${profile.sha256.take(12)}")
-                        Text("Файлов APK: ${profile.apkCount} · " + if (profile.sha256 == shared) "выбран для Companion" else "локальный")
+                        Text("Файлов APK: ${profile.apkCount} · " + if (profile.sha256 in shared) "выбран для Companion" else "локальный")
                         Text("Методов DEX: ${profile.methods} · кандидатов: ${profile.candidates}")
                         if (profile.partial) Text("Есть ограничения анализа", color = MaterialTheme.colorScheme.error)
                         OutlinedButton(onClick = {
@@ -119,7 +160,9 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                                         withContext(Dispatchers.IO) {
                                             SpaceAnalysisSelection.select(context, profile, signal)
                                         }
-                                        shared = profile.sha256
+                                        shared = withContext(Dispatchers.IO) {
+                                            SpaceAnalysisSelection.shared(context).map { it.sha256 }.toSet()
+                                        }
                                         check(SpaceTrustedHost.companionInstalled(context))
                                         SpaceTrustedHost.open(context)
                                     } catch (cancelled: CancellationException) {
@@ -129,9 +172,13 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                                     } finally { busy = false }
                                 }
                             }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                                Text("Передать в Space Companion")
+                                Text(if (profile.sha256 in shared) "Открыть в Companion" else "Передать в Space Companion")
                             }
-                            Text("Companion получит сводку этого профиля. Выбор можно отозвать.",
+                            if (profile.sha256 in shared) {
+                                OutlinedButton(onClick = { revoke(profile.sha256) }, enabled = !busy,
+                                    modifier = Modifier.fillMaxWidth()) { Text("Отозвать профиль") }
+                            }
+                            Text("В Companion сохраняется один профиль на игру. Передача другой версии заменит только её профиль.",
                                 style = MaterialTheme.typography.bodySmall)
                             status?.let { Text(it) }
                             if (profile.hints.isEmpty()) Text("Кандидатов для проверки пока нет.")

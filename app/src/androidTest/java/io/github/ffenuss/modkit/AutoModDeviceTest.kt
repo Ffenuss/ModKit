@@ -250,6 +250,68 @@ class AutoModDeviceTest {
         }
     }
 
+    @Test fun ab_companionSwitchesBetweenTwoOriginalsAndRevokesOnlyOne() {
+        val repo = io.github.ffenuss.modkit.data.InstalledAppRepository(context)
+        val primary = requireNotNull(SpaceAnalysisSelection.resolve(context, requireNotNull(repo.find(fixturePackage)), signal))
+        val other = requireNotNull(repo.find("dev.modkit.nativefixture"))
+        val index = FastArtifactIndexer.index(other.apkFiles, signal, progress).index
+        val temporary = io.github.ffenuss.modkit.space.DeveloperProfile.create(
+            io.github.ffenuss.modkit.space.DeveloperSource(other.packageName, other.versionCode, other.versionName.orEmpty()),
+            index, 0, emptyList(), true)
+        val profiles = io.github.ffenuss.modkit.space.DeveloperProfiles
+        val existing = profiles.read(context, temporary.sha256)
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun read(path: String): JSONObject {
+            val uri = android.net.Uri.parse("content://${context.packageName}.space-menu/$path")
+            return JSONObject(requireNotNull(context.contentResolver.openInputStream(uri))
+                .bufferedReader().use { it.readText() })
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) profiles.save(context, temporary)
+            SpaceAnalysisSelection.select(context, primary, signal)
+            SpaceAnalysisSelection.select(context, existing ?: temporary, signal)
+            val payload = read("analysis-catalog")
+            assertEquals("modkit.space.catalog.v2", payload.getString("schema"))
+            assertEquals("none", payload.getString("backend"))
+            val items = payload.getJSONArray("profiles")
+            assertEquals(2, items.length())
+            assertEquals(other.packageName, items.getJSONObject(0).getString("packageName"))
+            assertEquals(fixturePackage, items.getJSONObject(1).getString("packageName"))
+            assertEquals(other.packageName, read("analysis").getString("packageName"))
+            SpaceTrustedHost.open(context)
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 20_000))
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Выбрать игру · 2")), 10_000)).click()
+            val item = requireNotNull(device.wait(Until.findObject(By.text(fixturePackage)), 10_000))
+            evidence("space-game-selector.png") { device.takeScreenshot(it) }
+            item.click()
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 10_000))
+            evidence("space-selected-original.png") { device.takeScreenshot(it) }
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
+            assertTrue("A non-primary entry must launch its own unmodified game",
+                device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 25_000))
+            device.pressBack()
+            assertTrue("Selection must survive returning from the game",
+                device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            SpaceAnalysisSelection.revoke(context, primary.sha256)
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 15_000))
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Выбрать игру · 2")), 10_000))
+            val remaining = read("analysis-catalog").getJSONArray("profiles")
+            assertEquals(1, remaining.length())
+            assertEquals(temporary.sha256, remaining.getJSONObject(0).getString("artifactSha256"))
+            assertEquals(primary, profiles.read(context, primary.sha256))
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) {
+                val created = File(context.noBackupFilesDir, "analysis-profiles/${temporary.sha256}.json")
+                android.util.AtomicFile(created).delete()
+            }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
     @Test fun b_discoversRewritesSignsInstallsAndChangesTheRunningGame() = runBlocking {
         launchGame()
         assertTrue(device.hasObject(By.text("ALIVE | Health: 20")))

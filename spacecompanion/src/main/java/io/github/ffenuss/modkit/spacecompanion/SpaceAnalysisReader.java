@@ -9,10 +9,16 @@ import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Build;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.HashSet;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** The analysis channel does not feed the runtime or the legacy catalog. */
@@ -47,29 +53,75 @@ final class SpaceAnalysisReader {
         }
     }
 
+    static final class Catalog {
+        final List<Profile> profiles;
+        final String error;
+
+        Catalog(List<Profile> profiles, String error) {
+            this.profiles = Collections.unmodifiableList(new ArrayList<>(profiles));
+            this.error = error;
+        }
+
+        boolean contains(Profile expected) {
+            for (Profile record : profiles) if (expected.same(record)) return true;
+            return false;
+        }
+    }
+
+    private static JSONObject read(Context context, String authority, String path) throws Exception {
+        Uri uri = new Uri.Builder().scheme("content").authority(authority).appendPath(path).build();
+        return new JSONObject(new String(SpaceCatalogReader.readUri(context, uri), StandardCharsets.UTF_8));
+    }
+
+    private static List<Profile> fromPublisher(Context context, String publisher, String authority) throws Exception {
+        JSONObject data;
+        try {
+            data = read(context, authority, "analysis-catalog");
+        } catch (FileNotFoundException oldPublisher) {
+            // Only a missing endpoint can indicate a v1 publisher. Never downgrade invalid JSON.
+            JSONObject old = read(context, authority, "analysis");
+            if (!"modkit.space.analysis.v1".equals(old.getString("schema")) ||
+                    !"none".equals(old.getString("backend"))) throw new IOException("Unexpected legacy profile");
+            return old.getBoolean("selected") ? Collections.singletonList(new Profile(publisher, old)) :
+                    Collections.emptyList();
+        }
+        if (!"modkit.space.catalog.v2".equals(data.getString("schema")) ||
+                !"none".equals(data.getString("backend"))) throw new IOException("Unexpected catalog");
+        JSONArray array = data.getJSONArray("profiles");
+        if (array.length() > 32) throw new IOException("Too many profiles");
+        HashSet<String> packages = new HashSet<>();
+        HashSet<String> hashes = new HashSet<>();
+        List<Profile> records = new ArrayList<>();
+        for (int i = 0; i < array.length(); ++i) {
+            Profile profile = new Profile(publisher, array.getJSONObject(i));
+            if (!packages.add(profile.pkg) || !hashes.add(profile.hash))
+                throw new IOException("Duplicate profile");
+            records.add(profile);
+        }
+        return records;
+    }
+
     @SuppressWarnings("deprecation")
-    static Profile load(Context context) {
+    static Catalog catalog(Context context) {
         PackageManager pm = context.getPackageManager();
         try {
-            Profile selected = null;
+            List<Profile> records = Collections.emptyList();
             for (String publisher : PUBLISHERS) {
                 if (pm.checkSignatures(context.getPackageName(), publisher) != PackageManager.SIGNATURE_MATCH)
                     continue;
                 String authority = publisher + ".space-menu";
                 ProviderInfo provider = pm.resolveContentProvider(authority, 0);
-                if (provider == null || !publisher.equals(provider.packageName)) return null;
-                Uri uri = new Uri.Builder().scheme("content").authority(authority).appendPath("analysis").build();
-                JSONObject json = new JSONObject(new String(SpaceCatalogReader.readUri(context, uri),
-                    StandardCharsets.UTF_8));
-                if (!"modkit.space.analysis.v1".equals(json.getString("schema")) ||
-                        !"none".equals(json.getString("backend"))) return null;
-                if (!json.getBoolean("selected")) continue;
-                if (selected != null) return null;
-                selected = new Profile(publisher, json);
+                if (provider == null || !publisher.equals(provider.packageName))
+                    throw new IOException("Unexpected analysis provider");
+                List<Profile> incoming = fromPublisher(context, publisher, authority);
+                if (incoming.isEmpty()) continue;
+                if (!records.isEmpty()) return new Catalog(Collections.emptyList(),
+                    "Две версии ModKit передают профили. Отзовите доступ в одной из них.");
+                records = incoming;
             }
-            return selected;
+            return new Catalog(records, null);
         } catch (Exception unavailable) {
-            return null;
+            return new Catalog(Collections.emptyList(), "Не удалось прочитать каталог. Обновите профили в ModKit.");
         }
     }
 
@@ -82,7 +134,7 @@ final class SpaceAnalysisReader {
     @SuppressWarnings("deprecation")
     static boolean verifies(Context context, Profile expected) {
         try {
-            if (!expected.same(load(context))) return false;
+            if (!catalog(context).contains(expected)) return false;
             PackageManager pm = context.getPackageManager();
             PackageInfo info = SpaceCatalogReader.packageInfo(pm, expected.pkg);
             long version = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
@@ -102,7 +154,7 @@ final class SpaceAnalysisReader {
             if (!expected.hash.equals(AnalysisIdentity.combine(members))) return false;
             PackageInfo latest = SpaceCatalogReader.packageInfo(pm, expected.pkg);
             Intent intent = pm.getLaunchIntentForPackage(expected.pkg);
-            return latest.lastUpdateTime == info.lastUpdateTime && expected.same(load(context)) &&
+            return latest.lastUpdateTime == info.lastUpdateTime && catalog(context).contains(expected) &&
                 intent != null && intent.getComponent() != null &&
                 expected.pkg.equals(intent.getComponent().getPackageName());
         } catch (Exception unavailable) {

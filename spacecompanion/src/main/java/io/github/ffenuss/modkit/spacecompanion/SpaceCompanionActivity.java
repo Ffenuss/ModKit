@@ -1,6 +1,10 @@
 package io.github.ffenuss.modkit.spacecompanion;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import java.util.ArrayList;
+import java.util.List;
+import android.content.SharedPreferences;
 import android.provider.Settings;
 import android.content.Intent;
 import android.database.ContentObserver;
@@ -26,6 +30,9 @@ public final class SpaceCompanionActivity extends Activity {
     private final AtomicInteger generation = new AtomicInteger();
     private TextView status;
     private LinearLayout analysisPanel;
+    private AlertDialog chooser;
+    private int analysisTicket;
+    private SharedPreferences library;
     private Button start;
     private TextView catalogStatus;
     private LinearLayout catalogRows;
@@ -34,6 +41,7 @@ public final class SpaceCompanionActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        library = getSharedPreferences("space-library", MODE_PRIVATE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
@@ -111,14 +119,24 @@ public final class SpaceCompanionActivity extends Activity {
         status.setText("Проверка профиля и файлов APK...");
         catalogStatus.setText("Загрузка списка сборок...");
         catalogRows.removeAllViews();
+        analysisTicket++;
+        if (chooser != null) chooser.dismiss();
         analysisPanel.removeAllViews();
         io.execute(() -> {
-            SpaceAnalysisReader.Profile analysis = SpaceAnalysisReader.load(this);
+            SpaceAnalysisReader.Catalog analysis = SpaceAnalysisReader.catalog(this);
+            List<AnalysisGame> games = new ArrayList<>();
+            for (SpaceAnalysisReader.Profile item : analysis.profiles) {
+                if (version != generation.get()) return;
+                games.add(AnalysisGame.describe(this, item));
+            }
+            runOnUiThread(() -> {
+                if (isDestroyed() || generation.get() != version) return;
+                renderLibrary(games, analysis.error);
+            });
             SpaceProfileReader.Result result = SpaceProfileReader.load(this);
             SpaceCatalogReader.Catalog catalog = SpaceCatalogReader.load(this);
             runOnUiThread(() -> {
                 if (isDestroyed() || generation.get() != version) return;
-                if (analysis != null) renderAnalysis(analysis);
                 current = result.ready ? result : null;
                 status.setText(result.message);
                 start.setEnabled(result.ready);
@@ -141,9 +159,46 @@ public final class SpaceCompanionActivity extends Activity {
         });
     }
 
-    private void renderAnalysis(SpaceAnalysisReader.Profile profile) {
+    private void renderLibrary(List<AnalysisGame> games, String error) {
+        if (games.isEmpty()) {
+            if (error == null) library.edit().clear().apply();
+            if (error != null) {
+                TextView warning = new TextView(this);
+                warning.setText(error);
+                analysisPanel.addView(warning);
+            }
+            return;
+        }
+        AnalysisGame primary = games.get(0);
+        AnalysisGame selected = primary;
+        if (primary.key().equals(library.getString("primary", null))) {
+            String remembered = library.getString("active", null);
+            for (AnalysisGame item : games) if (item.key().equals(remembered)) selected = item;
+        }
+        renderAnalysis(games, selected);
+    }
+
+    private void renderAnalysis(List<AnalysisGame> games, AnalysisGame game) {
+        final SpaceAnalysisReader.Profile profile = game.profile;
+        final int ticket = ++analysisTicket;
+        library.edit().putString("primary", games.get(0).key()).putString("active", game.key()).apply();
+        analysisPanel.removeAllViews();
+        if (games.size() > 1) {
+            Button change = new Button(this);
+            change.setAllCaps(false);
+            change.setText("Выбрать игру · " + games.size());
+            change.setOnClickListener(v -> chooser = AnalysisGame.choose(this, games, next -> {
+                if (ticket == analysisTicket && !isDestroyed()) renderAnalysis(games, next);
+            }));
+            analysisPanel.addView(change);
+        }
+        TextView label = new TextView(this);
+        label.setText(game.label);
+        label.setTextSize(21);
+        label.setTypeface(null, android.graphics.Typeface.BOLD);
+        analysisPanel.addView(label);
         TextView heading = new TextView(this);
-        heading.setTextSize(18);
+        heading.setTextSize(14);
         heading.setText("Профиль анализа · " + profile.pkg);
         analysisPanel.addView(heading);
         TextView info = new TextView(this);
@@ -156,7 +211,8 @@ public final class SpaceCompanionActivity extends Activity {
         run.setText("Сверить и запустить оригинал");
         analysisPanel.addView(run);
         TextView note = new TextView(this);
-        note.setText("Обычный запуск Android без применения модификаций.");
+        note.setText(game.problem == null ? "Обычный запуск Android без применения модификаций." : game.problem);
+        run.setEnabled(game.problem == null);
         analysisPanel.addView(note);
         run.setOnClickListener(v -> {
             final int version = generation.get();
@@ -165,7 +221,7 @@ public final class SpaceCompanionActivity extends Activity {
             io.execute(() -> {
                 boolean ready = SpaceAnalysisReader.verifies(this, profile);
                 runOnUiThread(() -> {
-                    if (isDestroyed() || isFinishing() || generation.get() != version) return;
+                    if (isDestroyed() || isFinishing() || generation.get() != version || ticket != analysisTicket) return;
                     run.setEnabled(true);
                     if (!hasWindowFocus()) {
                         note.setText("Вернитесь в Companion и повторите проверку.");
@@ -284,6 +340,7 @@ public final class SpaceCompanionActivity extends Activity {
 
     @Override public void onDestroy() {
         generation.incrementAndGet();
+        if (chooser != null) chooser.dismiss();
         getContentResolver().unregisterContentObserver(updates);
         io.shutdownNow();
         super.onDestroy();
