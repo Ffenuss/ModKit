@@ -29,6 +29,8 @@ created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
 echo "$created"
 work=${created##* }
 [[ $work =~ ^[1-9][0-9]*$ ]]
+# Newly created managed users have no unlocked storage until their first start.
+python3 tools/check_pair_ui.py stopped "$work"
 adb shell am start-user -w "$work"
 python3 tools/check_pair_ui.py missing "$work"
 adb shell pm install-existing --user "$work" "$host"
@@ -91,5 +93,3 @@ launch 0
 personal
 [[ $(logs | grep -Fc "work=false dir=") -ge 2 ]]
 echo 'PASS same signed APK, separate managed profile storage, two cold starts'
-adb shell am stop-user -w "$work"
-python3 tools/check_pair_ui.py stopped "$work"
