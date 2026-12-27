@@ -159,10 +159,15 @@ def create(key, name):
         tap("Создать "+key)
     if key == "A":
         tap("30")
-        tap("Подсказки")
+        tap("android.widget.Switch")
+        assert find("android.widget.Switch").get("checked")=="true"
         tap("Сепия")
     tap("android.widget.EditText")
     shell("input","text",name)
+    find(name)
+    if "mInputShown=true" in shell("dumpsys","input_method"):
+        shell("input","keyevent","4")
+        time.sleep(.5)
     find(name)
     tap("Сохранить")
 

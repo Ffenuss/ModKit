@@ -87,6 +87,10 @@ public final class Control extends Screen {
     private void create(String id, long v) {
         EditText field = new EditText(this);
         field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         field.setHint("Например, Вечер");
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
         ScrollView scroll=new ScrollView(this);
