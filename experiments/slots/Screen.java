@@ -46,6 +46,14 @@ public abstract class Screen extends Activity {
         column.addView(b);
     }
 
+    protected long version() throws PackageManager.NameNotFoundException {
+        return getPackageManager().getPackageInfo(GAME,0).getLongVersionCode();
+    }
+
+    protected static boolean allowedName(String name) {
+        return name != null && name.matches("[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9 _-]{0,19}") && name.equals(name.trim());
+    }
+
     protected boolean trusted() {
         PackageManager pm = getPackageManager();
         try {
@@ -54,7 +62,7 @@ public abstract class Screen extends Activity {
             return GAME.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
                 && pm.checkSignatures(CONTROL, GAME) == PackageManager.SIGNATURE_MATCH
                 && pm.checkPermission(PERM, CONTROL) == PackageManager.PERMISSION_GRANTED
-                && pm.getPackageInfo(GAME, 0).getLongVersionCode() == 1
+                && (version() == 1 || version() == 2)
                 && pm.getPackageInfo(CONTROL, 0).getLongVersionCode() == 1
                 && a.exported && PERM.equals(a.permission) && a.metaData != null
                 && CONTRACT.equals(a.metaData.getString("dev.modkit.slots.contract"))

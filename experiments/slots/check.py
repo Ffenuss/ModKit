@@ -26,7 +26,7 @@ def find(text):
         for node in nodes:
             value = node.get("text", "")
             last.append(value)
-            if value.casefold() == text.casefold():
+            if value.casefold() == text.casefold() or node.get("class") == text:
                 return node
         time.sleep(.3)
     raise AssertionError((text, last))
@@ -46,10 +46,10 @@ def cold(pkg):
     shell("am", "start", "-W", "-n", pkg+"/"+activity)
 
 
-def identity():
+def identity(filename="game.apk"):
     path = shell("pm", "path", game).split("package:")[1]
     digest = shell("sha256sum", path).split()[0]
-    assert digest == hashlib.sha256(Path("game.apk").read_bytes()).hexdigest()
+    assert digest == hashlib.sha256(Path(filename).read_bytes()).hexdigest()
     return digest, shell("pm", "list", "packages", "-U", game)
 
 
@@ -67,6 +67,7 @@ def variant(key, value, steps=0):
     cold(control)
     tap("Выбрать "+titles[key])
     tap("Запустить")
+    find(names[key])
     count("Вариант "+key+" v1", value, steps)
 
 
@@ -78,9 +79,23 @@ print("before", baseline, flush=True)
 cold(game)
 count("Оригинал", 0, 3)
 cold(control)
-titles = {"A": "A v1 · Крупный", "B": "B v1 · Обычный"}
-for title in titles.values():
-    tap("Создать "+title)
+names = {"A":"Morning", "B":"Evening"}
+titles = {k:k+" · "+name for k,name in names.items()}
+
+
+def create(key, name):
+    tap("Создать "+key)
+    tap("android.widget.EditText")
+    shell("input","text",name)
+    find(name)
+    tap("Сохранить")
+
+
+create("A",names["A"])
+create("B",names["A"])
+find("Имя варианта B")
+tap("Отмена")
+create("B",names["B"])
 tap("Выбрать "+titles["A"])
 tap("Отмена")
 find("Выбрать "+titles["B"])
@@ -99,3 +114,49 @@ cold(game)
 count("Оригинал", 3)
 assert identity() == baseline
 print("after", baseline)
+
+# Interruption at consent must never resume into gameplay.
+cold(control)
+tap("Выбрать "+titles["A"])
+find("Запустить")
+cold(control)
+find("Выбрать "+titles["A"])
+assert not shell("pidof",game,"||","true")
+tap("Выбрать "+titles["A"])
+find("Запустить")
+assert "Success" in adb("install","-r","game2.apk")
+updated = identity("game2.apk")
+assert updated[0] != baseline[0] and updated[1] == baseline[1]
+# Android may close a dependent activity during replacement.
+if control in shell("dumpsys","activity","activities").split("mResumedActivity:")[-1][:200]:
+    xml = shell("uiautomator","dump","/data/local/tmp/slots.xml")
+    if "Запустить".casefold() in shell("cat","/data/local/tmp/slots.xml").casefold():
+        tap("Запустить")
+        find("Morning · устарел")
+        assert not shell("pidof",game,"||","true")
+        print("Stale confirmation rejected")
+cold(control)
+find("Morning · устарел")
+find("Evening · устарел")
+tap("Обновить A")
+tap("Отмена")
+find("Morning · устарел")
+for key in names:
+    tap("Обновить "+key)
+    tap("Подтвердить обновление")
+    find("Выбрать "+titles[key])
+    assert not shell("pidof",game,"||","true")
+variant("A",1)
+variant("B",2)
+cold(game)
+count("Оригинал",3)
+assert identity("game2.apk") == updated
+print("Updated without deletion",updated,flush=True)
+assert "Success" in adb("install","-r","game3.apk")
+cold(control)
+find("Версия или подпись игры не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.")
+assert not shell("pidof",game,"||","true")
+cold(game)
+count("Оригинал",3)
+assert identity("game3.apk")[1] == baseline[1]
+print("Unsupported v3 blocked, original preserved")

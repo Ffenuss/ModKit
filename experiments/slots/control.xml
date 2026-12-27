@@ -2,7 +2,7 @@
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
   <uses-permission android:name="dev.modkit.slots.game.SELECT"/>
   <queries><package android:name="dev.modkit.slots.game"/></queries>
-  <application android:allowBackup="false" android:label="ModKit · Личные варианты" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <application android:allowBackup="false" android:label="ModKit · Эксперимент" android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <activity android:name=".Control" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

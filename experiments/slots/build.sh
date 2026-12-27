@@ -13,7 +13,13 @@ build() {
     shift
     local dir="$out/$name"
     mkdir -p "$dir/classes"
-    cp "$name.xml" "$dir/AndroidManifest.xml"
+    if [[ "$name" == game* ]]; then
+        local version=${name#game}
+        version=${version:-1}
+        sed "s/versionCode=\"1\"/versionCode=\"$version\"/;s/versionName=\"1.0\"/versionName=\"$version.0\"/" game.xml > "$dir/AndroidManifest.xml"
+    else
+        cp "$name.xml" "$dir/AndroidManifest.xml"
+    fi
     "$bt/aapt2" link -I "$android" --manifest "$dir/AndroidManifest.xml" -o "$dir/raw.apk"
     javac --release 8 -classpath "$android" -d "$dir/classes" Screen.java "$@"
     jar cf "$dir/code.jar" -C "$dir/classes" .
@@ -24,7 +30,10 @@ build() {
     "$bt/apksigner" verify --print-certs "$name.apk"
 }
 build game Original.java Variant.java
+build game2 Original.java Variant.java
+build game3 Original.java Variant.java
+pin2=$(sha256sum game2.apk | cut -d' ' -f1)
 pin=$(sha256sum game.apk | cut -d' ' -f1)
-echo "package dev.modkit.slots.control; final class Pin { static final String HASH = \"$pin\"; }" > "$out/Pin.java"
+echo "package dev.modkit.slots.control; final class Pin { static final String HASH = \"$pin\"; static final String NEXT = \"$pin2\"; }" > "$out/Pin.java"
 build control Control.java "$out/Pin.java"
-sha256sum game.apk control.apk
+sha256sum game.apk game2.apk game3.apk control.apk
