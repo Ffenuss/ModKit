@@ -179,7 +179,13 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
         }
     }
     if (all.isNotEmpty()) {
-        Text("Сохранено ${all.size} из 8")
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            TextButton(enabled = enabled && all.size < 8, onClick = {
+                name = (1..8).map { "Вариант $it" }.first { it !in all }
+                draft = defaults
+            }) { Text("Новый вариант") }
+            Text("Сохранено ${all.size} из 8", style = MaterialTheme.typography.bodySmall)
+        }
         for ((label, raw) in all) {
             val restored = runCatching { ReaderSettings.decode(label, hash, raw, version) }.getOrNull()
             if (restored == null) {
@@ -191,10 +197,6 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
                 draft = restored
             }) { Text("Загрузить $label") }
         }
-        TextButton(enabled = enabled && all.size < 8, onClick = {
-            name = (1..8).map { "Вариант $it" }.first { it !in all }
-            draft = defaults
-        }) { Text("Новый вариант") }
     }
     pending?.let { dialog ->
         val old = dialog.review.settings

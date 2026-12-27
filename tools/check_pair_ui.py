@@ -51,8 +51,12 @@ def tap(label):
         if label in ("Другие приложения", "Пример без настроек", "Крупный", "Сохранить пример", "Проверить приложение · Reader · Читалка",
                      "Новый вариант", "Загрузить Вариант 1", "Сравнить Вариант 1",
                      "Экспорт", "Импорт", "Сохранить вариант", "Применить вариант") and any(
-                n.get("scrollable") == "true" and n.get("package") == app for n in tree.iter("node")):
-            shell("input", "swipe", "450", "1100", "450", "730", "400")
+                n.get("package") == app for n in tree.iter("node")):
+            bounds = [list(map(int, re.findall(r"\d+", n.get("bounds"))))
+                      for n in tree.iter("node") if n.get("package") == app]
+            x, y, r, b = max(bounds, key=lambda v: (v[2]-v[0])*(v[3]-v[1]))
+            middle = str((x+r)//2)
+            shell("input", "swipe", middle, str(y+int(.80*(b-y))), middle, str(y+int(.40*(b-y))), "450")
     raise SystemExit("Missing control " + label + repr([n.get("text") for n in tree.iter("node")]))
 
 

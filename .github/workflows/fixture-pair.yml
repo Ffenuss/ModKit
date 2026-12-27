@@ -42,6 +42,7 @@ jobs:
           target: google_apis
           script: bash tools/verify_single_profile.sh --exercise-reader-updates
       - name: Keep disposable emulator UI evidence only
+        if: always() && hashFiles('guide-ui/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: guide-ui-${{ matrix.api }}-${{ github.run_attempt }}

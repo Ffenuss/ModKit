@@ -168,9 +168,9 @@ internal fun CatalogCard(pkg: String, work: Boolean, back: () -> Unit) {
                 if (failed) TextButton(onClick = { retry++ }) { Text("Повторить анализ") }
                 return@Column
             }
-            Text("Сведения получены · Версия ${current.version}")
-            TextButton(onClick = { details = !details }) {
-                Text("Технические сведения")
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Версия ${current.version}", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { details = !details }) { Text("Технические сведения") }
             }
             if (details) Text("$pkg · ${current.engine}\nПодпись SHA-256 · ${current.signature}")
             if (work && choice != null) {
