@@ -10,6 +10,13 @@
             android:name=".FixtureRuntimeControlProvider"
             android:authorities="dev.modkit.fixture.modkit-runtime"
             android:exported="true" />
+        <!-- Only the signed Companion can start the disposable game session. -->
+        <service android:name=".IsolatedGameService"
+            android:exported="true" android:isolatedProcess="true"
+            android:process=":practice"
+            android:permission="io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE">
+            <meta-data android:name="dev.modkit.fixture.PRESET" android:value="owned_movement_shield_v2" />
+        </service>
         <activity android:name=".GameActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

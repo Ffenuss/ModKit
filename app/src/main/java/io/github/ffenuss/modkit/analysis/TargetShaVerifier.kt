@@ -59,15 +59,7 @@ object TargetShaVerifier {
                             blockerCode = "SOURCE_PACKAGE_UNAVAILABLE",
                             blockerMessage = "Исходное установленное приложение больше недоступно.",
                         )
-                    installed.apkFiles.mapIndexed { index, file ->
-                        hashFile(
-                            file = file,
-                            cancellation = cancellation,
-                            progress = progress,
-                            index = index,
-                            totalFiles = installed.apkFiles.size,
-                        )
-                    }
+                    installedSources(installed.apkFiles, cancellation, progress)
                 }
             }
             val actual = ArtifactIdentity.combine(sources)
@@ -93,6 +85,24 @@ object TargetShaVerifier {
                 blockerCode = "SOURCE_SHA_VERIFY_FAILED",
                 blockerMessage = failure.message ?: failure.javaClass.simpleName,
             )
+        }
+    }
+
+    /** Same ordering and metadata as the analysis index. One pass over the selected set. */
+    fun installedDigest(files: List<File>, cancellation: CancellationSignal): String =
+        ArtifactIdentity.combine(installedSources(files, cancellation, ProgressSink { }))
+
+    private fun installedSources(files: List<File>, cancellation: CancellationSignal,
+                                 progress: ProgressSink): List<ArtifactSource> {
+        require(files.isNotEmpty() && files.distinctBy { it.name }.size == files.size)
+        return files.mapIndexed { index, file ->
+            val size = file.length()
+            val modified = file.lastModified()
+            val source = hashFile(file, cancellation, progress, index, files.size)
+            check(size > 0 && file.length() == size && source.size == size && file.lastModified() == modified) {
+                "Состав APK изменился во время проверки."
+            }
+            source
         }
     }
 

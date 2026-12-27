@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Полярный рейс" android:appCategory="game"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
+        <activity android:name=".PolarActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".IsolatedGameService" android:exported="true"
+            android:isolatedProcess="true" android:process=":practice"
+            android:permission="io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE">
+            <meta-data android:name="dev.modkit.fixture.PRESET" android:value="polar_route_v1" />
+        </service>
+    </application>
+</manifest>

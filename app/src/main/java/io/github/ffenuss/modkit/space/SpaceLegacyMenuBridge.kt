@@ -184,7 +184,8 @@ class SpaceReadOnlyMenuProvider : ContentProvider() {
         val app = requireNotNull(context)
         if (mode != "r" || uri.authority != "${app.packageName}.space-menu")
             throw FileNotFoundException("Read-only Space menu endpoint")
-        val bytes = if (uri.pathSegments == listOf("catalog")) {
+        val channel = uri.pathSegments.singleOrNull()
+        val bytes = if (channel == "catalog" || channel == "analysis" || channel == "analysis-catalog") {
             // The legacy host is not authorized to enumerate all build records.
             // Only the identically signed companion can receive the catalog.
             val packages = app.packageManager.getPackagesForUid(Binder.getCallingUid()).orEmpty()
@@ -193,7 +194,11 @@ class SpaceReadOnlyMenuProvider : ContentProvider() {
                     SpaceTrustedHost.companionInstalled(app))) {
                 "Only signed Space Companion may read the multi-game catalog"
             }
-            SpaceCatalogContract.encode(SpaceBuildProfileIndex.load(app))
+            when (channel) {
+                "analysis" -> SpaceAnalysisSelection.payload(app)
+                "analysis-catalog" -> SpaceAnalysisSelection.catalog(app)
+                else -> SpaceCatalogContract.encode(SpaceBuildProfileIndex.load(app))
+            }
         } else {
             val menu = SpaceLegacyMenuBridge.verified(app)
             when {

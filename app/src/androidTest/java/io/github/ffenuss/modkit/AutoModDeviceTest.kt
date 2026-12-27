@@ -13,6 +13,8 @@ import androidx.test.uiautomator.Until
 import io.github.ffenuss.modkit.analysis.*
 import io.github.ffenuss.modkit.patch.*
 import io.github.ffenuss.modkit.runtime.*
+import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
+import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import io.github.ffenuss.modkit.observation.NativeMetricCaptureSession
 import io.github.ffenuss.modkit.observation.NativeMetricAccessibilityService
 import java.io.File
@@ -80,6 +82,16 @@ class AutoModDeviceTest {
         // Android's default Button style applies all-caps text transformation.
         // Match the visible accessibility text rather than Java setText casing.
         val selector = By.text(Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE))
+        // A swipe on the floating window can drag it out of the accessibility
+        // viewport. Its controls are not in the fixture's scrolling layout.
+        if (label.startsWith("Нативный патч · ")) {
+            val overlay = By.pkg(SpaceTrustedHost.COMPANION_PACKAGE).text(label).enabled(true)
+            val action = device.wait(Until.findObject(overlay), 20_000)
+            if (action != null) return action
+            evidence("missing-companion-control.png") { device.takeScreenshot(it) }
+            evidence("missing-companion-hierarchy.xml") { device.dumpWindowHierarchy(it) }
+            throw AssertionError("Companion never exposed an enabled control: $label")
+        }
         var control = device.wait(Until.findObject(selector), 1000)
         if (control != null) return control
         val center = device.displayWidth / 2
@@ -106,33 +118,81 @@ class AutoModDeviceTest {
         assertTrue("Fixture must launch", device.wait(Until.hasObject(By.textContains("Health:")), 15_000))
     }
 
-    @Test fun a_simpleInterfaceSelectsAndBuildsWithoutExpertTools() {
+    private fun openLegacyProfiles() {
+        fixtureText("Space · игровые профили")
+        val expand = fixtureText("Показать старые переподписанные сборки")
+        assertFalse("Legacy controls must be collapsed initially",
+            device.hasObject(By.text("Выбрать активной игрой")))
+        expand.click()
+        device.waitForIdle()
+        fixtureText("Скрыть старые переподписанные сборки")
+    }
+
+    @Test fun a_originalIsReadOnlyThenExplicitFileImportBuildsWithoutExpertTools() {
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertTrue(device.wait(Until.hasObject(By.text("Выбрать игру")), 15_000))
         evidence("home.png") { device.takeScreenshot(it) }
         device.findObject(By.text("Выбрать игру")).click()
         assertTrue(device.wait(Until.hasObject(By.text("ModKit Test Game")), 15_000))
         device.findObject(By.text("Анализ")).click()
+        assertTrue("An installed game must open in original mode",
+            device.wait(Until.hasObject(By.text("ModKit · оригинал")), 90_000))
+        assertTrue("Wait for the game category and DEX scan before checking actions",
+            device.wait(Until.hasObject(By.textContains("Исходная игра не меняется")), 90_000))
+        assertFalse(device.hasObject(By.text("Настройте свой мод")))
+        assertFalse(device.hasObject(By.textContains("Создать мод")))
+        assertFalse(device.hasObject(By.text("Тестовая установка")))
+        assertFalse(context.packageManager.canRequestPackageInstalls())
+        val original = requireNotNull(io.github.ffenuss.modkit.ui.AutoModSessionStore(context).load())
+        assertTrue(original.target is AnalysisTargetDescriptor.InstalledPackage)
+        val info = context.packageManager.getApplicationInfo(fixturePackage, 0)
+        val source = File(info.sourceDir)
+        // The base of this owned fixture is itself a complete APK. API 35 adds
+        // four optional, code-free test splits only for the installed path.
+        val imported = source.copyTo(File(context.cacheDir, "owned-fixture.apk"), overwrite = true)
+        evidence("original-read-only.png") { device.takeScreenshot(it) }
+        fixtureText("Запустить оригинальное приложение").click()
+        assertTrue(device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 15_000))
+        assertFalse(context.packageManager.canRequestPackageInstalls())
+        device.pressBack()
+        assertTrue(device.wait(Until.hasObject(By.text("ModKit · оригинал")), 15_000))
+        fixtureText("Назад").click()
+        device.waitForIdle()
+        // Drive the same entry point as the document picker with a private test copy.
+        // On API 29 both modes see identical bytes. Reusing the installed target
+        // solely by digest would cause the file build to remain disabled.
+        AnalysisManager.startFile(android.net.Uri.fromFile(imported), imported.name)
         assertTrue(device.wait(Until.hasObject(By.text("Настройте свой мод")), 90_000))
-        val health = device.wait(Until.findObject(By.text("Здоровье · значение 9999")), 90_000)
-        assertNotNull("Actual selectable recipe must appear", health)
+        val selected = requireNotNull(io.github.ffenuss.modkit.ui.AutoModSessionStore(context).load())
+        assertTrue(selected.target is AnalysisTargetDescriptor.FileUri)
+        if (info.splitSourceDirs.isNullOrEmpty()) assertEquals(original.artifactSha256, selected.artifactSha256)
+        assertTrue("An imported APK must generate a Space analysis profile",
+            device.wait(Until.hasObject(By.textContains("Профиль анализа в Space")), 90_000))
+        val health = fixtureText("Здоровье · значение 9999")
+        val profile = requireNotNull(io.github.ffenuss.modkit.space.DeveloperProfiles.read(
+            context, selected.artifactSha256))
+        assertTrue(profile.matches(fixturePackage, 1L, selected.artifactSha256))
+        assertTrue(profile.methods > 0 && profile.candidates > 0)
+        assertTrue(profile.hints.isNotEmpty())
+        assertTrue(profile in io.github.ffenuss.modkit.space.DeveloperProfiles.recent(context))
+        assertNull(io.github.ffenuss.modkit.space.DeveloperProfiles.read(context, "../invalid"))
         evidence("modifications.png") { device.takeScreenshot(it) }
         health.click()
         val build = device.wait(Until.findObject(By.text("Создать мод · 1")), 5_000)
         assertNotNull(build)
         build.click()
-        assertTrue("Build must reach result screen", device.wait(Until.hasObject(By.text("Сборка создана")), 120_000))
-        assertTrue(device.wait(Until.hasObject(By.text("Установить")), 30_000))
+        assertTrue("Build must reach result screen", device.wait(Until.hasObject(By.text("Экспериментальная APK-сборка")), 120_000))
+        assertTrue(device.wait(Until.hasObject(By.text("Тестовая установка")), 30_000))
         evidence("result.png") { device.takeScreenshot(it) }
         // Rotation must retain the successful build and its install action.
         device.setOrientationLeft()
-        assertTrue(device.wait(Until.hasObject(By.text("Установить")), 15_000))
+        assertTrue(device.wait(Until.hasObject(By.text("Тестовая установка")), 15_000))
         device.setOrientationNatural()
         device.unfreezeRotation()
         // Request from the initial ungranted state. Revoking an already granted
         // app-op can kill the instrumented process on newer Android versions.
         assertFalse(context.packageManager.canRequestPackageInstalls())
-        requireNotNull(device.wait(Until.findObject(By.text("Установить")), 15_000)).click()
+        requireNotNull(device.wait(Until.findObject(By.text("Тестовая установка")), 15_000)).click()
         assertTrue("Install button must open unknown-source settings",
             device.wait(Until.hasObject(By.pkg("com.android.settings")), 15_000))
         val permissionSwitch = device.wait(Until.findObject(By.checkable(true)), 10_000)
@@ -141,8 +201,391 @@ class AutoModDeviceTest {
         evidence("install-permission.png") { device.takeScreenshot(it) }
         device.pressBack()
         assertTrue("Returning from settings must continue to the actual certificate check",
-            device.wait(Until.hasObject(By.textContains("Установленная версия подписана другим ключом")), 15_000))
+            device.wait(Until.hasObject(By.textContains("Не удаляйте оригинальную игру")), 15_000))
         evidence("certificate-conflict.png") { device.takeScreenshot(it) }
+    }
+
+    @Test fun aa_analysisProfileReachesSignedCompanionAndCanBeRevoked() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal)) {
+            "The original installed set must have an exact analysis profile after a file import"
+        }
+        assertEquals(installed.apkFiles.size, profile.apkCount)
+        assertEquals(if (Build.VERSION.SDK_INT >= 35) 5 else 1, profile.apkCount)
+        val uri = android.net.Uri.parse("content://${context.packageName}.space-menu/analysis")
+        fun summary() = JSONObject(requireNotNull(context.contentResolver.openInputStream(uri))
+            .bufferedReader().use { it.readText() })
+        try {
+            SpaceAnalysisSelection.clear(context)
+            assertFalse(summary().getBoolean("selected"))
+            val rejected = runCatching {
+                SpaceAnalysisSelection.select(context, profile.copy(sha256 = "0".repeat(64)), signal)
+            }
+            assertTrue(rejected.exceptionOrNull() is IllegalStateException)
+            assertFalse(summary().getBoolean("selected"))
+            SpaceAnalysisSelection.select(context, profile, signal)
+            val payload = summary()
+            assertEquals("none", payload.getString("backend"))
+            assertEquals(profile.sha256, payload.getString("artifactSha256"))
+            assertEquals(profile.apkCount, payload.getInt("apkCount"))
+            assertFalse(payload.has("hints") || payload.has("recipes") || payload.has("sources"))
+            SpaceTrustedHost.open(context)
+            val host = SpaceTrustedHost.COMPANION_PACKAGE
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            evidence("space-original-analysis.png") { device.takeScreenshot(it) }
+            requireNotNull(device.wait(Until.findObject(
+                By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
+            assertTrue("The companion must verify the installed set and open the unchanged game",
+                device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 25_000))
+            device.pressBack()
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            SpaceAnalysisSelection.clear(context)
+            assertFalse(summary().getBoolean("selected"))
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Сверить и запустить оригинал")), 10_000))
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    @Test fun ab_companionSwitchesBetweenTwoOriginalsAndRevokesOnlyOne() {
+        val repo = io.github.ffenuss.modkit.data.InstalledAppRepository(context)
+        val primary = requireNotNull(SpaceAnalysisSelection.resolve(context, requireNotNull(repo.find(fixturePackage)), signal))
+        val other = requireNotNull(repo.find("dev.modkit.nativefixture"))
+        val index = FastArtifactIndexer.index(other.apkFiles, signal, progress).index
+        val temporary = io.github.ffenuss.modkit.space.DeveloperProfile.create(
+            io.github.ffenuss.modkit.space.DeveloperSource(other.packageName, other.versionCode, other.versionName.orEmpty()),
+            index, 0, emptyList(), true)
+        val profiles = io.github.ffenuss.modkit.space.DeveloperProfiles
+        val existing = profiles.read(context, temporary.sha256)
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun read(path: String): JSONObject {
+            val uri = android.net.Uri.parse("content://${context.packageName}.space-menu/$path")
+            return JSONObject(requireNotNull(context.contentResolver.openInputStream(uri))
+                .bufferedReader().use { it.readText() })
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) profiles.save(context, temporary)
+            SpaceAnalysisSelection.select(context, primary, signal)
+            SpaceAnalysisSelection.select(context, existing ?: temporary, signal)
+            val payload = read("analysis-catalog")
+            assertEquals("modkit.space.catalog.v2", payload.getString("schema"))
+            assertEquals("none", payload.getString("backend"))
+            val items = payload.getJSONArray("profiles")
+            assertEquals(2, items.length())
+            assertEquals(other.packageName, items.getJSONObject(0).getString("packageName"))
+            assertFalse(items.getJSONObject(0).has("practicePreset"))
+            assertEquals("owned_movement_shield_v2", items.getJSONObject(1).getString("practicePreset"))
+            assertEquals(3, items.getJSONObject(1).getInt("practiceStart"))
+            assertFalse(items.getJSONObject(0).has("practiceStart"))
+            assertEquals(fixturePackage, items.getJSONObject(1).getString("packageName"))
+            assertEquals(other.packageName, read("analysis").getString("packageName"))
+            SpaceTrustedHost.open(context)
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 20_000))
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Выбрать игру · 2")), 10_000)).click()
+            fun chooseFixture(filter: Boolean) {
+                val query = requireNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), 10_000))
+                if (filter) {
+                    query.text = "missing.modkit"
+                    assertTrue(device.wait(Until.hasObject(By.text("Совпадений нет")), 5_000))
+                    query.text = fixturePackage.uppercase(java.util.Locale.ROOT)
+                    assertTrue(device.wait(Until.gone(By.text(other.packageName)), 5_000))
+                } else {
+                    assertTrue(device.wait(Until.hasObject(By.text(other.packageName)), 5_000))
+                    evidence("space-game-selector.png") { device.takeScreenshot(it) }
+                }
+                requireNotNull(device.wait(Until.findObject(By.text(fixturePackage)), 10_000)).click()
+                assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 10_000))
+            }
+            chooseFixture(false)
+            assertFalse(device.hasObject(By.pkg(host).text("Нет активного профиля в ModKit.")))
+            evidence("space-selected-original.png") { device.takeScreenshot(it) }
+            requireNotNull(device.findObject(By.pkg(host).text("Показать сборки ModKit"))).click()
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).textStartsWith("Сборки ModKit проверяются")), 5_000))
+            requireNotNull(device.findObject(By.pkg(host).text("Скрыть сборки ModKit"))).click()
+            assertTrue(device.wait(Until.gone(By.pkg(host).textStartsWith("Сборки ModKit проверяются")), 5_000))
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
+            assertTrue("A non-primary entry must launch its own unmodified game",
+                device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 25_000))
+            device.pressBack()
+            assertTrue("Selection must survive returning from the game",
+                device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            // The first row is unchanged. An explicit open still has priority over the last local choice.
+            SpaceAnalysisSelection.select(context, existing ?: temporary, signal)
+            assertNotEquals(payload.getString("focusId"), read("analysis-catalog").getString("focusId"))
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 15_000))
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Выбрать игру · 2")), 10_000)).click()
+            chooseFixture(true)
+            SpaceAnalysisSelection.revoke(context, primary.sha256)
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 15_000))
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Выбрать игру · 2")), 10_000))
+            val remaining = read("analysis-catalog").getJSONArray("profiles")
+            assertEquals(1, remaining.length())
+            assertEquals(temporary.sha256, remaining.getJSONObject(0).getString("artifactSha256"))
+            assertEquals(primary, profiles.read(context, primary.sha256))
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) {
+                val created = File(context.noBackupFilesDir, "analysis-profiles/${temporary.sha256}.json")
+                android.util.AtomicFile(created).delete()
+            }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    private fun confirmPractice() {
+        val label = Pattern.compile("Начать", Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
+        requireNotNull(device.wait(Until.findObject(By.text(label).enabled(true)), 10_000)).click()
+    }
+
+    @Test fun ac_isolatedPracticeLoadsProfileResetsAndStopsOnRevocation() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal))
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun shown(label: String) {
+            assertTrue("Expected $label", device.wait(Until.hasObject(By.pkg(host).text(label)), 15_000))
+        }
+        fun tap(label: String) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun state(health: Int, path: Int) = shown("Здоровье $health  ·  Путь $path")
+        fun enter() {
+            tap("Тренировка · шаг ×2 и щит")
+            shown("Эффекты на один запуск")
+            confirmPractice()
+            shown("Изолированный сеанс активен")
+            state(20, 0)
+            shown("Шаг ×2 включён")
+            shown("Щит включён")
+            val identity = requireNotNull(device.findObject(By.pkg(host).textStartsWith("UID сеанса "))).text
+            val ids = Regex("[0-9]+").findAll(identity).map { it.value.toInt() }.toList()
+            assertEquals(3, ids.distinct().size)
+            assertEquals(context.packageManager.getApplicationInfo(fixturePackage, 0).uid, ids[1])
+            assertEquals(context.packageManager.getApplicationInfo(host, 0).uid, ids[2])
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            SpaceAnalysisSelection.select(context, profile, signal)
+            SpaceTrustedHost.open(context)
+            enter()
+            repeat(2) { cycle ->
+                val health = 20 - 7 * cycle
+                val path = 3 * cycle
+                tap("Сделать шаг")
+                state(health, path + 2)
+                tap("Получить удар")
+                tap("Шаг ×2 включён")
+                shown("Шаг ×2 выключен")
+                state(health, path + 2)
+                shown("Щит включён")
+                tap("Сделать шаг")
+                state(health, path + 3)
+                tap("Щит включён")
+                shown("Щит выключен")
+                tap("Получить удар")
+                state(health - 7, path + 3)
+                tap("Шаг ×2 выключен")
+                shown("Шаг ×2 включён")
+                shown("Щит выключен")
+                tap("Щит выключен")
+                shown("Щит включён")
+                state(health - 7, path + 3)
+            }
+            evidence("isolated-practice.png") { device.takeScreenshot(it) }
+            tap("Шаг ×2 включён")
+            shown("Шаг ×2 выключен")
+            tap("Щит включён")
+            shown("Щит выключен")
+            device.pressBack()
+            enter()
+            SpaceAnalysisSelection.revoke(context, profile.sha256)
+            shown("Сеанс закрыт")
+            shown("Шаг ×2 недоступен")
+            shown("Щит недоступен")
+            assertFalse(device.hasObject(By.pkg(host).text("Щит включён")))
+            assertFalse(device.hasObject(By.pkg(host).text("Шаг ×2 включён")))
+            assertFalse(device.hasObject(By.pkg(host).textStartsWith("UID сеанса ")))
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Сделать шаг").enabled(false)), 5_000))
+            evidence("isolated-revoked.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Тренировка · шаг ×2 и щит")), 5_000))
+            val current = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+            assertEquals(profile, SpaceAnalysisSelection.resolve(context, current, signal))
+        } catch (error: Throwable) {
+            evidence("isolated-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    @Test fun ad_startOptionsFollowExactProfileAndOverrideOnlyOneRun() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal))
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun publish(mask: Int) = SpaceAnalysisSelection.select(context, profile, signal, mask)
+        fun shown(label: String) {
+            assertTrue("Expected $label", device.wait(Until.hasObject(By.pkg(host).text(label)), 15_000))
+        }
+        fun tap(label: String) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun start(summary: String, disableShield: Boolean = false) {
+            tap("Тренировка · $summary")
+            shown("Эффекты на один запуск")
+            if (disableShield) {
+                val shield = requireNotNull(device.wait(Until.findObject(By.text("Щит").checked(true)), 8_000))
+                shield.click()
+                assertTrue(device.wait(Until.hasObject(By.text("Щит").checked(false)), 5_000))
+                evidence("practice-options.png") { device.takeScreenshot(it) }
+            }
+            confirmPractice()
+            shown("Изолированный сеанс активен")
+            shown("Здоровье 20  ·  Путь 0")
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            publish(2)
+            assertEquals(2, SpaceAnalysisSelection.editableStart(context, profile))
+            assertTrue(runCatching { publish(4) }.exceptionOrNull() is IllegalArgumentException)
+            SpaceAnalysisSelection.revoke(context, profile.sha256)
+            SpaceAnalysisSelection.select(context, profile, signal)
+            assertEquals(2, SpaceAnalysisSelection.editableStart(context, profile))
+            SpaceTrustedHost.open(context)
+            start("щит", disableShield = true)
+            shown("Шаг ×2 выключен")
+            shown("Щит выключен")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 1")
+            tap("Получить удар")
+            shown("Здоровье 13  ·  Путь 1")
+            device.pressBack()
+            start("щит")
+            shown("Щит включён")
+            shown("Шаг ×2 выключен")
+            tap("Получить удар")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 1")
+            publish(1)
+            shown("Сеанс закрыт")
+            device.pressBack()
+            start("шаг ×2")
+            shown("Шаг ×2 включён")
+            shown("Щит выключен")
+            tap("Сделать шаг")
+            shown("Здоровье 20  ·  Путь 2")
+            tap("Получить удар")
+            shown("Здоровье 13  ·  Путь 2")
+            evidence("practice-step-only.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            shown("Тренировка · шаг ×2")
+        } catch (error: Throwable) {
+            evidence("practice-start-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            try { publish(3) } finally { SpaceAnalysisSelection.clear(context) }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
+    @Test fun ae_polarPracticeUsesNativeDistanceAndOnlyOffersTurbo() {
+        val repo = io.github.ffenuss.modkit.data.InstalledAppRepository(context)
+        val primary = requireNotNull(SpaceAnalysisSelection.resolve(context, requireNotNull(repo.find(fixturePackage)), signal))
+        val polar = requireNotNull(repo.find("dev.modkit.polar"))
+        val index = FastArtifactIndexer.index(polar.apkFiles, signal, progress).index
+        val temporary = io.github.ffenuss.modkit.space.DeveloperProfile.create(
+            io.github.ffenuss.modkit.space.DeveloperSource(polar.packageName, polar.versionCode, polar.versionName.orEmpty()),
+            index, 0, emptyList(), true)
+        val profiles = io.github.ffenuss.modkit.space.DeveloperProfiles
+        val existing = profiles.read(context, temporary.sha256)
+        val record = existing ?: temporary
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun shown(label: String, pkg: String = host) {
+            assertTrue("Expected $label in $pkg", device.wait(Until.hasObject(By.pkg(pkg).text(label)), 15_000))
+        }
+        fun tap(label: String, pkg: String = host) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(pkg).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun drive(distance: Int) {
+            tap("Ехать")
+            shown("Маршрут · $distance из 20 км")
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) profiles.save(context, temporary)
+            SpaceAnalysisSelection.select(context, primary, signal)
+            assertEquals(1, SpaceAnalysisSelection.editableStart(context, record))
+            assertTrue(runCatching {
+                SpaceAnalysisSelection.select(context, record, signal, 2)
+            }.exceptionOrNull() is IllegalArgumentException)
+            SpaceAnalysisSelection.select(context, record, signal, 1)
+            assertEquals(3, SpaceAnalysisSelection.editableStart(context, primary))
+            SpaceTrustedHost.open(context)
+            shown("Профиль анализа · dev.modkit.polar")
+            tap("Тренировка · турбо")
+            shown("Эффекты на один запуск")
+            assertTrue(device.wait(Until.hasObject(By.text("Турбо").checked(true)), 5_000))
+            assertFalse(device.hasObject(By.text("Щит")))
+            confirmPractice()
+            shown("Маршрут · 0 из 20 км")
+            shown("Турбо включено")
+            assertFalse(device.hasObject(By.textContains("Здоровье")))
+            assertFalse(device.hasObject(By.textContains("Щит")))
+            assertFalse(device.hasObject(By.text("Получить удар")))
+            drive(4)
+            tap("Турбо включено")
+            shown("Турбо выключено")
+            drive(6)
+            tap("Турбо выключено")
+            shown("Турбо включено")
+            drive(10)
+            evidence("polar-route.png") { device.takeScreenshot(it) }
+            drive(14)
+            drive(18)
+            drive(20)
+            shown("Финиш · рейс завершён")
+            assertTrue(device.wait(Until.hasObject(By.text("Дистанция пройдена").enabled(false)), 5_000))
+            evidence("polar-finish.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            shown("Профиль анализа · dev.modkit.polar")
+            tap("Сверить и запустить оригинал")
+            shown("Маршрут · 0 из 20 км", polar.packageName)
+            tap("Проехать 2 км", polar.packageName)
+            shown("Маршрут · 2 из 20 км", polar.packageName)
+            device.pressBack()
+            shown("Профиль анализа · dev.modkit.polar")
+            SpaceAnalysisSelection.revoke(context, record.sha256)
+            shown("Профиль анализа · $fixturePackage")
+            shown("Тренировка · шаг ×2 и щит")
+        } catch (error: Throwable) {
+            evidence("polar-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) {
+                val created = File(context.noBackupFilesDir, "analysis-profiles/${temporary.sha256}.json")
+                android.util.AtomicFile(created).delete()
+            }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
     }
 
     @Test fun b_discoversRewritesSignsInstallsAndChangesTheRunningGame() = runBlocking {
@@ -165,9 +608,14 @@ class AutoModDeviceTest {
         }
         assertEquals("Two getters of one field are one choice", 2, health.dex.size)
         assertTrue("Obfuscated getter found through actual field read", health.dex.any { it.methodName == "a" && it.matchedByField })
-        assertTrue("Side-effecting namesake must be blocked", scan.opportunities.any {
-            it.className.endsWith("/AuditStats;") && !it.selectable
+        assertFalse("A diagnostic name alone is not a game candidate", scan.opportunities.any {
+            it.className.endsWith("/AuditStats;") && it.methodName == "getHealth"
         })
+        val trap = scan.opportunities.filter {
+            it.className.endsWith("/PlayerAuditStats;") && it.methodName == "getHealth"
+        }
+        assertTrue("A gameplay-named getter with a write must reach the safety check", trap.isNotEmpty())
+        assertTrue("Every side-effecting namesake must be blocked", trap.none { it.selectable })
         val sprint = DexRecipeCatalog.create(scan).single { it.selectable && it.dex.any { d -> d.methodName == "canSprint" } }
         assertEquals(DexMethodBodyKind.READ_ONLY_COMPUTATION, sprint.dex.single().bodyKind)
         val preparation = PatchPreparationPlan(analysis.index.artifactSha256, true,
@@ -290,7 +738,7 @@ class AutoModDeviceTest {
         )
         assertTrue("ModKit launcher must be foreground: $foreground",
             device.wait(Until.hasObject(By.pkg(context.packageName)), 15_000))
-        val installButton = device.wait(Until.findObject(By.text("Установить")), 30_000)
+        val installButton = device.wait(Until.findObject(By.text("Тестовая установка")), 30_000)
         if (installButton == null) {
             // Preserve the actual foreground screen before failing: a previously
             // completed UI build may not have been restored after a new Activity.
@@ -345,6 +793,7 @@ class AutoModDeviceTest {
         assertTrue("The APK selected and installed through the UI must change gameplay",
             device.hasObject(By.text("ALIVE | Health: 9999")))
         evidence("ui-installed-game.png") { device.takeScreenshot(it) }
+        File(context.cacheDir, "owned-fixture.apk").delete()
     }
 
     /**
@@ -782,8 +1231,13 @@ class AutoModDeviceTest {
             ).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14008000")
             fixtureText("Профили моих игр").click()
-            fixtureText("Space · игровые профили")
+            fixtureText("Профили анализа").click()
             fixtureText(fixturePackage)
+            fixtureText("Подробнее").click()
+            fixtureText("Проверить и запустить оригинал")
+            fixtureText("Назад").click()
+            device.waitForIdle()
+            openLegacyProfiles()
             val choose = fixtureText("Выбрать активной игрой")
             choose.click()
             device.waitForIdle()
@@ -808,7 +1262,8 @@ class AutoModDeviceTest {
             device.waitForIdle()
             assertTrue(
                 "A mismatched APK must not leave Space or launch the game: $safety",
-                device.hasObject(By.text("Space · игровые профили")),
+                device.currentPackageName == context.packageName &&
+                    device.hasObject(By.text("Запустить установленную игру")),
             )
         } finally {
             io.github.ffenuss.modkit.space.SpaceActiveProfileStore.clear(context)
@@ -838,7 +1293,7 @@ class AutoModDeviceTest {
             ).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14008000")
             fixtureText("Профили моих игр").click()
-            fixtureText("Space · игровые профили")
+            openLegacyProfiles()
             fixtureText("Выбрать активной игрой").click()
             device.waitForIdle()
             fixtureText("Активный профиль: $fixturePackage")

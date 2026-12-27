@@ -62,6 +62,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":practicekit"))
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.17.0")
@@ -245,4 +246,9 @@ tasks.configureEach {
 // independent fixture ELF; never rely on a hand-authored fake library.
 tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
     dependsOn(":nativefixture:assembleDebug")
+}
+
+// The connected suite installs this independent APK alongside the existing fixtures.
+tasks.matching { it.name == "assembleDebugAndroidTest" }.configureEach {
+    dependsOn(":polar:assembleDebug")
 }
