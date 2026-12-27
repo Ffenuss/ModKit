@@ -56,10 +56,22 @@ def tap(label):
 
 
 def picker(file=False):
+    selected = False
+    drawer = False
     for attempt in range(8):
         shell("uiautomator", "dump", "/sdcard/doc.xml")
         nodes = list(ET.fromstring(shell("cat", "/sdcard/doc.xml")).iter("node"))
         labels = [n.get("text", "") for n in nodes]
+        # API 29 sometimes offers the work resolver before DocumentsUI.
+        # Never switch profiles or set a default. Only select the sole local Files handler.
+        if ("Complete action using" in labels and "Switch to personal profile" in labels
+                and labels.count("Files") == 1 and "JUST ONCE" in labels):
+            if not selected:
+                tap("Files")
+                selected = True
+            elif any(n.get("text") == "JUST ONCE" and n.get("enabled") == "true" for n in nodes):
+                tap("JUST ONCE")
+            continue
         for n in nodes:
             if not n.get("package", "").endswith("documentsui"):
                 continue
@@ -69,11 +81,12 @@ def picker(file=False):
                 x,y,r,b = map(int, re.findall(r"\d+", n.get("bounds")))
                 shell("input", "tap", str((x+r)//2), str((y+b)//2))
                 return
-        if file and attempt == 1 and "Downloads" not in labels:
+        if file and attempt >= 1 and not drawer and "Downloads" not in labels:
             for n in nodes:
                 if n.get("content-desc") in ("Show roots", "Show navigation drawer"):
                     x,y,r,b = map(int, re.findall(r"\d+", n.get("bounds")))
                     shell("input", "tap", str((x+r)//2), str((y+b)//2))
+                    drawer = True
                     tap("Downloads")
                     break
     raise SystemExit("Missing SAF action " + repr(labels))
