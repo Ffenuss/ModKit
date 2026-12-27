@@ -157,7 +157,7 @@ titles = {k:k+" · "+name for k,name in names.items()}
 def shot(name):
     Path("screens").mkdir(exist_ok=True)
     data = subprocess.check_output(["adb","exec-out","screencap","-p"])
-    assert data.startswith(b"\\x89PNG")
+    assert data.startswith(bytes.fromhex("89504e470d0a1a0a"))
     Path("screens",name+".png").write_bytes(data)
     return int.from_bytes(data[16:20],"big"), int.from_bytes(data[20:24],"big")
 
