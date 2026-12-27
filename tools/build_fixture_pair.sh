@@ -12,7 +12,7 @@ entry=SessionGame
 modes=(original session signature version changed)
 if [[ ${1:-} == single-profile ]]; then
   entry=ProfileGame
-  modes=(single)
+  modes=(single signature version changed)
 fi
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -classpath "$jar" -d "$work/classes" testgame/src/main/java/dev/modkit/fixture/*.java "tools/fixture/${entry}.java"
 "$bt/d8" --min-api 26 --lib "$jar" --output "$work" "$work"/classes/dev/modkit/fixture/*.class
@@ -24,7 +24,9 @@ for mode in "${modes[@]}"; do
   if [[ $mode == version ]]; then version=2; fi
   pkg=dev.modkit.fixture
   activity=GameActivity
-  if [[ $mode == single ]]; then
+  endpoint=""
+  if [[ $entry == ProfileGame ]]; then
+    endpoint='<activity android:name="dev.modkit.fixture.ProfileGame$Configured" android:exported="true" android:permission="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY"><meta-data android:name="dev.modkit.fixture.DISPLAY" android:value="v1.large-text"/></activity>'
     activity=ProfileGame
   elif [[ $mode != original ]]; then
     pkg+=.session
@@ -33,8 +35,9 @@ for mode in "${modes[@]}"; do
   cat > "$work/AndroidManifest.xml" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$pkg" android:versionCode="$version">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
-<queries><package android:name="dev.modkit.fixture"/></queries>
+<queries><package android:name="dev.modkit.fixture"/><package android:name="io.github.ffenuss.modkit.test"/></queries>
 <application android:debuggable="true" android:allowBackup="false" android:label="$activity">
+$endpoint
 <activity android:name="dev.modkit.fixture.$activity" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>
@@ -48,3 +51,7 @@ XML
   "$bt/apksigner" sign --ks "$work/$key.jks" --ks-pass pass:android --out "$out/$mode.apk" "$work/aligned.apk"
   "$bt/apksigner" verify "$out/$mode.apk"
 done
+if [[ $entry == ProfileGame ]]; then
+  # The ephemeral key stays under ignored build output, never in an asset.
+  cp "$work/test.jks" "$out/ci-only.jks"
+fi

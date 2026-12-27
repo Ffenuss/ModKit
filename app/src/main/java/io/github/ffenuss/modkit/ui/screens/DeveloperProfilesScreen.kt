@@ -88,7 +88,7 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                if (BuildConfig.DEBUG && remember { context.assets.list("")?.contains("owned-pair.sha256") == true }) {
+                if (BuildConfig.DEBUG && remember { OwnedSession.managedBuild(context) || context.assets.list("")?.contains("owned-pair.sha256") == true }) {
                     OwnedSessionPanel { profile ->
                         profiles = (listOf(profile) + profiles.orEmpty()).distinctBy { it.sha256 }
                     }
@@ -245,11 +245,12 @@ private fun OwnedSessionPanel(onSaved: (DeveloperProfile) -> Unit) {
             try {
                 val profile = withContext(Dispatchers.IO) { OwnedSession.prepare(context, previous) }
                 ready = profile
-                message = "Совместимо · профиль v1 · отдельное хранилище"
+                message = if (OwnedSession.managedBuild(context)) "Рабочий профиль · крупный текст 28 sp · v1"
+                    else "Совместимо · профиль v1 · отдельное хранилище"
                 onSaved(profile)
                 if (previous != null) {
                     ensureActive()
-                    context.startActivity(OwnedSession.intent(profile))
+                    context.startActivity(OwnedSession.intent(context, profile))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

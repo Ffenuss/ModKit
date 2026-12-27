@@ -19,6 +19,22 @@ profile=v1.$pkg.1.$digest
 tmp=$(mktemp -d)
 logs() { adb logcat -d -s OwnedProfile:I; }
 trap logs EXIT
+adb shell pm list features | grep -F android.software.managed_users
+created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
+echo "$created"
+work=${created##* }
+[[ $work =~ ^[1-9][0-9]*$ ]]
+adb shell am start-user -w "$work"
+host=io.github.ffenuss.modkit.test
+[[ -z $(adb shell pm list packages -u "$host") ]]
+[[ $(certificate testgame/build/pair/host.apk) == "$cert" ]]
+adb install --user "$work" testgame/build/pair/host.apk
+# Disposable negative builds are removed before establishing the personal baseline.
+for bad in signature version changed; do
+  adb install --user "$work" "testgame/build/pair/$bad.apk"
+  python3 tools/check_pair_ui.py "$bad" "$work"
+  adb uninstall "$pkg"
+done
 adb install --user 0 "$apk"
 original=$(adb shell pm path --user 0 "$pkg")
 [[ $original == package:/* && $original != *$'\n'* ]]
@@ -47,21 +63,17 @@ launch 0
 adb shell "run-as $pkg sh -c 'mkdir -p files && echo personal > files/marker'"
 owner_uid=$(adb shell run-as "$pkg" id -u)
 logs | grep -F "uid=$owner_uid " | grep -F 'work=false' | grep -F personal
-adb shell pm list features | grep -F android.software.managed_users
-created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
-echo "$created"
-work=${created##* }
-[[ $work =~ ^[1-9][0-9]*$ ]]
-adb shell am start-user -w "$work"
 adb shell pm install-existing --user "$work" "$pkg"
 verify_apk "$work"
 personal
-launch "$work" --es profile invalid
-logs | grep -F work=true | grep -F rejected
+# A shell without the signature permission must not open the endpoint.
+denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.fixture/.ProfileGame\$Configured' 2>&1 || true)
+grep -F 'Permission Denial' <<< "$denied"
 previous=
 for n in 1 2; do
-  launch "$work" --es profile "$profile"
-  line=$(logs | grep -F 'work=true' | grep -F "prior=$((n-1)) committed=$n" | tail -1)
+  adb shell am force-stop --user "$work" "$pkg"
+  python3 tools/check_pair_ui.py launch "$work"
+  line=$(logs | grep -F 'work=true' | grep -F "display=v1.large-text digest=$profile" | grep -F "prior=$((n-1)) committed=$n" | tail -1)
   echo "$line"
   [[ $line =~ uid=([0-9]+)\ pid=([0-9]+) ]]
   uid=${BASH_REMATCH[1]}

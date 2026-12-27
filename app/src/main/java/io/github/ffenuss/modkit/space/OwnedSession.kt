@@ -15,20 +15,32 @@ internal object OwnedSession {
     private const val BASE = "dev.modkit.fixture"
     private const val SESSION = "$BASE.session"
 
+    private const val CONFIG = "dev.modkit.fixture.ProfileGame\$Configured"
+    private const val DISPLAY = "v1.large-text"
+    private const val PERMISSION = "io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY"
+
+    fun managedBuild(context: Context) =
+        BuildConfig.DEBUG && context.assets.list("")?.contains("owned-work.sha256") == true
+
     @Suppress("DEPRECATION")
     fun prepare(context: Context, previous: DeveloperProfile? = null): DeveloperProfile {
         check(BuildConfig.DEBUG)
-        val pins = context.assets.open("owned-pair.sha256").bufferedReader().use { it.readLines() }
-        check(pins.size == 2 && pins.all { it.matches(Regex("[a-f0-9]{64}")) })
+        val managed = managedBuild(context)
+        if (managed) check(context.getSystemService(android.os.UserManager::class.java)?.isManagedProfile == true) {
+            "Откройте ModKit в рабочем профиле"
+        }
+        val asset = if (managed) "owned-work.sha256" else "owned-pair.sha256"
+        val pins = context.assets.open(asset).bufferedReader().use { it.readLines() }
+        check(pins.size == (if (managed) 1 else 2) && pins.all { it.matches(Regex("[a-f0-9]{64}")) })
         val pm = context.packageManager
-        val pair = listOf(BASE, SESSION).map { name ->
+        val pair = (if (managed) listOf(BASE) else listOf(BASE, SESSION)).map { name ->
             try {
                 pm.getPackageInfo(name, 0)
             } catch (_: PackageManager.NameNotFoundException) {
                 error("Не установлена тестовая сборка $name")
             }
         }
-        check(pm.checkSignatures(BASE, SESSION) == PackageManager.SIGNATURE_MATCH) {
+        check(pm.checkSignatures(BASE, if (managed) context.packageName else SESSION) == PackageManager.SIGNATURE_MATCH) {
             "Подписи тестовых сборок не совпадают"
         }
         val apps = pair.map { info ->
@@ -38,12 +50,19 @@ internal object OwnedSession {
                 check(it.splitSourceDirs.isNullOrEmpty()) { "Требуется одиночный APK" }
             }
         }
-        check(apps.first().uid != apps.last().uid) { "Нет отдельного UID" }
+        if (!managed) check(apps.first().uid != apps.last().uid) { "Нет отдельного UID" }
         val results = apps.mapIndexed { i, app ->
             val file = File(app.sourceDir)
             check(file.length() in 1L..16_777_216L) { "Недопустимый размер APK" }
             FastArtifactIndexer.index(listOf(file), AtomicCancellationSignal(), ProgressSink { }).also {
                 check(it.index.artifactSha256 == pins[i]) { "APK ${app.packageName} отличается от проверенной сборки" }
+            }
+        }
+        if (managed) {
+            val endpoint = pm.getActivityInfo(android.content.ComponentName(BASE, CONFIG), PackageManager.GET_META_DATA)
+            check(endpoint.exported && endpoint.enabled && endpoint.permission == PERMISSION &&
+                endpoint.metaData?.getString("dev.modkit.fixture.DISPLAY") == DISPLAY) {
+                "Игра не объявила поддержку крупного текста v1"
             }
         }
         val source = requireNotNull(DeveloperProfiles.inspect(context, File(apps.first().sourceDir)))
@@ -63,9 +82,12 @@ internal object OwnedSession {
         return profile
     }
 
-    fun intent(profile: DeveloperProfile): Intent {
+    fun intent(context: Context, profile: DeveloperProfile): Intent {
         check(BuildConfig.DEBUG && profile.source.packageName == BASE && profile.source.versionCode == 1L)
-        return Intent().setClassName(SESSION, "$BASE.SessionGame")
+        val target = if (managedBuild(context)) {
+            Intent().setClassName(BASE, CONFIG).putExtra("display", DISPLAY)
+        } else Intent().setClassName(SESSION, "$BASE.SessionGame")
+        return target
             .putExtra("profile", "v1.$BASE.1.${profile.sha256}")
     }
 }

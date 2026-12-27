@@ -20,8 +20,10 @@ def shell(*args):
 
 
 app = "io.github.ffenuss.modkit.test"
-shell("am", "force-stop", app)
-shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
+user = ["--user", sys.argv[2]] if len(sys.argv) == 3 else []
+activity = "ProfileGame$Configured" if user else "SessionGame"
+shell("am", "force-stop", *user, app)
+shell("am", "start", "-W", *user, "-n", app + "/io.github.ffenuss.modkit.MainActivity",
       "--ez", "open_profiles", "true")
 for attempt in range(10):
     shell("uiautomator", "dump", "/sdcard/pair.xml")
@@ -39,12 +41,18 @@ for attempt in range(10):
     x, y, right, bottom = map(int, re.findall(r"\d+", match.attrib["bounds"]))
     shell("input", "tap", str((x + right) // 2), str((y + bottom) // 2))
     for _ in range(30):
-        if any("SessionGame" in line and "resumedactivity" in line.lower()
+        if any(activity in line and "resumedactivity" in line.lower()
                for line in shell("dumpsys", "activity", "activities").splitlines()):
             break
         time.sleep(0.5)
     else:
         raise SystemExit("Session did not resume")
+    if user:
+        shell("uiautomator", "dump", "/sdcard/display.xml")
+        screen = shell("cat", "/sdcard/display.xml")
+        if "Large game status 28sp" not in screen:
+            raise SystemExit("Missing configured game status")
+        print("Verified large game status 28sp")
     break
 else:
     raise SystemExit("Unexpected profiles UI " + repr(labels))

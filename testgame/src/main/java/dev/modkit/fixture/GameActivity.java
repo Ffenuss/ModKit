@@ -21,6 +21,7 @@ public class GameActivity extends Activity {
     private TextView cooldownState;
     private TextView movementState;
     private TextView damageEvidence;
+    protected float stateTextSize() { return 19f; }
     protected boolean acceptSession() { return true; }
 
     @Override public void onCreate(Bundle saved) {
@@ -39,7 +40,8 @@ public class GameActivity extends Activity {
         layout.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         layout.setPadding(16, 16, 16, 16);
         state = new TextView(this);
-        state.setTextSize(19);
+        state.setTextSize(stateTextSize());
+        if (stateTextSize() == 28f) state.setContentDescription("Large game status 28sp");
         layout.addView(state);
         damageEvidence = new TextView(this);
         damageEvidence.setTextSize(16);

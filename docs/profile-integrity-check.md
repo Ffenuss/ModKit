@@ -102,3 +102,41 @@ marker and storage separation checks. Both first reads matched, so the
 previous failure remains unexplained. Bounded polling addresses possible
 early reads without relaxing the assertions. No persistence logic changed.
 This is one successful debug emulator run, not physical ARM64 evidence.
+
+## Single APK on Android 15, managed profile
+
+[CI 52111587622](https://github.com/Ffenuss/ModKit/actions/runs/52111587622/job/161135624433)
+passed at ac31a7f2b4ead44f7cf9eeff3d27cb891961d814. Use a commit containing
+`[single]` on audit/fixture-api35-54739a2f for this disposable API 35 job.
+The build compiles the owned testgame with a dedicated ProfileGame Activity
+and signs it once. No APK transformation occurs after initial installation.
+The shell harness creates a managed profile and uses install-existing.
+It compares both installed paths and bytes to the host APK and checks
+the certificate using apksigner. The disposable signing key changes per run.
+
+- APK SHA-256 5a2a41fe6b1175d9b6366902a4767a084eec13b58715e42e11d610247ef31af1
+- Certificate SHA-256 c0bacc61cde5a32949a3f04160f9482fe46abe17156cd34c5a43d796b767d70f
+- Personal user 0, UID 10209, PIDs 2000 and 3696, marker preserved,
+  no work preferences under /data/user/0/dev.modkit.fixture.
+- Managed user 10, UID 1010209, invalid configuration rejected. PIDs 3279
+  and 3517 committed 0 to 1 then 1 to 2 under /data/user/10/dev.modkit.fixture.
+
+### Application boundary
+
+ADB supplies the profile in this experiment. The hash identifies bytes and
+does not authenticate the sender. No production provisioning, DPC enrollment,
+cross-profile communication, physical device or VM was tested.
+
+Next, with explicit consent and administrator approval, run ModKit inside
+an already provisioned work profile. Reuse FastArtifactIndexer and
+DeveloperProfiles on the local installed APK. Pin the approved signing
+certificate and version, reject splits and stale bytes, then show a
+confirmation before sending the v1 profile to an explicit same-profile
+fixture component. Require a signature permission for the configuration
+endpoint with a common development signer. Keep the normal launcher separate.
+The fixture must validate managed status, package, version and digest
+locally and accept only predefined options. No shell privileges in ModKit.
+Test untrusted sender denial and unchanged personal data on the emulator.
+
+References: [AOSP user testing](https://source.android.com/docs/devices/admin/multi-user-testing)
+and [Android work profiles](https://developer.android.com/work/managed-profiles).

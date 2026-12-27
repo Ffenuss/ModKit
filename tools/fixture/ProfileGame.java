@@ -8,7 +8,11 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 /** Dedicated emulator fixture. Both profiles run exactly this Activity. */
-public final class ProfileGame extends GameActivity {
+public class ProfileGame extends GameActivity {
+    public static final class Configured extends ProfileGame {
+        @Override protected float stateTextSize() { return 28f; }
+    }
+
     @Override protected boolean acceptSession() {
         boolean work = getSystemService(UserManager.class).isManagedProfile();
         String identity = "uid=" + Process.myUid() + " pid=" + Process.myPid()
@@ -16,9 +20,17 @@ public final class ProfileGame extends GameActivity {
         String profile = getIntent().getStringExtra("profile");
         if (!work) {
             Log.i("OwnedProfile", identity + " personal");
-            return profile == null;
+            return !(this instanceof Configured) && profile == null;
         }
+        if (!(this instanceof Configured)) return profile == null;
+        if (!"v1.large-text".equals(getIntent().getStringExtra("display"))) return false;
         try {
+            String host = "io.github.ffenuss.modkit.test";
+            if (getPackageManager().checkSignatures(host, getPackageName()) !=
+                    android.content.pm.PackageManager.SIGNATURE_MATCH) return false;
+            if (!host.equals(getPackageManager().getPermissionInfo(
+                    host + ".permission.OWNED_DISPLAY", 0).packageName)) return false;
+            if (getPackageManager().getPackageInfo(getPackageName(), 0).versionCode != 1) return false;
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (FileInputStream input = new FileInputStream(getApplicationInfo().sourceDir)) {
                 byte[] bytes = new byte[16384];
@@ -34,7 +46,7 @@ public final class ProfileGame extends GameActivity {
             android.content.SharedPreferences prefs = getSharedPreferences("owned", MODE_PRIVATE);
             int prior = prefs.getInt(profile, 0);
             if (!prefs.edit().putInt(profile, prior + 1).commit()) return false;
-            Log.i("OwnedProfile", identity + " prior=" + prior + " committed=" + (prior + 1));
+            Log.i("OwnedProfile", identity + " display=v1.large-text digest=" + profile + " prior=" + prior + " committed=" + (prior + 1));
             return true;
         } catch (Exception error) {
             Log.e("OwnedProfile", identity, error);
