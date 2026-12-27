@@ -12,7 +12,7 @@ entry=SessionGame
 modes=(original session signature version changed)
 if [[ ${1:-} == single-profile ]]; then
   entry=ProfileGame
-  modes=(single signature version changed absent_contract invalid_contract reader reader2 reader3 reader4 reader_wrong)
+  modes=(single catalog signature version changed absent_contract invalid_contract reader reader2 reader3 reader4 reader_wrong)
 fi
 contract=app/src/main/java/io/github/ffenuss/modkit/space/DisplayContract.java
 compile_apk() {
@@ -59,7 +59,8 @@ for mode in "${modes[@]}"; do
       if [[ $mode == reader4 ]]; then spec='v2:4:theme:enum:sepia:textSp:int:30'; fi
     fi
     if [[ $mode == invalid_contract ]]; then spec='v1:1:textSp:int:999'; fi
-    if [[ $mode != absent_contract ]]; then
+    if [[ $mode == catalog ]]; then pkg=dev.modkit.catalogsample; fi
+    if [[ $mode != absent_contract && $mode != catalog ]]; then
       endpoint=$(cat <<XML
 <activity android:name="$pkg.$activity\$Configured" android:taskAffinity="$pkg.configured" android:exported="true" android:permission="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY">
 <meta-data android:name="dev.modkit.optin.DISPLAY" android:value="$spec"/>

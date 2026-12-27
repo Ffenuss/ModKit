@@ -35,6 +35,10 @@ adb shell am start-user -w "$work"
 python3 tools/check_pair_ui.py missing "$work"
 adb shell pm install-existing --user "$work" "$host"
 python3 tools/check_pair_ui.py cancel "$work"
+[[ -z $(adb shell pm list packages -u dev.modkit.catalogsample) ]]
+adb install --user "$work" testgame/build/pair/catalog.apk
+python3 tools/check_pair_ui.py catalog "$work"
+adb uninstall dev.modkit.catalogsample
 # Disposable negative builds are removed before establishing the personal baseline.
 for bad in signature version changed absent_contract invalid_contract; do
   adb install --user "$work" "testgame/build/pair/$bad.apk"

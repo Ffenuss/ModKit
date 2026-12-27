@@ -24,7 +24,7 @@ import io.github.ffenuss.modkit.space.DisplayContract
 import io.github.ffenuss.modkit.BuildConfig
 
 @Composable
-internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: DisplayContract? = null, onBack: () -> Unit) {
+internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<DeveloperProfile>?>(null) }
@@ -89,8 +89,8 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: D
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                if (BuildConfig.DEBUG && (workConsent != null || remember { context.assets.list("")?.contains("owned-pair.sha256") == true })) {
-                    OwnedSessionPanel(workConsent) { profile ->
+                if (BuildConfig.DEBUG && remember { context.assets.list("")?.contains("owned-pair.sha256") == true }) {
+                    OwnedSessionPanel(null) { profile ->
                         profiles = (listOf(profile) + profiles.orEmpty()).distinctBy { it.sha256 }
                     }
                 }
@@ -233,7 +233,7 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: D
 }
 
 @Composable
-private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfile) -> Unit) {
+internal fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfile) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var ready by remember { mutableStateOf<OwnedSession.Prepared?>(null) }
@@ -276,7 +276,12 @@ private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfi
         }
     }
     LaunchedEffect(Unit) { verify(null) }
-    Text(message)
+    Text(when {
+        choice == null -> message
+        ready != null -> "Профиль готов · $message"
+        busy -> message
+        else -> "Профиль несовместим · $message"
+    })
     val current = ready
     if (current != null && choice == DisplayContract.READER) {
         ReaderEditor(current, busy) { name, record -> verify(current, name, record) }

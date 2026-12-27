@@ -10,6 +10,7 @@ restore = scenario in ("restore", "race")
 mode = "reader" if restore or scenario in ("upgrade2", "upgrade3", "upgrade4") else scenario
 button = "Запустить тестовую сессию"
 expected = {
+    "catalog": "Профиль несовместим",
     "signature": "Подписи тестовых сборок не совпадают",
     "version": "Не поддерживается версия",
     "changed": "отличается от проверенной сборки",
@@ -71,9 +72,26 @@ shell("am", "force-stop", *user, app)
 if user:
     shell("am", "force-stop", "--user", "0", app)
     shell("am", "start", "-W", "--user", "0", "-n", app + "/io.github.ffenuss.modkit.MainActivity")
-    if mode in ("cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
+    if mode in ("catalog", "cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
         tap("Открыть другой профиль")
         tap("Отмена" if mode == "cancel" else "Продолжить")
+        if mode == "catalog":
+            tap("dev.modkit.catalogsample")
+            require_status(expected)
+            xml = shell("cat", "/sdcard/status.xml")
+            for marker in ("Версия 1", "Подпись SHA-256", "движок не определён", "Обычный запуск"):
+                if marker not in xml:
+                    raise SystemExit("Missing catalog field " + marker)
+            if button in xml or "Сохранить вариант" in xml:
+                raise SystemExit("Configuration offered for unsupported package")
+            tap("Обычный запуск")
+            for _ in range(20):
+                if any("dev.modkit.catalogsample/" in line and "resumedactivity" in line.lower()
+                       for line in shell("dumpsys", "activity", "activities").splitlines()):
+                    print("Verified ordinary launcher only")
+                    sys.exit(0)
+                time.sleep(0.5)
+            raise SystemExit("Ordinary launch failed")
         if mode != "cancel":
             tap("Проверить читалку" if mode == "reader" else "Проверить тестовую игру")
 else:

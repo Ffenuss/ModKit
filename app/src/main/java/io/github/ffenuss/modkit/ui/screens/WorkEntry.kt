@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ffenuss.modkit.MainActivity
-import io.github.ffenuss.modkit.space.DisplayContract
 
 private data class Route(val message: String, val target: UserHandle? = null, val local: Boolean = false)
 private const val MANUAL = "Откройте ModKit со значком портфеля на вкладке «Работа», если это разрешено."
@@ -57,10 +56,11 @@ internal fun WorkEntry(onExit: () -> Unit) {
     val context = LocalContext.current
     var route by remember { mutableStateOf(inspect(context)) }
     var pending by remember { mutableStateOf<Route?>(null) }
-    var accepted by remember { mutableStateOf<DisplayContract?>(null) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
-    if (accepted != null) {
-        DeveloperProfilesScreen(workConsent = accepted) { accepted = null }
+    selected?.let { pkg ->
+        CatalogCard(pkg, route.local) { selected = null; refresh++ }
         return
     }
     fun cancel() {
@@ -72,13 +72,13 @@ internal fun WorkEntry(onExit: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Рабочий профиль", style = MaterialTheme.typography.headlineSmall)
             Text(route.message)
-            if (route.local) for (item in DisplayContract.values()) Button(onClick = {
-                route = inspect(context)
-                accepted = item.takeIf { route.local }
-            }) { Text(if (item == DisplayContract.GAME) "Проверить тестовую игру" else "Проверить читалку") }
             if (route.target != null) Button(onClick = { pending = route }) { Text("Открыть другой профиль") }
             if (notice.isNotEmpty()) Text(notice)
-            OutlinedButton(onClick = { route = inspect(context); notice = "" }) { Text("Обновить статус") }
+            OutlinedButton(onClick = { route = inspect(context); refresh++; notice = "" }) { Text("Обновить статус") }
+            LocalCatalog(refresh) { pkg ->
+                route = inspect(context)
+                selected = pkg
+            }
             TextButton(onClick = onExit) { Text("К главному экрану") }
         }
     }
