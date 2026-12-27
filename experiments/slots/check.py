@@ -65,8 +65,7 @@ def count(name, value, steps=0):
 
 def variant(key, value, steps=0):
     cold(control)
-    tap("Выбрать "+titles[key])
-    tap("Запустить")
+    tap("Запустить "+titles[key])
     find(names[key])
     count("Вариант "+key+" v1", value, steps)
 
@@ -78,28 +77,61 @@ baseline = identity()
 checks = shell("am","instrument","-w",control+"/.Checks")
 print(checks,flush=True)
 assert "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
-cold(control)
-tap("Проверить APK")
-for _ in range(20):
-    if "documentsui" in shell("dumpsys","activity","activities").lower():
-        break
-    time.sleep(.25)
-else:
-    raise AssertionError("No document picker")
-time.sleep(1)
-shell("input","keyevent","4")
-find("Проверить APK")
-assert not shell("pidof",game,"||","true")
 print("before", baseline, flush=True)
 cold(game)
 count("Оригинал", 0, 3)
 cold(control)
+Path("broken.apk").write_bytes(b"PK"+bytes(60))
+for src, dst in [("broken.apk","bad.apk"),("control.apk","other.apk"),("game.apk","own.apk")]:
+    adb("push", src, "/sdcard/Download/"+dst)
+
+
+def pick(filename):
+    tap("Проверить APK")
+    node = find(filename)
+    assert "documentsui" in node.get("package","").lower(), node.attrib
+    print("System picker", node.get("package"), filename, flush=True)
+    tap(filename)
+
+
+def no_launch():
+    assert not shell("pidof",game,"||","true")
+    root = ET.fromstring(shell("cat","/data/local/tmp/slots.xml"))
+    for node in root.iter("node"):
+        assert not node.get("text","").startswith(("Создать ","Запустить ","К варианту "))
+
+
+tap("Проверить APK")
+assert "documentsui" in find("own.apk").get("package","").lower()
+shell("input","keyevent","4")
+find("Проверить APK")
+assert not shell("pidof",game,"||","true")
+pick("bad.apk")
+find("Повреждённый или неподдерживаемый APK")
+no_launch()
+tap("Назад")
+pick("other.apk")
+find("Только отчёт. Нет подтверждённого совпадения с поддерживаемой игрой. Применение недоступно.")
+no_launch()
+report = shell("cat","/data/local/tmp/slots.xml")
+assert "Движок: не определён" in report
+shell("input","keyevent","4")
+pick("own.apk")
+find("Testgame · совместимо")
+tap("Создать A · крупный текст")
+find("Имя варианта A")
+tap("Отмена")
+find("Создать A")
+assert not shell("pidof",game,"||","true")
+pick("own.apk")
+tap("Создать A · крупный текст")
 names = {"A":"Morning", "B":"Evening"}
 titles = {k:k+" · "+name for k,name in names.items()}
 
 
 def create(key, name):
-    tap("Создать "+key)
+    if key != "A":
+        tap("Создать "+key)
     tap("android.widget.EditText")
     shell("input","text",name)
     find(name)
@@ -107,13 +139,18 @@ def create(key, name):
 
 
 create("A",names["A"])
+find("Запустить "+titles["A"])
+assert not shell("pidof",game,"||","true")
+tap("Запустить "+titles["A"])
+find(names["A"])
+count("Вариант A v1",0)
+print("SAF to named variant in one launch tap",flush=True)
+cold(control)
 create("B",names["A"])
 find("Имя варианта B")
 tap("Отмена")
 create("B",names["B"])
-tap("Выбрать "+titles["A"])
-tap("Отмена")
-find("Выбрать "+titles["B"])
+find("Запустить "+titles["B"])
 assert not shell("pidof", game, "||", "true")
 denied = subprocess.run(["adb","shell","am","start","-W","-n",game+"/.Variant",
                          "-a",game+".v1.A","--es","sha256",baseline[0]],
@@ -130,15 +167,12 @@ count("Оригинал", 3)
 assert identity() == baseline
 print("after", baseline)
 
-# Interruption at consent must never resume into gameplay.
+# No pending launch survives process death or a change of pinned APK.
 cold(control)
-tap("Выбрать "+titles["A"])
-find("Запустить")
+find("Запустить "+titles["A"])
 cold(control)
-find("Выбрать "+titles["A"])
+find("Запустить "+titles["A"])
 assert not shell("pidof",game,"||","true")
-tap("Выбрать "+titles["A"])
-find("Запустить")
 assert "Success" in adb("install","-r","game2.apk")
 updated = identity("game2.apk")
 assert updated[0] != baseline[0] and updated[1] == baseline[1]
@@ -146,7 +180,7 @@ assert updated[0] != baseline[0] and updated[1] == baseline[1]
 if control in shell("dumpsys","activity","activities").split("mResumedActivity:")[-1][:200]:
     xml = shell("uiautomator","dump","/data/local/tmp/slots.xml")
     if "Запустить".casefold() in shell("cat","/data/local/tmp/slots.xml").casefold():
-        tap("Запустить")
+        tap("Запустить "+titles["A"])
         find("Morning · устарел")
         assert not shell("pidof",game,"||","true")
         print("Stale confirmation rejected")
@@ -159,7 +193,7 @@ find("Morning · устарел")
 for key in names:
     tap("Обновить "+key)
     tap("Подтвердить обновление")
-    find("Выбрать "+titles[key])
+    find("Запустить "+titles[key])
     assert not shell("pidof",game,"||","true")
 variant("A",1)
 variant("B",2)

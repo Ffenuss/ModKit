@@ -18,6 +18,7 @@ public final class Control extends Screen {
 
     protected void onResume() {
         super.onResume();
+        launching=false;
         render();
     }
 
@@ -52,7 +53,7 @@ public final class Control extends Screen {
     private void render() {
         column.removeAllViews();
         label("Testgame · Личные варианты",23);
-        button("Проверить APK",()->startActivity(new Intent(this,ImportApk.class)));
+        button("Проверить APK",()->startActivityForResult(new Intent(this,ImportApk.class),10));
         label("Значок «Testgame · Оригинал» открывает исходный счётчик. A и B ведут свои счётчики внутри этой же игры. Это не виртуальная машина.",16);
         long v = verified();
         if (v == 0) {
@@ -60,7 +61,7 @@ public final class Control extends Screen {
             button("Проверить снова",this::render);
             return;
         }
-        label("Игра версии " + v + " · настройки v1",16);
+        label("Игра версии " + v + " · настройки v1. Нажатие «Запустить» разрешает один запуск выбранного счётчика.",15);
         for (String id : new String[]{"A","B"}) {
             String name = saved(id);
             label(id+" · "+style(id),19);
@@ -69,10 +70,10 @@ public final class Control extends Screen {
             } else if (!allowedName(name) || !records.contains(id+".key")) {
                 label("Повреждённая запись. Запуск заблокирован.",16);
             } else if (key(v,id).equals(saved(id+".key"))) {
-                button("Выбрать "+id+" · "+name, () -> confirm(id,name,v,false));
+                button("Запустить "+id+" · "+name, () -> launch(id,name,v));
             } else if (v == 2 && key(1,id).equals(saved(id+".key"))) {
                 label(name+" · устарел",16);
-                button("Обновить "+id, () -> confirm(id,name,v,true));
+                button("Обновить "+id, () -> renew(id,name,v));
             } else label("Несовместимая запись",16);
         }
     }
@@ -99,24 +100,43 @@ public final class Control extends Screen {
         });
     }
 
-    private void confirm(String id, String name, long v, boolean update) {
-        String message = update ? "Игра обновлена с версии 1 до 2. Сохранить имя и прежний счётчик для новой версии? Игра не запустится."
-            : "Откроется отдельный счётчик "+id+". "+style(id)+". Кнопка в игре меняет только этот счётчик.";
+    protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request!=10 || result!=RESULT_OK || data==null) return;
+        String id=data.getStringExtra("slot");
+        long v=data.getLongExtra("version",0);
+        if (!("A".equals(id) || "B".equals(id)) || v==0 || verified()!=v
+                || records.contains(id) || records.contains(id+".key")) return;
+        create(id,v);
+    }
+
+    private void renew(String id,String name,long v) {
         dialog = new AlertDialog.Builder(this).setTitle(id+" · "+name)
-            .setMessage(message).setNegativeButton("Отмена",null)
-            .setPositiveButton(update ? "Подтвердить обновление" : "Запустить", (d,w) -> {
-                if (verified()!=v || !name.equals(saved(id))
-                        || !key(update ? 1 : v,id).equals(saved(id+".key"))) { render(); return; }
-                if (update) {
-                    if (!records.edit().putString(id+".key",key(v,id)).commit()) { finish(); return; }
-                    render();
-                    return;
-                }
-                try {
-                    startActivityForResult(new Intent(GAME+".v1."+id).setComponent(TARGET)
-                        .putExtra("sha256",v == 1 ? Pin.HASH : Pin.NEXT)
-                        .putExtra("version",v).putExtra("name",name),1);
-                } catch (RuntimeException e) { label("Запуск отклонён",18); }
+            .setMessage("Игра обновлена с версии 1 до 2. Сохранить имя и прежний счётчик для новой версии? Игра не запустится.")
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Подтвердить обновление", (d,w) -> {
+                if (v!=2 || verified()!=v || !name.equals(saved(id))
+                        || !key(1,id).equals(saved(id+".key"))) { render(); return; }
+                if (!records.edit().putString(id+".key",key(v,id)).commit()) { finish(); return; }
+                render();
             }).show();
+    }
+
+    private boolean launching;
+    private void launch(String id,String name,long v) {
+        if (launching || !hasWindowFocus()) return;
+        if (verified()!=v || !name.equals(saved(id)) || !key(v,id).equals(saved(id+".key"))) {
+            render();
+            return;
+        }
+        launching=true;
+        try {
+            startActivityForResult(new Intent(GAME+".v1."+id).setComponent(TARGET)
+                .putExtra("sha256",v == 1 ? Pin.HASH : Pin.NEXT)
+                .putExtra("version",v).putExtra("name",name),1);
+        } catch (RuntimeException e) {
+            launching=false;
+            label("Запуск отклонён",18);
+        }
     }
 }

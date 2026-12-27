@@ -26,7 +26,10 @@ public final class ImportApk extends Screen {
     private void pick() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),10);
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                    android.provider.DocumentsContract.buildDocumentUri(
+                        "com.android.externalstorage.documents","primary:Download")),10);
         } catch (ActivityNotFoundException e) { retry("Выбор файлов недоступен"); }
     }
 
@@ -37,6 +40,8 @@ public final class ImportApk extends Screen {
         if (uri==null || !"content".equals(uri.getScheme())) { retry("Нужен файл APK"); return; }
         column.removeAllViews();
         label("Проверка APK без установки…",20);
+        android.widget.ProgressBar progress=new android.widget.ProgressBar(this);
+        column.addView(progress);
         button("Отменить анализ",this::finish);
         int token=++generation;
         CancellationSignal cancel=new CancellationSignal();
@@ -131,12 +136,20 @@ public final class ImportApk extends Screen {
     private void display(Report r) {
         column.removeAllViews();
         if (eligible(r)) {
-            label("Testgame совпадает с установленной игрой. Доступны отдельные счётчики с крупным или обычным текстом.",18);
-            button("К вариантам Testgame",()->{
-                if (!eligible(r)) { retry("Игра изменилась. Повторите анализ."); return; }
-                finish();
-            });
+            label("Testgame · совместимо",21);
+            label("Два отдельных счётчика в одной игре. Оригинал останется прежним. Сохранение не запускает игру.",16);
+            SharedPreferences records=getSharedPreferences("variants",MODE_PRIVATE);
+            for (String id:new String[]{"A","B"}) {
+                boolean exists=records.contains(id) || records.contains(id+".key");
+                String title=id+("A".equals(id) ? " · крупный текст" : " · обычный текст");
+                button((exists ? "К варианту " : "Создать ")+title,()->{
+                    if (!eligible(r)) { retry("Игра изменилась. Повторите анализ."); return; }
+                    if (!exists) setResult(RESULT_OK,new Intent().putExtra("slot",id).putExtra("version",r.version));
+                    finish();
+                });
+            }
         } else label("Только отчёт. Нет подтверждённого совпадения с поддерживаемой игрой. Применение недоступно.",18);
+        label("Движок определяем по именам библиотек и папок. Это предположение, оно не даёт доступа к настройкам.",15);
         label(r.text,15);
         button("Другой APK",this::pick);
         button("Закрыть отчёт",this::finish);
