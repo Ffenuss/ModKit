@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ffenuss.modkit.space.SpaceActiveProfileSelection
 import io.github.ffenuss.modkit.space.SpaceActiveProfileStore
+import io.github.ffenuss.modkit.space.SpaceGameCatalog
 import io.github.ffenuss.modkit.space.SpaceBuildProfileIndex
 import io.github.ffenuss.modkit.space.SpaceInstalledPackageLauncher
 import io.github.ffenuss.modkit.space.SpaceLegacyMenuBridge
@@ -55,6 +60,8 @@ private data class SpaceProfileRow(
 fun SpaceProfilesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    val focus = LocalFocusManager.current
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var profiles by remember { mutableStateOf<List<SpaceProfileRow>>(emptyList()) }
@@ -65,34 +72,42 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
     var selectedOriginal by remember {
         mutableStateOf(originalPrefs.getString("package", null))
     }
-    var showLegacyBuilds by remember { mutableStateOf(false) }
+    var showLegacyBuilds by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val visibleGames = remember(originals, query) { SpaceGameCatalog.results(originals, query) }
     var error by remember { mutableStateOf<String?>(null) }
     var selectedKey by remember { mutableStateOf(SpaceActiveProfileStore.read(context)) }
     var selecting by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
-    LaunchedEffect(refresh) {
+    // The launcher has no dependency on the build archive. Opening it should
+    // never hash legacy APKs or wait for their signing checks.
+    LaunchedEffect(refresh, showLegacyBuilds) {
         loading = true
-        val loaded = withContext(Dispatchers.IO) {
-            runCatching {
-                SpaceBuildProfileIndex.load(context.applicationContext).map { record ->
-                    SpaceProfileRow(
-                        record,
-                        SpaceInstalledPackageLauncher.status(context.applicationContext, record),
-                    )
+        error = null
+        profiles = emptyList()
+        try {
+            if (showLegacyBuilds) {
+                profiles = withContext(Dispatchers.IO) {
+                    SpaceBuildProfileIndex.load(context.applicationContext).map { record ->
+                        SpaceProfileRow(record,
+                            SpaceInstalledPackageLauncher.status(context.applicationContext, record))
+                    }
+                }
+                selectedKey = SpaceActiveProfileStore.read(context)
+            } else {
+                originals = withContext(Dispatchers.IO) {
+                    InstalledAppRepository(context.applicationContext).load()
                 }
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (!showLegacyBuilds) originals = emptyList()
+            error = failure.message ?: "Не удалось загрузить список. Повторите попытку."
+        } finally {
+            loading = false
         }
-        profiles = loaded.getOrDefault(emptyList())
-        // The normal no-root path shows already installed, OS-recognized
-        // games. This is an original-package launcher, NOT virtualization.
-        originals = withContext(Dispatchers.IO) {
-            InstalledAppRepository(context.applicationContext).load()
-                .filter { it.isGame && it.hasLauncherActivity && !it.isSystemApp }
-        }
-        selectedKey = SpaceActiveProfileStore.read(context)
-        error = loaded.exceptionOrNull()?.message
-        loading = false
     }
 
     val selectedRecord = SpaceActiveProfileSelection.resolve(
@@ -101,6 +116,7 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
 
     Scaffold { insets ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(insets),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -111,54 +127,67 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "По умолчанию Space запускает оригинальные игры, уже установленные " +
-                        "в Android. Никакая игра не удаляется, не копируется и не " +
-                        "переподписывается. Это пока обычный лаунчер, а не " +
-                        "виртуальная среда с работающими модами.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    if (selectedOriginal != null && originals.any { it.packageName == selectedOriginal })
-                        "Оригинальная активная игра: " + selectedOriginal
-                    else "Выберите оригинальную установленную игру ниже.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                val currentOriginal = originals.singleOrNull {
-                    it.packageName == selectedOriginal
+                OutlinedButton(
+                    onClick = {
+                        focus.clearFocus()
+                        showLegacyBuilds = !showLegacyBuilds
+                    },
+                    enabled = !selecting,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (showLegacyBuilds) "Скрыть старые переподписанные сборки"
+                        else "Показать старые переподписанные сборки")
                 }
-                if (currentOriginal != null) {
-                    Button(
-                        onClick = {
-                            try {
-                                val intent = requireNotNull(
-                                    context.packageManager.getLaunchIntentForPackage(currentOriginal.packageName)
-                                ) { "Игра удалена или не имеет экрана запуска." }
-                                check(intent.component?.packageName == currentOriginal.packageName) {
-                                    "Android вернул экран другого пакета."
+                if (!showLegacyBuilds) {
+                    Text("Игры запускаются через Android без изменения APK и данных. Моды при таком запуске не включаются.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    val currentOriginal = originals.singleOrNull {
+                        it.packageName == selectedOriginal && SpaceGameCatalog.eligible(it)
+                    }
+                    if (currentOriginal != null) {
+                        Text("Выбрана игра · " + currentOriginal.label,
+                            style = MaterialTheme.typography.titleMedium)
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = requireNotNull(
+                                        context.packageManager.getLaunchIntentForPackage(currentOriginal.packageName)
+                                    ) { "Игра удалена или не имеет экрана запуска." }
+                                    check(intent.component?.packageName == currentOriginal.packageName) {
+                                        "Android вернул экран другого пакета."
+                                    }
+                                    context.startActivity(
+                                        Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                    error = null
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Не удалось запустить оригинальную игру."
                                 }
-                                context.startActivity(
-                                    Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                                error = null
-                            } catch (failure: Exception) {
-                                error = failure.message ?: "Не удалось запустить оригинальную игру."
+                            },
+                            enabled = !selecting && !loading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Запустить оригинал · без установки") }
+                    }
+                    if (!loading && error == null) {
+                        if (originals.none(SpaceGameCatalog::eligible)) {
+                            Text("Android не нашёл установленных игр с доступным экраном запуска.")
+                        } else {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                label = { Text("Название игры или пакет") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (query.isNotEmpty()) {
+                                TextButton(onClick = { query = "" }) { Text("Сбросить поиск") }
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Запустить оригинал · без установки") }
+                            Text(if (visibleGames.isEmpty()) "Совпадений нет" else "Игр в списке: ${visibleGames.size}",
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
-                if (originals.isEmpty() && !loading) {
-                    Text("Android не сообщил о доступных установленных играх. " +
-                        "После установки официальной игры обновите список.",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Оригинальные игры", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                if (showLegacyBuilds) Text(
+                if (showLegacyBuilds && !loading) Text(
                     when {
                         selectedRecord != null ->
                             "Активный профиль: ${selectedRecord.plan.packageName}"
@@ -169,9 +198,7 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (showLegacyBuilds) Text(
-                    "Ниже доступны старые профили переподписанных APK. " +
-                        "Они несовместимы с установленными оригиналами и по умолчанию скрыты. " +
-                        "Для нового режима никаких переподписанных сборок не нужно.",
+                    "Здесь доступны ранее созданные APK. Для запуска должны совпасть подпись и содержимое установленной сборки.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -222,51 +249,51 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                 }
                 OutlinedButton(
                     onClick = { refresh++ },
-                    enabled = !loading,
+                    enabled = !loading && !selecting,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Обновить профили") }
             }
             if (loading) item { CircularProgressIndicator() }
-            items(originals.take(60), key = { "original:" + it.packageName }) { game ->
+            error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            items(if (showLegacyBuilds) emptyList() else visibleGames, key = { "original:" + it.packageName }) { game ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(game.label, style = MaterialTheme.typography.titleSmall)
                         Text(game.packageName, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick = {
-                            if (originalPrefs.edit().putString("package", game.packageName).commit()) {
-                                selectedOriginal = game.packageName
-                                error = null
-                            } else {
-                                error = "Не удалось сохранить выбор оригинальной игры."
+                            focus.clearFocus()
+                            selecting = true
+                            scope.launch {
+                                try {
+                                    val saved = withContext(Dispatchers.IO) {
+                                        originalPrefs.edit().putString("package", game.packageName).commit()
+                                    }
+                                    if (saved) {
+                                        selectedOriginal = game.packageName
+                                        error = null
+                                    } else {
+                                        error = "Не удалось сохранить выбор оригинальной игры."
+                                    }
+                                    listState.scrollToItem(0)
+                                } finally {
+                                    selecting = false
+                                }
                             }
-                        }, modifier = Modifier.fillMaxWidth()) {
+                        }, enabled = !selecting && !loading, modifier = Modifier.fillMaxWidth()) {
                             Text(if (selectedOriginal == game.packageName)
                                 "Оригинал выбран" else "Выбрать оригинальную игру")
                         }
                     }
                 }
             }
-            error?.let { message ->
-                item { Text(message, color = MaterialTheme.colorScheme.error) }
-            }
-            item {
-                OutlinedButton(
-                    onClick = { showLegacyBuilds = !showLegacyBuilds },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (showLegacyBuilds) "Скрыть старые переподписанные сборки"
-                        else "Показать старые переподписанные сборки")
-                }
-            }
-            if (showLegacyBuilds && !loading && profiles.isEmpty()) {
+            if (showLegacyBuilds && !loading && error == null && profiles.isEmpty()) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Сохранённых сборок пока нет",
                                 style = MaterialTheme.typography.titleMedium)
-                            Text("Проанализируйте игру, выберите проверенные рецепты и " +
-                                "создайте APK. После этого появится отдельный профиль.")
+                            Text("Профили появляются после создания тестовой сборки из отдельного APK.")
                         }
                     }
                 }
