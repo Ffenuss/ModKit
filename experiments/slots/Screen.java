@@ -1,0 +1,76 @@
+package dev.modkit.slots;
+
+import android.app.Activity;
+import android.content.*;
+import android.content.pm.*;
+import android.os.*;
+import android.widget.*;
+import java.io.*;
+import java.security.*;
+
+public abstract class Screen extends Activity {
+    protected static final String GAME = "dev.modkit.slots.game";
+    protected static final String CONTROL = "dev.modkit.slots.control";
+    protected static final String PERM = GAME + ".SELECT";
+    protected static final String CONTRACT = "v1:A=large,B=normal";
+    protected static final ComponentName TARGET = new ComponentName(GAME, GAME + ".Variant");
+    protected LinearLayout column;
+
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        ScrollView scroll = new ScrollView(this);
+        column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(column);
+        scroll.setOnApplyWindowInsetsListener((v,i) -> {
+            v.setPadding(36, 36+i.getSystemWindowInsetTop(), 36, 36+i.getSystemWindowInsetBottom());
+            return i;
+        });
+        setContentView(scroll);
+    }
+
+    protected TextView label(String s, int size) {
+        TextView v = new TextView(this);
+        v.setTextSize(size);
+        v.setText(s);
+        column.addView(v);
+        return v;
+    }
+
+    protected void button(String title, Runnable action) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(title);
+        b.setFilterTouchesWhenObscured(true);
+        b.setOnClickListener(v -> action.run());
+        column.addView(b);
+    }
+
+    protected boolean trusted() {
+        PackageManager pm = getPackageManager();
+        try {
+            PermissionInfo p = pm.getPermissionInfo(PERM, 0);
+            ActivityInfo a = pm.getActivityInfo(TARGET, PackageManager.GET_META_DATA);
+            return GAME.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
+                && pm.checkSignatures(CONTROL, GAME) == PackageManager.SIGNATURE_MATCH
+                && pm.checkPermission(PERM, CONTROL) == PackageManager.PERMISSION_GRANTED
+                && pm.getPackageInfo(GAME, 0).getLongVersionCode() == 1
+                && pm.getPackageInfo(CONTROL, 0).getLongVersionCode() == 1
+                && a.exported && PERM.equals(a.permission) && a.metaData != null
+                && CONTRACT.equals(a.metaData.getString("dev.modkit.slots.contract"))
+                && a.applicationInfo.splitSourceDirs == null;
+        } catch (Exception e) { return false; }
+    }
+
+    protected String digest() throws Exception {
+        String path = getPackageManager().getApplicationInfo(GAME,0).sourceDir;
+        MessageDigest d = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new FileInputStream(path)) {
+            byte[] buf = new byte[16384];
+            for (int n; (n=in.read(buf)) != -1;) d.update(buf,0,n);
+        }
+        StringBuilder hex = new StringBuilder();
+        for (byte b : d.digest()) hex.append(String.format("%02x", b & 255));
+        return hex.toString();
+    }
+}
