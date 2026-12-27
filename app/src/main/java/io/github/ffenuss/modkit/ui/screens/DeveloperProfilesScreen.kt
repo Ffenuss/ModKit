@@ -239,25 +239,36 @@ private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfi
     var ready by remember { mutableStateOf<OwnedSession.Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Проверяем совместимость…") }
-    fun verify(previous: OwnedSession.Prepared?) {
+    fun verify(previous: OwnedSession.Prepared?, variant: String? = null, expected: String? = null) {
         if (busy) return
         busy = true
         scope.launch {
             try {
-                val profile = withContext(Dispatchers.IO) { OwnedSession.prepare(context, choice, previous) }
+                val profile = withContext(Dispatchers.IO) {
+                    try {
+                        OwnedSession.prepare(context, choice, previous)
+                    } catch (failure: Exception) {
+                        if (choice == DisplayContract.READER) ReaderVariants.expire(context)
+                        throw failure
+                    }
+                }
                 ready = profile
-                message = if (choice != null) "${choice.pkg} · v1 · ${choice.key} = ${profile.setting}"
+                message = if (choice == DisplayContract.READER) "Читалка · профиль v2" else if (choice != null) "${choice.pkg} · v1 · ${choice.key} = ${profile.setting}"
                     else "Совместимо · профиль v1 · отдельное хранилище"
                 onSaved(profile.profile)
                 if (previous != null) {
                     ensureActive()
-                    context.startActivity(OwnedSession.intent(context, profile))
+                    val selection = if (choice == DisplayContract.READER) withContext(Dispatchers.IO) {
+                        ReaderVariants.read(context, profile.profile.sha256, requireNotNull(variant), requireNotNull(expected))
+                    } else null
+                    ensureActive()
+                    context.startActivity(OwnedSession.intent(context, profile, selection))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 ready = null
-                message = "Запуск недоступен. " + ((failure as? IllegalStateException)?.message
+                message = (if (choice == DisplayContract.READER) "Варианты устарели или недоступны. Создайте и подтвердите заново. " else "Запуск недоступен. ") + ((failure as? IllegalStateException)?.message
                     ?: "Проверьте установку тестовой пары.")
             } finally {
                 busy = false
@@ -266,6 +277,11 @@ private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfi
     }
     LaunchedEffect(Unit) { verify(null) }
     Text(message)
+    val current = ready
+    if (current != null && choice == DisplayContract.READER) {
+        ReaderEditor(current, busy) { name, record -> verify(current, name, record) }
+        return
+    }
     Button(onClick = { verify(ready) }, enabled = !busy) {
         Text(if (ready == null) "Повторить проверку" else "Запустить тестовую сессию")
     }

@@ -36,3 +36,19 @@ wrong type, value and schema. Emulator cases exercise absent and invalid
 metadata, signer, version, hash, permission rejection, game cold starts
 and the reader appearance. The test signs all approved artifacts in one
 job. Never distribute the ephemeral key.
+
+## Evidence
+
+Run 52115916281 exposed a navigation bug on both OS versions. Returning
+to the host after the game resumed the previous fixture. Configured
+activities now have dedicated task affinities and launch with NEW_TASK.
+
+[Run 52117120060](https://github.com/Ffenuss/ModKit/actions/runs/52117120060)
+at 1457eb73f73a1fc73d41c8a149f222d7cc10de38 passed on API 29
+(job 161153208638) and API 35 (job 161153208301). Both x86_64 emulators
+rejected the five incompatible builds and denied direct shell access to
+both endpoints. The game reported 28 sp across two cold starts and the
+reader reported Night in its UI and logged its own digest. APK comparisons
+and the personal state marker passed. No pixel measurements, third-party
+app execution or physical ARM64 test was performed. Foreign profile and
+typed payload negatives ran on the JVM. See arm64-owned-display-plan.md.

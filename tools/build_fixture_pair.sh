@@ -47,7 +47,7 @@ for mode in "${modes[@]}"; do
       pkg=dev.modkit.reader
       activity=Reader
       target=reader
-      spec='v1:1:theme:enum:night'
+      spec='v2:1:theme:enum:night:textSp:int:24'
     fi
     if [[ $mode == invalid_contract ]]; then spec='v1:1:textSp:int:999'; fi
     if [[ $mode != absent_contract ]]; then

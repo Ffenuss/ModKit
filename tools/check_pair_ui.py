@@ -5,14 +5,15 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-mode = sys.argv[1]
+restore = sys.argv[1] == "restore"
+mode = "reader" if restore else sys.argv[1]
 button = "Запустить тестовую сессию"
 expected = {
     "signature": "Подписи тестовых сборок не совпадают",
     "version": "Не поддерживается версия",
     "changed": "отличается от проверенной сборки",
     "launch": button,
-    "reader": button,
+    "reader": "Применить вариант",
     "absent_contract": "Нет контракта настройки",
     "invalid_contract": "Недопустимый контракт настройки",
     "absent": "Нет видимого рабочего профиля",
@@ -57,6 +58,20 @@ if user:
 else:
     shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
           "--ez", "open_profiles", "true")
+if mode == "reader":
+    if restore:
+        tap("Загрузить Вариант 1")
+    else:
+        tap("Сохранить вариант")
+        tap("Применить вариант")
+        tap("Отмена")
+        if "Reader$Configured" in shell("dumpsys", "activity", "top"):
+            raise SystemExit("Cancelled reader opened")
+        print("Cancelled before dispatch")
+        tap("Новый вариант")
+        tap("Сепия")
+        tap("30 sp")
+        tap("Сохранить вариант")
 for attempt in range(10):
     shell("uiautomator", "dump", "/sdcard/pair.xml")
     nodes = list(ET.fromstring(shell("cat", "/sdcard/pair.xml")).iter("node"))
@@ -74,6 +89,13 @@ for attempt in range(10):
         break
     x, y, right, bottom = map(int, re.findall(r"\d+", match.attrib["bounds"]))
     shell("input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+    if mode == "reader":
+        shell("uiautomator", "dump", "/sdcard/confirm.xml")
+        wanted = "Вариант 1 · Ночь · 24 sp" if restore else "Вариант 2 · Сепия · 30 sp"
+        if wanted not in shell("cat", "/sdcard/confirm.xml"):
+            raise SystemExit("Unexpected confirmation " + wanted)
+        print("Confirmed", wanted)
+        tap("Подтвердить запуск")
     for _ in range(30):
         if any(activity in line and "resumedactivity" in line.lower()
                for line in shell("dumpsys", "activity", "activities").splitlines()):
@@ -84,7 +106,9 @@ for attempt in range(10):
     if user:
         shell("uiautomator", "dump", "/sdcard/display.xml")
         screen = shell("cat", "/sdcard/display.xml")
-        effect = "Reader · Night" if mode == "reader" else "Large game status 28sp"
+        effect = "Large game status 28sp"
+        if mode == "reader":
+            effect = "Reader · Night · 24sp" if restore else "Reader · Sepia · 30sp"
         if effect not in screen:
             raise SystemExit("Missing configured game status")
         print("Verified", effect)

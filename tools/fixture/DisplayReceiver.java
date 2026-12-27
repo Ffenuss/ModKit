@@ -35,6 +35,10 @@ public final class DisplayReceiver {
         StringBuilder hash = new StringBuilder();
         for (byte b : digest.digest()) hash.append(String.format(Locale.ROOT, "%02x", b & 255));
         var extras = activity.getIntent().getExtras();
-        return extras != null && contract.accepts(hash.toString(), extras.getString("profile"), extras.get(contract.key), metadata);
+        if (extras == null) return false;
+        Object supplied = contract == DisplayContract.READER
+                ? DisplayContract.ReaderSettings.of(extras.get("theme"), extras.get("textSp"))
+                : extras.get(contract.key);
+        return contract.accepts(hash.toString(), extras.getString("profile"), supplied, metadata);
     }
 }

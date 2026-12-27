@@ -90,7 +90,7 @@ internal object OwnedSession {
         return Prepared(profile, choice, setting)
     }
 
-    fun intent(context: Context, prepared: Prepared): Intent {
+    fun intent(context: Context, prepared: Prepared, selected: DisplayContract.ReaderSettings? = null): Intent {
         val (profile, choice, setting) = prepared
         check(BuildConfig.DEBUG && managedBuild(context) == (choice != null))
         check(profile.source.packageName == (choice?.pkg ?: BASE) && profile.source.versionCode == 1L)
@@ -99,6 +99,11 @@ internal object OwnedSession {
         val target = Intent().setClassName(choice.pkg, choice.endpoint)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("profile", choice.identity(profile.sha256))
+        if (choice == DisplayContract.READER) {
+            check(setting is DisplayContract.ReaderSettings)
+            val reader = requireNotNull(selected)
+            return target.putExtra("theme", reader.theme).putExtra("textSp", reader.textSp)
+        }
         when (val value = setting) {
             is Int -> target.putExtra(choice.key, value)
             is String -> target.putExtra(choice.key, value)

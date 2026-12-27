@@ -98,13 +98,27 @@ reader=dev.modkit.reader
 book=testgame/build/pair/reader.apk
 [[ $(certificate "$book") == "$cert" ]]
 book_hash=$(sha256sum "$book" | cut -d' ' -f1)
-adb install --user "$work" "$book"
+adb install --user 0 "$book"
+adb shell pm install-existing --user "$work" "$reader"
+adb shell am start -W --user 0 -n "$reader/.Reader"
+adb shell "run-as $reader sh -c 'mkdir -p files && echo day > files/marker'"
+book_path=$(adb shell pm path --user 0 "$reader")
 denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.reader/.Reader\$Configured' 2>&1 || true)
 grep -F 'Permission Denial' <<< "$denied"
 python3 tools/check_pair_ui.py reader "$work"
-logs | grep -F "Reader theme=night digest=v1.$reader.1.$book_hash"
+logs | grep -F "Reader theme=sepia size=30 digest=v2.$reader.1.$book_hash"
+adb shell am force-stop --user "$work" "$reader"
+python3 tools/check_pair_ui.py restore "$work"
+logs | grep -F "Reader theme=night size=24 digest=v2.$reader.1.$book_hash"
+[[ $(adb shell run-as "$reader" cat files/marker) == day ]]
+[[ $(adb shell pm path --user 0 "$reader") == "$book_path" ]]
+adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-reader-v2.xml'"
+adb shell am force-stop --user 0 "$reader"
+adb shell am start -W --user 0 -n "$reader/.Reader"
+adb shell uiautomator dump /sdcard/day.xml
+adb shell cat /sdcard/day.xml | grep -Fo "Reader · Day · 24sp"
 reader_path=$(adb shell pm path --user "$work" "$reader")
-[[ $reader_path == package:/* && $reader_path != *$'\n'* ]]
+[[ $reader_path == "$book_path" && $reader_path == package:/* && $reader_path != *$'\n'* ]]
 adb exec-out cat "${reader_path#package:}" > "$tmp/reader.apk"
 cmp "$book" "$tmp/reader.apk"
 personal

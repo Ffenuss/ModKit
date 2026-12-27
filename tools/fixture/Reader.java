@@ -18,12 +18,13 @@ public class Reader extends Activity {
         boolean sepia = night && "sepia".equals(getIntent().getStringExtra("theme"));
         TextView page = new TextView(this);
         page.setGravity(android.view.Gravity.CENTER);
-        page.setTextSize(24);
+        int size = night ? getIntent().getIntExtra("textSp", 0) : 24;
+        page.setTextSize(size);
         page.setBackgroundColor(sepia ? 0xffefdab1 : night ? 0xff101826 : 0xfffaf8ef);
         page.setTextColor(night && !sepia ? 0xffe0eaff : 0xff202020);
-        page.setText(sepia ? "Reader · Sepia" : night ? "Reader · Night" : "Reader · Day");
+        page.setText((sepia ? "Reader · Sepia" : night ? "Reader · Night" : "Reader · Day") + " · " + size + "sp");
         setContentView(page);
-        if (night) android.util.Log.i("OwnedProfile", "Reader theme=" + getIntent().getStringExtra("theme") + " digest=" +
+        if (night) android.util.Log.i("OwnedProfile", "Reader theme=" + getIntent().getStringExtra("theme") + " size=" + size + " digest=" +
                 getIntent().getStringExtra("profile") + " uid=" + android.os.Process.myUid());
     }
 }
