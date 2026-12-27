@@ -70,11 +70,12 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
         val restored = if (installedTarget == null) withContext(Dispatchers.IO) {
             AutoModBuildRecord.load(context, analysis.index.artifactSha256)
         } else null
-        val hasGameCategory = installedTarget?.let { installed ->
+        val installedGame = installedTarget?.let { installed ->
             withContext(Dispatchers.IO) {
-                InstalledAppRepository(context).find(installed.packageName)?.isGame == true
+                InstalledAppRepository(context).find(installed.packageName)?.takeIf { it.isGame }
             }
-        } ?: false
+        }
+        val hasGameCategory = installedGame != null
         var imported: DeveloperSource? = null
         val dex = DexAutoModCoordinator.scan(context, target, analysis, signal, sink) { file ->
             imported = runCatching { DeveloperProfiles.inspect(context, file) }.getOrNull()
@@ -101,14 +102,24 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
         // read-only candidate hints in the preserve-original mode.
         val recipes = if (installedTarget == null) found else
             InstalledOriginalRecipePolicy.researchOnly(found, hasGameCategory)
-        val profileMessage = if (installedTarget == null) {
-            val source = imported
+        val profileMessage = if (installedTarget == null || installedGame != null) {
+            val source = installedGame?.let {
+                DeveloperSource(it.packageName, it.versionCode, it.versionName.orEmpty().take(120))
+            } ?: imported
             if (source == null) "Для профиля нужен отдельный APK с читаемым манифестом."
             else withContext(Dispatchers.IO) {
                 try {
                     if (signal.isCancelled()) throw AnalysisCancelledException()
+                    if (installedTarget != null) {
+                        val fresh = TargetShaVerifier.verify(context, installedTarget,
+                            analysis.index.artifactSha256, signal, sink)
+                        check(fresh.matches && fresh.sources.size == analysis.index.sources.size) {
+                            "Игра изменилась во время анализа. Запустите проверку заново."
+                        }
+                    }
                     val profile = DeveloperProfile.create(source, analysis.index, dex.methodsExamined, recipes,
                         dex.warnings.isNotEmpty() || analysis.engineWarnings.isNotEmpty())
+                    if (signal.isCancelled()) throw AnalysisCancelledException()
                     DeveloperProfiles.save(context, profile)
                     "Профиль анализа в Space · ${source.packageName} · кандидатов: ${profile.candidates}. Моды не активированы."
                 } catch (cancelled: AnalysisCancelledException) {
@@ -126,7 +137,7 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
             built = restored, showingResult = restored != null,
             notice = if (installedTarget != null) {
                 if (hasGameCategory)
-                    "Исходная игра не меняется. Найденные имена/байты — только кандидаты; готовых модов без подтверждённого runtime-эффекта нет."
+                    "Исходная игра не меняется. " + profileMessage.orEmpty()
                 else
                     "Android не подтверждает категорию «игра». Совпадения getHealth/health в утилитах не доказывают игровое здоровье и не выдаются как моды."
             } else listOfNotNull(profileMessage, (dex.warnings + analysis.engineWarnings).firstOrNull()).joinToString(" ")) }

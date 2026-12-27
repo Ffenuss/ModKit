@@ -194,7 +194,7 @@ public final class SpaceCatalogReader {
     }
 
     @SuppressWarnings("deprecation")
-    private static PackageInfo packageInfo(PackageManager pm, String pkg)
+    static PackageInfo packageInfo(PackageManager pm, String pkg)
             throws PackageManager.NameNotFoundException {
         int flags = Build.VERSION.SDK_INT >= 28 ?
                 PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
@@ -219,7 +219,7 @@ public final class SpaceCatalogReader {
         return results;
     }
 
-    private static String fileFingerprint(File file) throws Exception {
+    static String fileFingerprint(File file) throws Exception {
         if (!file.isFile()) throw new IOException("APK source unavailable");
         long size = file.length();
         long modified = file.lastModified();
@@ -237,7 +237,7 @@ public final class SpaceCatalogReader {
         return hex(digest.digest()) + ":" + size;
     }
 
-    private static byte[] readUri(Context context, Uri uri) throws IOException {
+    static byte[] readUri(Context context, Uri uri) throws IOException {
         try (InputStream in = context.getContentResolver().openInputStream(uri)) {
             if (in == null) throw new IOException("No catalog content");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -256,7 +256,7 @@ public final class SpaceCatalogReader {
         return hex(MessageDigest.getInstance("SHA-256").digest(content));
     }
 
-    private static String hex(byte[] digest) {
+    static String hex(byte[] digest) {
         StringBuilder out = new StringBuilder(64);
         for (byte b : digest) {
             out.append(Character.forDigit((b >>> 4) & 15, 16));

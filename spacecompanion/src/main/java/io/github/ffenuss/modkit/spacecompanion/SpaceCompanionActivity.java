@@ -25,6 +25,7 @@ public final class SpaceCompanionActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final AtomicInteger generation = new AtomicInteger();
     private TextView status;
+    private LinearLayout analysisPanel;
     private Button start;
     private TextView catalogStatus;
     private LinearLayout catalogRows;
@@ -42,6 +43,9 @@ public final class SpaceCompanionActivity extends Activity {
         title.setText("Space Companion · проверка игры");
         root.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        analysisPanel = new LinearLayout(this);
+        analysisPanel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(analysisPanel);
         TextView explanation = new TextView(this);
         explanation.setText("Проверка профиля ModKit и установленного APK. " +
                 "Это обычный запуск Android. Доступно плавающее информационное меню; виртуализация и работающие моды пока отсутствуют.");
@@ -107,11 +111,14 @@ public final class SpaceCompanionActivity extends Activity {
         status.setText("Проверка профиля и файлов APK...");
         catalogStatus.setText("Загрузка списка сборок...");
         catalogRows.removeAllViews();
+        analysisPanel.removeAllViews();
         io.execute(() -> {
+            SpaceAnalysisReader.Profile analysis = SpaceAnalysisReader.load(this);
             SpaceProfileReader.Result result = SpaceProfileReader.load(this);
             SpaceCatalogReader.Catalog catalog = SpaceCatalogReader.load(this);
             runOnUiThread(() -> {
                 if (isDestroyed() || generation.get() != version) return;
+                if (analysis != null) renderAnalysis(analysis);
                 current = result.ready ? result : null;
                 status.setText(result.message);
                 start.setEnabled(result.ready);
@@ -130,6 +137,53 @@ public final class SpaceCompanionActivity extends Activity {
                     overlay.setOnClickListener(v -> launchCatalogEntry(entry, true));
                     catalogRows.addView(overlay);
                 }
+            });
+        });
+    }
+
+    private void renderAnalysis(SpaceAnalysisReader.Profile profile) {
+        TextView heading = new TextView(this);
+        heading.setTextSize(18);
+        heading.setText("Профиль анализа · " + profile.pkg);
+        analysisPanel.addView(heading);
+        TextView info = new TextView(this);
+        info.setText("Версия " + profile.version + " · APK: " + profile.count +
+                " · кандидатов: " + profile.candidates + (profile.partial ? " · неполный анализ" : "") +
+                "\n" + profile.engines + "\nSHA-256 · " + profile.hash.substring(0, 12));
+        analysisPanel.addView(info);
+        Button run = new Button(this);
+        run.setAllCaps(false);
+        run.setText("Сверить и запустить оригинал");
+        analysisPanel.addView(run);
+        TextView note = new TextView(this);
+        note.setText("Обычный запуск Android без применения модификаций.");
+        analysisPanel.addView(note);
+        run.setOnClickListener(v -> {
+            final int version = generation.get();
+            run.setEnabled(false);
+            note.setText("Проверяем профиль и все файлы игры…");
+            io.execute(() -> {
+                boolean ready = SpaceAnalysisReader.verifies(this, profile);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing() || generation.get() != version) return;
+                    run.setEnabled(true);
+                    if (!hasWindowFocus()) {
+                        note.setText("Вернитесь в Companion и повторите проверку.");
+                        return;
+                    }
+                    Intent intent = getPackageManager().getLaunchIntentForPackage(profile.pkg);
+                    if (!ready || intent == null || intent.getComponent() == null ||
+                            !profile.pkg.equals(intent.getComponent().getPackageName())) {
+                        note.setText("Профиль отозван, игра недоступна или её файлы изменились.");
+                        return;
+                    }
+                    try {
+                        note.setText("Файлы игры совпадают.");
+                        startActivity(new Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (RuntimeException unavailable) {
+                        note.setText("Не удалось открыть оригинал. Обновите профиль.");
+                    }
+                });
             });
         });
     }

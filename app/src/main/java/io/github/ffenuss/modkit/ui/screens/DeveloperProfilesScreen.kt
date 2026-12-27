@@ -15,21 +15,29 @@ import io.github.ffenuss.modkit.data.InstalledAppRepository
 import io.github.ffenuss.modkit.space.DeveloperProfile
 import io.github.ffenuss.modkit.space.DeveloperProfiles
 import io.github.ffenuss.modkit.space.OriginalInstalledPackageLauncher
+import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
+import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import kotlinx.coroutines.*
 
 @Composable
-internal fun DeveloperProfilesScreen(onBack: () -> Unit) {
+internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<DeveloperProfile>?>(null) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf(initialHash) }
+    var shared by remember { mutableStateOf<String?>(null) }
+    var shareError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     val signal = remember { AtomicCancellationSignal() }
     DisposableEffect(Unit) { onDispose { signal.cancel() } }
     BackHandler { onBack() }
     LaunchedEffect(Unit) {
-        profiles = withContext(Dispatchers.IO) { DeveloperProfiles.recent(context) }
+        shared = SpaceAnalysisSelection.selected(context)
+        profiles = withContext(Dispatchers.IO) {
+            val pinned = initialHash?.let { DeveloperProfiles.read(context, it) }
+            (listOfNotNull(pinned) + DeveloperProfiles.recent(context)).distinctBy { it.sha256 }
+        }
     }
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(20.dp),
@@ -37,7 +45,24 @@ internal fun DeveloperProfilesScreen(onBack: () -> Unit) {
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                Text("Последние 50 локальных профилей. Кандидаты требуют проверки в игре. Запуск доступен только для совпадающего установленного APK без активации модов.",
+                if (shared != null) {
+                    Text("В Companion выбран профиль · " + shared.orEmpty().take(12))
+                    OutlinedButton(onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { SpaceAnalysisSelection.clear(context) }
+                                shared = null
+                                shareError = null
+                                status = null
+                            } catch (failure: Exception) {
+                                shareError = failure.message
+                            } finally { busy = false }
+                        }
+                    }, enabled = !busy) { Text("Отозвать профиль") }
+                }
+                shareError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Text("Профили анализа содержат сведения об игре. Запуск оригинала не активирует модификации.",
                     style = MaterialTheme.typography.bodyMedium)
                 if (profiles == null) CircularProgressIndicator()
                 else if (profiles?.isEmpty() == true) {
@@ -51,6 +76,7 @@ internal fun DeveloperProfilesScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(source.packageName, style = MaterialTheme.typography.titleMedium)
                         Text("Версия ${source.versionName.ifBlank { "без имени" }} · код ${source.versionCode} · ${profile.sha256.take(12)}")
+                        Text("Файлов APK: ${profile.apkCount} · " + if (profile.sha256 == shared) "выбран для Companion" else "локальный")
                         Text("Методов DEX: ${profile.methods} · кандидатов: ${profile.candidates}")
                         if (profile.partial) Text("Есть ограничения анализа", color = MaterialTheme.colorScheme.error)
                         OutlinedButton(onClick = {
@@ -72,7 +98,7 @@ internal fun DeveloperProfilesScreen(onBack: () -> Unit) {
                                             InstalledAppRepository(context).find(source.packageName)
                                         } ?: error("Игра не установлена. Профиль сохранён отдельно.")
                                         check(current.packageName == source.packageName && current.versionCode == source.versionCode) { "Другая версия игры. Повторите анализ APK." }
-                                        check(current.apkFiles.size == 1) { "Для комплекта split APK требуется отдельный профиль." }
+                                        check(current.apkFiles.size == profile.apkCount) { "Состав APK изменился. Повторите анализ установленной игры." }
                                         // This checks the actual installed bytes and launcher before starting Android.
                                         OriginalInstalledPackageLauncher.launch(context, current.packageName, profile.sha256, signal)
                                         status = "Запущен оригинал без модификаций."
@@ -85,6 +111,28 @@ internal fun DeveloperProfilesScreen(onBack: () -> Unit) {
                             }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (busy) "Сверяем APK…" else "Проверить и запустить оригинал")
                             }
+                            OutlinedButton(onClick = {
+                                busy = true
+                                status = null
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            SpaceAnalysisSelection.select(context, profile, signal)
+                                        }
+                                        shared = profile.sha256
+                                        check(SpaceTrustedHost.companionInstalled(context))
+                                        SpaceTrustedHost.open(context)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        status = failure.message ?: "Не удалось открыть Companion."
+                                    } finally { busy = false }
+                                }
+                            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                                Text("Передать в Space Companion")
+                            }
+                            Text("Companion получит сводку этого профиля. Выбор можно отозвать.",
+                                style = MaterialTheme.typography.bodySmall)
                             status?.let { Text(it) }
                             if (profile.hints.isEmpty()) Text("Кандидатов для проверки пока нет.")
                             else {

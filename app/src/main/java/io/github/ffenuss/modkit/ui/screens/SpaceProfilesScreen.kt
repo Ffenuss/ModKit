@@ -25,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import io.github.ffenuss.modkit.analysis.AtomicCancellationSignal
+import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
+import io.github.ffenuss.modkit.space.DeveloperProfile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,10 +61,11 @@ private data class SpaceProfileRow(
 )
 
 @Composable
-fun SpaceProfilesScreen(onBack: () -> Unit) {
+fun SpaceProfilesScreen(onAnalyze: (InstalledAppTarget) -> Unit, onBack: () -> Unit) {
+    var requestedProfile by rememberSaveable { mutableStateOf<String?>(null) }
     var showAnalysis by rememberSaveable { mutableStateOf(false) }
     if (showAnalysis) {
-        DeveloperProfilesScreen { showAnalysis = false }
+        DeveloperProfilesScreen(requestedProfile) { showAnalysis = false; requestedProfile = null }
         return
     }
     val context = LocalContext.current
@@ -154,6 +159,10 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                     if (currentOriginal != null) {
                         Text("Выбрана игра · " + currentOriginal.label,
                             style = MaterialTheme.typography.titleMedium)
+                        SelectedGameProfile(currentOriginal, refresh, onAnalyze, onOpen = { hash ->
+                            requestedProfile = hash
+                            showAnalysis = true
+                        })
                         Button(
                             onClick = {
                                 try {
@@ -268,6 +277,7 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(game.label, style = MaterialTheme.typography.titleSmall)
                         Text(game.packageName, style = MaterialTheme.typography.bodySmall)
+                        Text("Версия ${game.versionName ?: game.versionCode} · APK: ${game.apkFiles.size}", style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick = {
                             focus.clearFocus()
                             selecting = true
@@ -378,6 +388,44 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Hash only the active game. Never use the first or newest package-name match. */
+@Composable
+private fun SelectedGameProfile(
+    game: InstalledAppTarget, refresh: Int,
+    onAnalyze: (InstalledAppTarget) -> Unit, onOpen: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val token = remember(game, refresh) { AtomicCancellationSignal() }
+    DisposableEffect(token) { onDispose { token.cancel() } }
+    var matched by remember(token) { mutableStateOf<DeveloperProfile?>(null) }
+    var message by remember(token) { mutableStateOf("Сверяем файлы игры…") }
+    var pending by remember(token) { mutableStateOf(true) }
+    LaunchedEffect(token) {
+        try {
+            val result = withContext(Dispatchers.IO) { SpaceAnalysisSelection.resolve(context, game, token) }
+            matched = result
+            message = if (result == null) "Для этой версии и состава APK профиль не найден."
+                else "Профиль совпадает · APK: ${result.apkCount} · кандидатов: ${result.candidates}" +
+                    if (result.partial) " · анализ неполный" else ""
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            message = "Не удалось сверить файлы. Обновите список игр."
+        } finally { pending = false }
+    }
+    Text(message, style = MaterialTheme.typography.bodyMedium)
+    val profile = matched
+    if (profile != null) {
+        OutlinedButton(onClick = { onOpen(profile.sha256) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Открыть профиль этой версии")
+        }
+    } else if (!pending) {
+        OutlinedButton(onClick = { onAnalyze(game) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Создать профиль из установленной игры")
         }
     }
 }

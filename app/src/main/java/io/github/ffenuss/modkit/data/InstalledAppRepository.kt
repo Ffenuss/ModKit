@@ -58,20 +58,11 @@ class InstalledAppRepository(private val context: Context) {
 
     private fun toTarget(info: PackageInfo): InstalledAppTarget? {
         val applicationInfo = info.applicationInfo ?: return null
-        val apkFiles = ArrayList<File>()
-        applicationInfo.sourceDir
-            ?.let(::File)
-            ?.takeIf { it.isFile }
-            ?.let(apkFiles::add)
-        applicationInfo.splitSourceDirs
-            .orEmpty()
-            .asSequence()
-            .map(::File)
-            .filter { it.isFile }
-            .forEach(apkFiles::add)
-
+        // Never silently downgrade a partially readable split install to a single APK.
+        val apkFiles = listOf(File(applicationInfo.sourceDir ?: return null)) +
+            applicationInfo.splitSourceDirs.orEmpty().map { File(it) }
         val distinctFiles = apkFiles.distinctBy { it.absolutePath }
-        if (distinctFiles.isEmpty()) return null
+        if (distinctFiles.size != apkFiles.size || distinctFiles.any { !it.isFile }) return null
 
         return InstalledAppTarget(
             label = pm.getApplicationLabel(applicationInfo).toString().ifBlank { info.packageName },

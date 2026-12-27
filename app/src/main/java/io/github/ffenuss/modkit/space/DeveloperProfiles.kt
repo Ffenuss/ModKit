@@ -4,12 +4,13 @@ import android.content.Context
 import android.os.Build
 import android.util.AtomicFile
 import io.github.ffenuss.modkit.analysis.ArtifactIndex
+import io.github.ffenuss.modkit.analysis.ArtifactIdentity
 import io.github.ffenuss.modkit.patch.AutoModRecipe
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** File-import analysis only. No installer plan, commands or executable bytes. */
+/** Read-only single APK or installed set analysis. No installer plan, commands or executable bytes. */
 data class DeveloperSource(val packageName: String, val versionCode: Long, val versionName: String)
 
 data class DeveloperProfile(
@@ -21,10 +22,12 @@ data class DeveloperProfile(
     val candidates: Int,
     val hints: List<String>,
     val partial: Boolean,
+    val apkCount: Int = 1,
 ) {
     init {
         require(source.packageName.matches(Regex("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+")))
         require(source.versionCode >= 0 && sha256.matches(Regex("[a-f0-9]{64}")))
+        require(apkCount > 0)
         require(methods >= 0 && candidates >= hints.size)
     }
 
@@ -35,7 +38,8 @@ data class DeveloperProfile(
     companion object {
         fun create(source: DeveloperSource, index: ArtifactIndex, methods: Int,
                    recipes: List<AutoModRecipe>, incomplete: Boolean): DeveloperProfile {
-            require(index.sources.single().sha256 == index.artifactSha256)
+            require(index.sources.map { it.displayName }.distinct().size == index.sources.size)
+            require(ArtifactIdentity.combine(index.sources) == index.artifactSha256)
             return DeveloperProfile(source, index.artifactSha256,
                 index.runtimeProfiles.take(32).map { "${it.title} (${it.status})" },
                 index.detectedAbis.sorted().take(32), methods, recipes.size,
@@ -43,7 +47,7 @@ data class DeveloperProfile(
                     val status = if (it.selectable) "требует проверки" else "недоступно"
                     "${it.category} · ${it.targetLabel.take(96)} · $status"
                 }.distinct().take(24).toList(),
-                incomplete || index.truncated || index.warnings.isNotEmpty())
+                incomplete || index.truncated || index.warnings.isNotEmpty(), index.sources.size)
         }
     }
 }
@@ -71,6 +75,7 @@ object DeveloperProfiles {
             put("sha256", profile.sha256)
             put("engines", JSONArray(profile.engines))
             put("abis", JSONArray(profile.abis))
+            put("apkCount", profile.apkCount)
             put("methods", profile.methods)
             put("candidates", profile.candidates)
             put("hints", JSONArray(profile.hints))
@@ -102,7 +107,8 @@ object DeveloperProfiles {
             }
             DeveloperProfile(DeveloperSource(obj.getString("package"), obj.getLong("versionCode"),
                 obj.getString("versionName").take(120)), hash, list("engines", 32), list("abis", 32),
-                obj.getInt("methods"), obj.getInt("candidates"), list("hints", 24), obj.getBoolean("partial"))
+                obj.getInt("methods"), obj.getInt("candidates"), list("hints", 24), obj.getBoolean("partial"),
+                if (obj.has("apkCount")) obj.getInt("apkCount") else 1)
         }.getOrNull()
     }
 

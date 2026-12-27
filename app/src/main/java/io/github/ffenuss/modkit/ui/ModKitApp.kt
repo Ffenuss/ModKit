@@ -412,7 +412,13 @@ fun ModKitApp() {
                     )
 
                 Screen.SPACE ->
-                    SpaceProfilesScreen(onBack = { screen = Screen.TARGET })
+                    SpaceProfilesScreen(
+                        onAnalyze = { app ->
+                            autoModSessionStore.clear()
+                            AnalysisManager.startInstalled(app)
+                        },
+                        onBack = { screen = Screen.TARGET },
+                    )
 
                 Screen.INSTALLED_APPS ->
                     InstalledAppsScreen(

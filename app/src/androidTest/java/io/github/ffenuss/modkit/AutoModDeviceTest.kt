@@ -13,6 +13,8 @@ import androidx.test.uiautomator.Until
 import io.github.ffenuss.modkit.analysis.*
 import io.github.ffenuss.modkit.patch.*
 import io.github.ffenuss.modkit.runtime.*
+import io.github.ffenuss.modkit.space.SpaceAnalysisSelection
+import io.github.ffenuss.modkit.space.SpaceTrustedHost
 import io.github.ffenuss.modkit.observation.NativeMetricCaptureSession
 import io.github.ffenuss.modkit.observation.NativeMetricAccessibilityService
 import java.io.File
@@ -80,6 +82,16 @@ class AutoModDeviceTest {
         // Android's default Button style applies all-caps text transformation.
         // Match the visible accessibility text rather than Java setText casing.
         val selector = By.text(Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE))
+        // A swipe on the floating window can drag it out of the accessibility
+        // viewport. Its controls are not in the fixture's scrolling layout.
+        if (label.startsWith("Нативный патч · ")) {
+            val overlay = By.pkg(SpaceTrustedHost.COMPANION_PACKAGE).text(label).enabled(true)
+            val action = device.wait(Until.findObject(overlay), 20_000)
+            if (action != null) return action
+            evidence("missing-companion-control.png") { device.takeScreenshot(it) }
+            evidence("missing-companion-hierarchy.xml") { device.dumpWindowHierarchy(it) }
+            throw AssertionError("Companion never exposed an enabled control: $label")
+        }
         var control = device.wait(Until.findObject(selector), 1000)
         if (control != null) return control
         val center = device.displayWidth / 2
@@ -191,6 +203,51 @@ class AutoModDeviceTest {
         assertTrue("Returning from settings must continue to the actual certificate check",
             device.wait(Until.hasObject(By.textContains("Не удаляйте оригинальную игру")), 15_000))
         evidence("certificate-conflict.png") { device.takeScreenshot(it) }
+    }
+
+    @Test fun aa_analysisProfileReachesSignedCompanionAndCanBeRevoked() {
+        val installed = requireNotNull(io.github.ffenuss.modkit.data.InstalledAppRepository(context).find(fixturePackage))
+        val profile = requireNotNull(SpaceAnalysisSelection.resolve(context, installed, signal)) {
+            "The original installed set must have an exact analysis profile after a file import"
+        }
+        assertEquals(installed.apkFiles.size, profile.apkCount)
+        assertEquals(if (Build.VERSION.SDK_INT >= 35) 5 else 1, profile.apkCount)
+        val uri = android.net.Uri.parse("content://${context.packageName}.space-menu/analysis")
+        fun summary() = JSONObject(requireNotNull(context.contentResolver.openInputStream(uri))
+            .bufferedReader().use { it.readText() })
+        try {
+            SpaceAnalysisSelection.clear(context)
+            assertFalse(summary().getBoolean("selected"))
+            val rejected = runCatching {
+                SpaceAnalysisSelection.select(context, profile.copy(sha256 = "0".repeat(64)), signal)
+            }
+            assertTrue(rejected.exceptionOrNull() is IllegalStateException)
+            assertFalse(summary().getBoolean("selected"))
+            SpaceAnalysisSelection.select(context, profile, signal)
+            val payload = summary()
+            assertEquals("none", payload.getString("backend"))
+            assertEquals(profile.sha256, payload.getString("artifactSha256"))
+            assertEquals(profile.apkCount, payload.getInt("apkCount"))
+            assertFalse(payload.has("hints") || payload.has("recipes") || payload.has("sources"))
+            SpaceTrustedHost.open(context)
+            val host = SpaceTrustedHost.COMPANION_PACKAGE
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            evidence("space-original-analysis.png") { device.takeScreenshot(it) }
+            requireNotNull(device.wait(Until.findObject(
+                By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
+            assertTrue("The companion must verify the installed set and open the unchanged game",
+                device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 25_000))
+            device.pressBack()
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            SpaceAnalysisSelection.clear(context)
+            assertFalse(summary().getBoolean("selected"))
+            assertTrue(device.wait(Until.gone(By.pkg(host).text("Сверить и запустить оригинал")), 10_000))
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
     }
 
     @Test fun b_discoversRewritesSignsInstallsAndChangesTheRunningGame() = runBlocking {
