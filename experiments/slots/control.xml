@@ -3,6 +3,7 @@
   <uses-permission android:name="dev.modkit.slots.game.SELECT"/>
   <queries><package android:name="dev.modkit.slots.game"/></queries>
   <application android:allowBackup="false" android:label="ModKit · Эксперимент" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".ImportApk" android:exported="false"/>
     <activity android:name=".Control" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

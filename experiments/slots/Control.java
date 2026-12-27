@@ -52,6 +52,7 @@ public final class Control extends Screen {
     private void render() {
         column.removeAllViews();
         label("Testgame · Личные варианты",23);
+        button("Проверить APK",()->startActivity(new Intent(this,ImportApk.class)));
         label("Значок «Testgame · Оригинал» открывает исходный счётчик. A и B ведут свои счётчики внутри этой же игры. Это не виртуальная машина.",16);
         long v = verified();
         if (v == 0) {

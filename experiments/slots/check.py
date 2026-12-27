@@ -75,6 +75,21 @@ for name in ("game", "control"):
     assert "Success" in adb("install", "-R", name+".apk")
 assert shell("am", "get-current-user") == "0"
 baseline = identity()
+checks = shell("am","instrument","-w",control+"/.Checks")
+print(checks,flush=True)
+assert "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
+cold(control)
+tap("Проверить APK")
+for _ in range(20):
+    if "documentsui" in shell("dumpsys","activity","activities").lower():
+        break
+    time.sleep(.25)
+else:
+    raise AssertionError("No document picker")
+time.sleep(1)
+shell("input","keyevent","4")
+find("Проверить APK")
+assert not shell("pidof",game,"||","true")
 print("before", baseline, flush=True)
 cold(game)
 count("Оригинал", 0, 3)
