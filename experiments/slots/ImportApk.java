@@ -101,10 +101,13 @@ public final class ImportApk extends Screen {
         try {
             Archive a=Archive.read(in,length,tmp);
             Archive.active();
+            // Android 10's archive parser needs the legacy collection flag too.
+            // Only the modern SigningInfo is consumed. No unsigned fallback.
             PackageInfo p=context.getPackageManager().getPackageArchiveInfo(tmp.getPath(),
-                PackageManager.GET_SIGNING_CERTIFICATES);
+                PackageManager.GET_SIGNING_CERTIFICATES | (Build.VERSION.SDK_INT==29 ? PackageManager.GET_SIGNATURES : 0));
             Archive.active();
-            Archive.check(p!=null && p.packageName!=null && p.signingInfo!=null);
+            Archive.check(p!=null && p.packageName!=null);
+            if (p.signingInfo==null) throw new Archive.Invalid("Не удалось подтвердить подпись APK");
             Signature[] signers=p.signingInfo.getApkContentsSigners();
             Archive.check(signers!=null && signers.length>0);
             String cert=Archive.hex(MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()));
