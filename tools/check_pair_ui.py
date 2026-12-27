@@ -202,8 +202,16 @@ if mode == "reader":
             for action in ("Отмена", "interrupt", "Сохранить копию"):
                 tap("Импорт")
                 picker(True)
-                shell("uiautomator", "dump", "/sdcard/import.xml")
-                preview = shell("cat", "/sdcard/import.xml")
+                # DocumentsUI can still own the foreground after a successful file selection.
+                # Observe the return without tapping the file or granting approval again.
+                for _ in range(6):
+                    preview = snapshot()
+                    if any(n.get("package") == app and n.get("text") == "Сохранить копию"
+                           for n in ET.fromstring(preview).iter("node")):
+                        break
+                    time.sleep(0.5)
+                else:
+                    raise SystemExit("SAF did not return a ModKit copy preview")
                 if not all(t in preview for t in ("Имя занято", "Вариант 4", "Вариант 5", "sepia", "30 sp")):
                     raise SystemExit("Incorrect duplicate preview " + repr(re.findall('text="([^"]+)"', preview)))
                 if action == "interrupt":
