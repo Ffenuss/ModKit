@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import io.github.ffenuss.modkit.space.DisplayContract
@@ -96,8 +98,8 @@ internal fun ReaderTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, n
             notice = "Системный выбор файла недоступен"
         }
     }
-    TextButton(enabled = enabled, onClick = { pick { open.launch(arrayOf("text/plain")) } }) { Text("Импорт") }
-    if (saved != null) TextButton(enabled = enabled, onClick = {
+    TextButton(contentPadding = PaddingValues(2.dp), enabled = enabled, onClick = { pick { open.launch(arrayOf("text/plain")) } }) { Text("Импорт") }
+    if (saved != null) TextButton(contentPadding = PaddingValues(2.dp), enabled = enabled, onClick = {
         outgoing = name to saved
         pick { create.launch("ModKitReader.txt") }
     }) { Text("Экспорт") }

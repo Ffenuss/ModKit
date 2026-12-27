@@ -46,6 +46,10 @@ def tap(label):
                 shell("input", "tap", str((x + r) // 2), str((y + b) // 2))
                 print("Tapped", label, flush=True)
                 return
+        if label in ("Новый вариант", "Загрузить Вариант 1", "Сравнить Вариант 1",
+                     "Экспорт", "Импорт", "Сохранить вариант", "Применить вариант") and any(
+                n.get("scrollable") == "true" and n.get("package") == app for n in tree.iter("node")):
+            shell("input", "swipe", "450", "1100", "450", "730", "400")
     raise SystemExit("Missing control " + label + repr([n.get("text") for n in tree.iter("node")]))
 
 

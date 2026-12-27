@@ -124,7 +124,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     if (name in stale) Text("Для копии выберите другое имя. Устаревшую запись нельзя заменить.")
     Row {
         if (saved) {
-            Button(enabled = enabled, onClick = { confirm = true }) { Text("Применить вариант") }
+            Button(contentPadding = PaddingValues(8.dp), enabled = enabled, onClick = { confirm = true }) { Text("Применить вариант") }
         } else {
             Button(enabled = enabled && record != null && name !in stale && (name in all || all.size < 8), onClick = {
                 val value = requireNotNull(record)
