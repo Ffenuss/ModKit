@@ -48,7 +48,7 @@ def tap(label):
                 shell("input", "tap", str((x + r) // 2), str((y + b) // 2))
                 print("Tapped", label, flush=True)
                 return
-        if label in ("Другие приложения", "Пример без настроек", "Проверить приложение · Reader · Читалка",
+        if label in ("Другие приложения", "Пример без настроек", "Крупный", "Сохранить пример", "Проверить приложение · Reader · Читалка",
                      "Новый вариант", "Загрузить Вариант 1", "Сравнить Вариант 1",
                      "Экспорт", "Импорт", "Сохранить вариант", "Применить вариант") and any(
                 n.get("scrollable") == "true" and n.get("package") == app for n in tree.iter("node")):

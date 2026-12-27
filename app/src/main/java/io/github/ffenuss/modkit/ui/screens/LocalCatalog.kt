@@ -51,7 +51,8 @@ internal fun LocalCatalog(refresh: Int, select: (String) -> Unit) {
     if (unavailable) Text("Список недоступен. Нажмите «Обновить статус».")
     var more by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    for (item in DisplayContract.values()) {
+    BackHandler(enabled = more) { more = false }
+    if (!more) for (item in DisplayContract.values()) {
         val game = item == DisplayContract.GAME
         val title = if (game) "Testgame · Игра" else "Reader · Читалка"
         val found = item.pkg in apps.orEmpty()
@@ -69,7 +70,7 @@ internal fun LocalCatalog(refresh: Int, select: (String) -> Unit) {
             }
         }
     }
-    TextButton(onClick = { more = !more }) { Text(if (more) "Скрыть список" else "Другие приложения") }
+    TextButton(onClick = { more = !more }) { Text(if (more) "Вернуться к примерам" else "Другие приложения") }
     if (!more) return
     Text("Только сведения и обычный запуск. Настройки не создаются.")
     val other = apps.orEmpty().filter { pkg -> DisplayContract.values().none { it.pkg == pkg } }
@@ -85,6 +86,7 @@ internal fun LocalCatalog(refresh: Int, select: (String) -> Unit) {
         }
     }
     val matches = names.filter { it.second.contains(query, true) }
+    if (matches.isEmpty()) Text("Нет других доступных приложений. Обновите список или измените поиск.")
     for ((pkg, label) in matches.take(40)) {
         OutlinedButton(onClick = { select(pkg) }) { Text(label) }
     }
