@@ -85,3 +85,20 @@ After launch 2 the script exited before printing the counter or checking
 the original again. A local diagnostic change polls briefly and prints
 the observed preferences without relaxing the required counter. Pending
 a fresh emulator run. The cause remains unknown.
+
+### Verified ModKit UI restart on API 35 x86_64
+
+[Run 52110584290](https://github.com/Ffenuss/ModKit/actions/runs/52110584290/job/161132410670)
+passed at e95988fe9ee0a9a0461365d4857d9cdbe08de1e0. All three negative
+pairs were rejected. The original UID was 10209, session UID 10214.
+Both ModKit UI launches used the same original APK digest
+3ffbaa98a85ec13f2228cfdcd6693b9feb98b12d10006c99ad14509fe1f14fb8.
+
+PID 4221 created a fresh Activity, read 0, committed 1 and resumed.
+After force-stop the PID disappeared, UID and preferences stayed unchanged.
+PID 4551 created a fresh Activity without saved instance state, read 1,
+committed 2 and resumed. Both launches passed original APK path, SHA-256,
+marker and storage separation checks. Both first reads matched, so the
+previous failure remains unexplained. Bounded polling addresses possible
+early reads without relaxing the assertions. No persistence logic changed.
+This is one successful debug emulator run, not physical ARM64 evidence.

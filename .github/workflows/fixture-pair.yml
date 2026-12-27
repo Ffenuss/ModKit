@@ -5,7 +5,32 @@ on:
 permissions:
   contents: read
 jobs:
+  single:
+    if: contains(github.event.head_commit.message, '[single]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
+          bash tools/build_fixture_pair.sh single-profile
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash tools/verify_single_profile.sh
   pair:
+    if: contains(github.event.head_commit.message, '[single]') == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

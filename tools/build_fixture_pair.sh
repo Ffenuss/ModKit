@@ -8,17 +8,25 @@ out=$PWD/testgame/build/pair
 mkdir -p "$out"
 work=$(mktemp -d "$out/build.XXXXXX")
 keytool -genkeypair -keystore "$work/test.jks" -storepass android -alias fixture -keyalg RSA -validity 30 -dname CN=Disposable
-java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -classpath "$jar" -d "$work/classes" testgame/src/main/java/dev/modkit/fixture/*.java tools/fixture/SessionGame.java
+entry=SessionGame
+modes=(original session signature version changed)
+if [[ ${1:-} == single-profile ]]; then
+  entry=ProfileGame
+  modes=(single)
+fi
+java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -classpath "$jar" -d "$work/classes" testgame/src/main/java/dev/modkit/fixture/*.java "tools/fixture/${entry}.java"
 "$bt/d8" --min-api 26 --lib "$jar" --output "$work" "$work"/classes/dev/modkit/fixture/*.class
 keytool -genkeypair -keystore "$work/other.jks" -storepass android -alias other -keyalg RSA -validity 30 -dname CN=Negative
-for mode in original session signature version changed; do
+for mode in "${modes[@]}"; do
   key=test
   version=1
   if [[ $mode == signature ]]; then key=other; fi
   if [[ $mode == version ]]; then version=2; fi
   pkg=dev.modkit.fixture
   activity=GameActivity
-  if [[ $mode != original ]]; then
+  if [[ $mode == single ]]; then
+    activity=ProfileGame
+  elif [[ $mode != original ]]; then
     pkg+=.session
     activity=SessionGame
   fi

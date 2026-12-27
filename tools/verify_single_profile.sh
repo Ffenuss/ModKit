@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Refuse physical devices, existing users and existing fixture installs.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/audit/fixture-api35-54739a2f ]]
+[[ $(adb shell getprop ro.kernel.qemu) == 1 && $(adb shell getprop ro.build.version.sdk) == 35 ]]
+[[ $(adb shell am get-current-user) == 0 ]]
+[[ $(adb shell pm list users | grep -c 'UserInfo{') == 1 ]]
+pkg=dev.modkit.fixture
+[[ -z $(adb shell pm list packages -u "$pkg") ]]
+apk=testgame/build/pair/single.apk
+signer=$ANDROID_HOME/build-tools/36.0.0/apksigner
+certificate() {
+  "$signer" verify --print-certs "$1" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}'
+}
+cert=$(certificate "$apk")
+[[ $cert =~ ^[0-9a-f]{64}$ ]]
+digest=$(sha256sum "$apk" | cut -d' ' -f1)
+profile=v1.$pkg.1.$digest
+tmp=$(mktemp -d)
+logs() { adb logcat -d -s OwnedProfile:I; }
+trap logs EXIT
+adb install --user 0 "$apk"
+original=$(adb shell pm path --user 0 "$pkg")
+[[ $original == package:/* && $original != *$'\n'* ]]
+verify_apk() {
+  local path
+  path=$(adb shell pm path --user "$1" "$pkg")
+  [[ $path == "$original" ]]
+  adb exec-out cat "${path#package:}" > "$tmp/$1.apk"
+  cmp "$apk" "$tmp/$1.apk"
+  [[ $(certificate "$tmp/$1.apk") == "$cert" ]]
+  echo "user=$1 sha256=$digest signer=$cert path=$path"
+}
+launch() {
+  local user=$1
+  shift
+  adb shell am force-stop --user "$user" "$pkg"
+  adb shell am start -W --user "$user" -n "$pkg/.ProfileGame" "$@"
+}
+personal() {
+  [[ $(adb shell run-as "$pkg" cat files/marker) == personal ]]
+  adb shell "run-as $pkg sh -c 'test ! -e shared_prefs/owned.xml'"
+  verify_apk 0
+}
+verify_apk 0
+launch 0
+adb shell "run-as $pkg sh -c 'mkdir -p files && echo personal > files/marker'"
+owner_uid=$(adb shell run-as "$pkg" id -u)
+logs | grep -F "uid=$owner_uid " | grep -F 'work=false' | grep -F personal
+adb shell pm list features | grep -F android.software.managed_users
+created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
+echo "$created"
+work=${created##* }
+[[ $work =~ ^[1-9][0-9]*$ ]]
+adb shell am start-user -w "$work"
+adb shell pm install-existing --user "$work" "$pkg"
+verify_apk "$work"
+personal
+launch "$work" --es profile invalid
+logs | grep -F work=true | grep -F rejected
+previous=
+for n in 1 2; do
+  launch "$work" --es profile "$profile"
+  line=$(logs | grep -F 'work=true' | grep -F "prior=$((n-1)) committed=$n" | tail -1)
+  echo "$line"
+  [[ $line =~ uid=([0-9]+)\ pid=([0-9]+) ]]
+  uid=${BASH_REMATCH[1]}
+  pid=${BASH_REMATCH[2]}
+  [[ $uid == "$((work * 100000 + owner_uid))" && $pid != "$previous" ]]
+  previous=$pid
+  personal
+  verify_apk "$work"
+done
+launch 0
+personal
+[[ $(logs | grep -Fc "work=false dir=") -ge 2 ]]
+echo 'PASS same signed APK, separate managed profile storage, two cold starts'
