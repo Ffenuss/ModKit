@@ -154,14 +154,38 @@ names = {"A":"Morning", "B":"Evening"}
 titles = {k:k+" · "+name for k,name in names.items()}
 
 
+def shot(name):
+    Path("screens").mkdir(exist_ok=True)
+    data = subprocess.check_output(["adb","exec-out","screencap","-p"])
+    assert data.startswith(b"\\x89PNG")
+    Path("screens",name+".png").write_bytes(data)
+    return int.from_bytes(data[16:20],"big"), int.from_bytes(data[20:24],"big")
+
+
+def rotate(value):
+    shell("settings","put","system","accelerometer_rotation","0")
+    shell("settings","put","system","user_rotation",str(value))
+    time.sleep(1.8)
+    find("Имя варианта A")
+    w,h=shot("landscape" if value else "restored")
+    assert (w>h)==bool(value), (w,h)
+
+
+def set_large():
+    slider=find("android.widget.SeekBar")
+    assert "18–30 sp" in slider.get("content-desc",""),slider.attrib
+    x,y,r,b=map(int,re.findall(r"\d+",slider.get("bounds")))
+    shell("input","tap",str(r-(r-x)//10),str((y+b)//2))
+    assert "30 sp," in find("android.widget.SeekBar").get("content-desc","")
+    tap("android.widget.Switch")
+    assert find("android.widget.Switch").get("checked")=="true"
+    tap("Сепия")
+    find("Изменено: 3 из 3")
+
+
 def create(key, name):
     if key != "A":
         tap("Создать "+key)
-    if key == "A":
-        tap("30")
-        tap("android.widget.Switch")
-        assert find("android.widget.Switch").get("checked")=="true"
-        tap("Сепия")
     tap("android.widget.EditText")
     shell("input","text",name)
     find(name)
@@ -169,6 +193,27 @@ def create(key, name):
         shell("input","keyevent","4")
         time.sleep(.5)
     find(name)
+    if key=="A":
+        find("Оформление")
+        find("Помощь")
+        find("Изменено: 0 из 3")
+        shot("defaults")
+        set_large()
+        tap("Вернуть значения по умолчанию")
+        find("Значения восстановлены. Изменено: 0 из 3")
+        assert "24 sp," in find("android.widget.SeekBar").get("content-desc","")
+        assert find("android.widget.Switch").get("checked")=="false"
+        assert find("Светлая").get("checked")=="true"
+        shot("reset")
+        set_large()
+        shot("edited")
+        rotate(1)
+        rotate(0)
+        find(name)
+        find("Изменено: 3 из 3")
+        assert find("Сепия").get("checked")=="true"
+        assert find("android.widget.Switch").get("checked")=="true"
+        print("Editor bounds, reset, rotation and draft OK",flush=True)
     tap("Сохранить")
 
 
@@ -178,6 +223,7 @@ assert not shell("pidof",game,"||","true")
 tap("Запустить "+titles["A"])
 find(names["A"])
 count("Вариант A v2",0)
+shot("result")
 print("SAF to named variant in one launch tap",flush=True)
 cold(control)
 create("B",names["A"])
@@ -185,6 +231,7 @@ find("Имя варианта B")
 tap("Отмена")
 create("B",names["B"])
 find("Запустить "+titles["B"])
+shot("profiles")
 assert not shell("pidof", game, "||", "true")
 denied = subprocess.run(["adb","shell","am","start","-W","-n",game+"/.Variant",
                          "-a",game+".v2.A","--es","sha256",baseline[0]],

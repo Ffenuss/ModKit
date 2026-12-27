@@ -7,17 +7,39 @@ import android.text.InputFilter;
 import android.widget.*;
 import android.view.View;
 import java.util.*;
-import java.util.function.Supplier;
 import dev.modkit.slots.Schema;
 import dev.modkit.slots.Screen;
 
 public final class Control extends Screen {
     private SharedPreferences records;
     private AlertDialog dialog;
+    private Editor editor;
+    private String editing;
+    private long editingVersion;
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         records = getSharedPreferences("variants", MODE_PRIVATE);
+        if (state!=null) {
+            String id=state.getString("editing");
+            long version=state.getLong("editingVersion");
+            if (("A".equals(id)||"B".equals(id)) && version>0 && version==verified()
+                    && !records.contains(id) && !records.contains(id+".key") && !records.contains(id+".values")) {
+                try {
+                    create(id,version,state.getString("draftName",""),schema.decode(state.getString("draft")));
+                } catch (IllegalArgumentException ignored) { /* Invalid drafts are discarded. */ }
+            }
+        }
+    }
+
+    protected void onSaveInstanceState(Bundle out) {
+        if (editor!=null && dialog!=null && dialog.isShowing()) {
+            out.putString("editing",editing);
+            out.putLong("editingVersion",editingVersion);
+            out.putString("draftName",editor.name.getText().toString());
+            out.putString("draft",editor.wire());
+        }
+        super.onSaveInstanceState(out);
     }
 
     protected void onResume() {
@@ -27,8 +49,13 @@ public final class Control extends Screen {
     }
 
     protected void onStop() {
-        if (dialog != null) dialog.dismiss();
+        if (editor==null && dialog!=null) dialog.dismiss();
         super.onStop();
+    }
+
+    protected void onDestroy() {
+        if (dialog!=null) dialog.dismiss();
+        super.onDestroy();
     }
 
     // Only these two small, single-APK fixtures are built and pinned together.
@@ -85,6 +112,10 @@ public final class Control extends Screen {
     }
 
     private void create(String id, long v) {
+        create(id,v,"",Collections.emptyMap());
+    }
+
+    private void create(String id,long v,String draftName,Map<String,String> draft) {
         EditText field = new EditText(this);
         field.setSingleLine(true);
         field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -94,53 +125,28 @@ public final class Control extends Screen {
         field.setHint("Например, Вечер");
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
         ScrollView scroll=new ScrollView(this);
-        LinearLayout form=new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(32,8,32,8);
+        field.setText(draftName);
+        field.setSelection(field.length());
+        field.setContentDescription("Имя варианта "+id);
+        Editor form=new Editor(this,schema,field,draft);
+        editing=id;
+        editingVersion=v;
+        editor=form;
         scroll.addView(form);
-        form.addView(field);
-        Schema contract=schema;
-        Map<String,Supplier<String>> inputs=new LinkedHashMap<>();
-        for (Schema.Field spec:contract.fields) {
-            TextView note=new TextView(this);
-            note.setText(spec.title+" · "+spec.help);
-            note.setTextSize(15);
-            form.addView(note);
-            if (spec.type.equals("bool")) {
-                Switch toggle=new Switch(this);
-                toggle.setText(spec.title);
-                toggle.setChecked(Boolean.parseBoolean(spec.initial));
-                toggle.setFilterTouchesWhenObscured(true);
-                form.addView(toggle);
-                inputs.put(spec.id,()->Boolean.toString(toggle.isChecked()));
-            } else {
-                RadioGroup options=new RadioGroup(this);
-                options.setOrientation(RadioGroup.HORIZONTAL);
-                for (String option:spec.choices) {
-                    RadioButton choice=new RadioButton(this);
-                    choice.setId(View.generateViewId());
-                    choice.setText(option);
-                    choice.setFilterTouchesWhenObscured(true);
-                    options.addView(choice);
-                    if (option.equals(spec.initial)) options.check(choice.getId());
-                }
-                form.addView(options);
-                inputs.put(spec.id,()->((RadioButton)options.findViewById(options.getCheckedRadioButtonId())).getText().toString());
-            }
-        }
         AlertDialog d = new AlertDialog.Builder(this).setTitle("Имя варианта "+id)
             .setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
         dialog = d;
+        d.setOnDismissListener(ignored->{ if (editor==form) editor=null; });
         d.show();
+        d.getWindow().setLayout(-1,-2);
+        d.getButton(-1).setFilterTouchesWhenObscured(true);
         d.getButton(-1).setOnClickListener(view -> {
             String name = field.getText().toString().trim();
             if (!allowedName(name)) { field.setError("Начните с буквы или цифры. До 20 символов."); return; }
             if (name.equalsIgnoreCase(saved("A")) || name.equalsIgnoreCase(saved("B"))) {
                 field.setError("Это имя уже занято"); return;
             }
-            Map<String,String> values=new LinkedHashMap<>();
-            for (String key:inputs.keySet()) values.put(key,inputs.get(key).get());
-            String wire=contract.encode(values);
+            String wire=form.wire();
             d.dismiss();
             if (verified() != v || records.contains(id) || records.contains(id+".key")) { render(); return; }
             if (!records.edit().putString(id,name).putString(id+".values",wire).putString(id+".key",key(v,id)).commit()) { finish(); return; }

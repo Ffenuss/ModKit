@@ -4,13 +4,14 @@ import java.util.*;
 
 public final class Schema {
     public static final class Field {
-        public final String id, type, initial, title, help;
+        public final String id, type, initial, title, help, category;
         public final List<String> choices;
 
         Field(String spec) {
             String[] p = spec.split(":",-1);
-            require(p.length==6);
-            id=p[0]; type=p[1]; initial=p[3]; title=p[4]; help=p[5];
+            require(p.length==7);
+            id=p[0]; type=p[1]; initial=p[3]; title=p[4]; help=p[5]; category=p[6];
+            require(category.matches("[А-ЯЁ][а-яё ]{1,23}"));
             require(title.matches("[А-Яа-яЁё ]{1,32}") && help.matches("[А-Яа-яЁёa-z ]{1,60}"));
             List<String> options = new ArrayList<>();
             String[] args=p[2].split(",",-1);

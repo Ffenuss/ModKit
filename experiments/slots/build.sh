@@ -45,5 +45,5 @@ build game3 Original.java Variant.java
 pin2=$(sha256sum game2.apk | cut -d' ' -f1)
 pin=$(sha256sum game.apk | cut -d' ' -f1)
 echo "package dev.modkit.slots.control; final class Pin { static final String HASH = \"$pin\"; static final String NEXT = \"$pin2\"; }" > "$out/Pin.java"
-build control Control.java ImportApk.java Archive.java "$out/Pin.java"
+build control Control.java Editor.java ImportApk.java Archive.java "$out/Pin.java"
 sha256sum game.apk game2.apk game3.apk control.apk

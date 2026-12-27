@@ -33,3 +33,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: cd experiments/slots && python3 check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slots-ui-${{ matrix.api }}-${{ github.run_attempt }}
+          path: experiments/slots/screens/*.png
+          if-no-files-found: warn
+          retention-days: 7
