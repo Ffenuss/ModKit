@@ -56,6 +56,13 @@ def identity(filename="game.apk"):
 def count(name, value, steps=0):
     find(name)
     find("Счётчик "+str(value))
+    ui = shell("cat","/data/local/tmp/slots.xml")
+    if name=="Вариант A v2":
+        assert "30 sp · Сепия · с подсказкой" in ui and "чтобы увеличить счётчик" in ui, ui[:500]
+    elif name=="Вариант B v2":
+        assert "24 sp · Светлая · без подсказки" in ui and "чтобы увеличить счётчик" not in ui
+    else:
+        assert name=="Оригинал" and " sp · " not in ui and "чтобы увеличить счётчик" not in ui
     for _ in range(steps):
         tap("Добавить один")
         value += 1
@@ -67,7 +74,7 @@ def variant(key, value, steps=0):
     cold(control)
     tap("Запустить "+titles[key])
     find(names[key])
-    count("Вариант "+key+" v1", value, steps)
+    count("Вариант "+key+" v2", value, steps)
 
 
 for name in ("game", "control"):
@@ -76,13 +83,13 @@ assert shell("am", "get-current-user") == "0"
 baseline = identity()
 checks = shell("am","instrument","-w",control+"/.Checks")
 print(checks,flush=True)
-assert "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
+assert "SCHEMA_OK" in checks and "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
 print("before", baseline, flush=True)
 cold(game)
 count("Оригинал", 0, 3)
 cold(control)
 Path("broken.apk").write_bytes(b"PK"+bytes(60))
-for src, dst in [("broken.apk","bad.apk"),("control.apk","other.apk"),("game.apk","own.apk")]:
+for src, dst in [("other-signer.apk","fake.apk"),("broken.apk","bad.apk"),("control.apk","other.apk"),("game.apk","own.apk")]:
     adb("push", src, "/sdcard/Download/"+dst)
 
 
@@ -119,6 +126,15 @@ pick("bad.apk")
 find("Повреждённый или неподдерживаемый APK")
 no_launch()
 tap("Назад")
+pick("fake.apk")
+find("Только отчёт. Нет подтверждённого совпадения с поддерживаемой игрой. Применение недоступно.")
+no_launch()
+shell("input","keyevent","4")
+reject = subprocess.run(["adb","install","-r","other-signer.apk"], text=True,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+assert reject.returncode and "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in reject.stdout, reject.stdout
+assert identity() == baseline
+print("Different signer denied by report and Android; APK unchanged", flush=True)
 pick("other.apk")
 find("Только отчёт. Нет подтверждённого совпадения с поддерживаемой игрой. Применение недоступно.")
 no_launch()
@@ -127,13 +143,13 @@ assert "Движок: не определён" in report
 shell("input","keyevent","4")
 pick("own.apk")
 find("Testgame · совместимо")
-tap("Создать A · крупный текст")
+tap("Создать A · настройки")
 find("Имя варианта A")
 tap("Отмена")
 find("Создать A")
 assert not shell("pidof",game,"||","true")
 pick("own.apk")
-tap("Создать A · крупный текст")
+tap("Создать A · настройки")
 names = {"A":"Morning", "B":"Evening"}
 titles = {k:k+" · "+name for k,name in names.items()}
 
@@ -141,6 +157,10 @@ titles = {k:k+" · "+name for k,name in names.items()}
 def create(key, name):
     if key != "A":
         tap("Создать "+key)
+    if key == "A":
+        tap("30")
+        tap("Подсказки")
+        tap("Сепия")
     tap("android.widget.EditText")
     shell("input","text",name)
     find(name)
@@ -152,7 +172,7 @@ find("Запустить "+titles["A"])
 assert not shell("pidof",game,"||","true")
 tap("Запустить "+titles["A"])
 find(names["A"])
-count("Вариант A v1",0)
+count("Вариант A v2",0)
 print("SAF to named variant in one launch tap",flush=True)
 cold(control)
 create("B",names["A"])
@@ -162,7 +182,7 @@ create("B",names["B"])
 find("Запустить "+titles["B"])
 assert not shell("pidof", game, "||", "true")
 denied = subprocess.run(["adb","shell","am","start","-W","-n",game+"/.Variant",
-                         "-a",game+".v1.A","--es","sha256",baseline[0]],
+                         "-a",game+".v2.A","--es","sha256",baseline[0]],
                         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 assert "Permission Denial" in denied.stdout and game+".SELECT" in denied.stdout, denied.stdout
 assert not shell("pidof", game, "||", "true")

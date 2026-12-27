@@ -137,11 +137,11 @@ public final class ImportApk extends Screen {
         column.removeAllViews();
         if (eligible(r)) {
             label("Testgame · совместимо",21);
-            label("Два отдельных счётчика в одной игре. Оригинал останется прежним. Сохранение не запускает игру.",16);
+            label("Размер текста, подсказки и тема для отдельного счётчика. Оригинал останется прежним. Сохранение не запускает игру.",16);
             SharedPreferences records=getSharedPreferences("variants",MODE_PRIVATE);
             for (String id:new String[]{"A","B"}) {
                 boolean exists=records.contains(id) || records.contains(id+".key");
-                String title=id+("A".equals(id) ? " · крупный текст" : " · обычный текст");
+                String title=id+" · настройки";
                 button((exists ? "К варианту " : "Создать ")+title,()->{
                     if (!eligible(r)) { retry("Игра изменилась. Повторите анализ."); return; }
                     if (!exists) setResult(RESULT_OK,new Intent().putExtra("slot",id).putExtra("version",r.version));

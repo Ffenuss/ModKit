@@ -25,7 +25,7 @@ build() {
         set -- "$@" Checks.java
     fi
     "$bt/aapt2" link -I "$android" --manifest "$dir/AndroidManifest.xml" -o "$dir/raw.apk"
-    javac --release 8 -classpath "$android" -d "$dir/classes" Screen.java "$@"
+    javac --release 8 -classpath "$android" -d "$dir/classes" Screen.java Schema.java "$@"
     jar cf "$dir/code.jar" -C "$dir/classes" .
     "$bt/d8" --min-api 29 --lib "$android" --output "$dir" "$dir/code.jar"
     (cd "$dir" && zip -q raw.apk classes.dex)
@@ -34,6 +34,12 @@ build() {
     "$bt/apksigner" verify --print-certs "$name.apk"
 }
 build game Original.java Variant.java
+if [[ "${SLOT_CHECKS:-0}" == 1 ]]; then
+    keytool -genkeypair -keystore "$out/other.jks" -alias other -storepass android -keypass android \
+      -keyalg RSA -validity 2 -dname CN=DifferentFixture
+    "$bt/apksigner" sign --ks "$out/other.jks" --ks-pass pass:android --out other-signer.apk "$out/game/aligned.apk"
+    "$bt/apksigner" verify --print-certs other-signer.apk
+fi
 build game2 Original.java Variant.java
 build game3 Original.java Variant.java
 pin2=$(sha256sum game2.apk | cut -d' ' -f1)

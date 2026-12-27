@@ -4,7 +4,11 @@ import android.app.AlertDialog;
 import android.content.*;
 import android.os.Bundle;
 import android.text.InputFilter;
-import android.widget.EditText;
+import android.widget.*;
+import android.view.View;
+import java.util.*;
+import java.util.function.Supplier;
+import dev.modkit.slots.Schema;
 import dev.modkit.slots.Screen;
 
 public final class Control extends Screen {
@@ -46,8 +50,9 @@ public final class Control extends Screen {
         return value instanceof String ? (String)value : "";
     }
 
-    private String style(String id) {
-        return "A".equals(id) ? "Крупный текст" : "Обычный текст";
+    private String preview(String id) {
+        try { return Schema.summary(schema.decode(saved(id+".values"))); }
+        catch (IllegalArgumentException e) { return null; }
     }
 
     private void render() {
@@ -61,16 +66,17 @@ public final class Control extends Screen {
             button("Проверить снова",this::render);
             return;
         }
-        label("Игра версии " + v + " · настройки v1. Нажатие «Запустить» разрешает один запуск выбранного счётчика.",15);
+        label("Игра версии " + v + " · настройки v2. Нажатие «Запустить» разрешает один запуск выбранного счётчика.",15);
         for (String id : new String[]{"A","B"}) {
             String name = saved(id);
-            label(id+" · "+style(id),19);
-            if (!records.contains(id) && !records.contains(id+".key")) {
+            String summary=preview(id);
+            label(id+" · "+(summary==null ? "Настройки игры" : summary),16);
+            if (!records.contains(id) && !records.contains(id+".key") && !records.contains(id+".values")) {
                 button("Создать "+id, () -> create(id,v));
-            } else if (!allowedName(name) || !records.contains(id+".key")) {
+            } else if (summary==null || !allowedName(name) || !records.contains(id+".key")) {
                 label("Повреждённая запись. Запуск заблокирован.",16);
             } else if (key(v,id).equals(saved(id+".key"))) {
-                button("Запустить "+id+" · "+name, () -> launch(id,name,v));
+                button("Запустить "+id+" · "+name, () -> launch(id,name,v,summary));
             } else if (v == 2 && key(1,id).equals(saved(id+".key"))) {
                 label(name+" · устарел",16);
                 button("Обновить "+id, () -> renew(id,name,v));
@@ -83,8 +89,43 @@ public final class Control extends Screen {
         field.setSingleLine(true);
         field.setHint("Например, Вечер");
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout form=new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(32,8,32,8);
+        scroll.addView(form);
+        form.addView(field);
+        Schema contract=schema;
+        Map<String,Supplier<String>> inputs=new LinkedHashMap<>();
+        for (Schema.Field spec:contract.fields) {
+            TextView note=new TextView(this);
+            note.setText(spec.title+" · "+spec.help);
+            note.setTextSize(15);
+            form.addView(note);
+            if (spec.type.equals("bool")) {
+                Switch toggle=new Switch(this);
+                toggle.setText(spec.title);
+                toggle.setChecked(Boolean.parseBoolean(spec.initial));
+                toggle.setFilterTouchesWhenObscured(true);
+                form.addView(toggle);
+                inputs.put(spec.id,()->Boolean.toString(toggle.isChecked()));
+            } else {
+                RadioGroup options=new RadioGroup(this);
+                options.setOrientation(RadioGroup.HORIZONTAL);
+                for (String option:spec.choices) {
+                    RadioButton choice=new RadioButton(this);
+                    choice.setId(View.generateViewId());
+                    choice.setText(option);
+                    choice.setFilterTouchesWhenObscured(true);
+                    options.addView(choice);
+                    if (option.equals(spec.initial)) options.check(choice.getId());
+                }
+                form.addView(options);
+                inputs.put(spec.id,()->((RadioButton)options.findViewById(options.getCheckedRadioButtonId())).getText().toString());
+            }
+        }
         AlertDialog d = new AlertDialog.Builder(this).setTitle("Имя варианта "+id)
-            .setView(field).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
+            .setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();
         dialog = d;
         d.show();
         d.getButton(-1).setOnClickListener(view -> {
@@ -93,9 +134,12 @@ public final class Control extends Screen {
             if (name.equalsIgnoreCase(saved("A")) || name.equalsIgnoreCase(saved("B"))) {
                 field.setError("Это имя уже занято"); return;
             }
+            Map<String,String> values=new LinkedHashMap<>();
+            for (String key:inputs.keySet()) values.put(key,inputs.get(key).get());
+            String wire=contract.encode(values);
             d.dismiss();
             if (verified() != v || records.contains(id) || records.contains(id+".key")) { render(); return; }
-            if (!records.edit().putString(id,name).putString(id+".key",key(v,id)).commit()) { finish(); return; }
+            if (!records.edit().putString(id,name).putString(id+".values",wire).putString(id+".key",key(v,id)).commit()) { finish(); return; }
             render();
         });
     }
@@ -115,7 +159,7 @@ public final class Control extends Screen {
             .setMessage("Игра обновлена с версии 1 до 2. Сохранить имя и прежний счётчик для новой версии? Игра не запустится.")
             .setNegativeButton("Отмена",null)
             .setPositiveButton("Подтвердить обновление", (d,w) -> {
-                if (v!=2 || verified()!=v || !name.equals(saved(id))
+                if (v!=2 || verified()!=v || preview(id)==null || !name.equals(saved(id))
                         || !key(1,id).equals(saved(id+".key"))) { render(); return; }
                 if (!records.edit().putString(id+".key",key(v,id)).commit()) { finish(); return; }
                 render();
@@ -123,16 +167,17 @@ public final class Control extends Screen {
     }
 
     private boolean launching;
-    private void launch(String id,String name,long v) {
+    private void launch(String id,String name,long v,String summary) {
         if (launching || !hasWindowFocus()) return;
-        if (verified()!=v || !name.equals(saved(id)) || !key(v,id).equals(saved(id+".key"))) {
+        if (verified()!=v || !summary.equals(preview(id)) || !name.equals(saved(id)) || !key(v,id).equals(saved(id+".key"))) {
             render();
             return;
         }
         launching=true;
         try {
-            startActivityForResult(new Intent(GAME+".v1."+id).setComponent(TARGET)
+            startActivityForResult(new Intent(GAME+".v2."+id).setComponent(TARGET)
                 .putExtra("sha256",v == 1 ? Pin.HASH : Pin.NEXT)
+                .putExtra("settings",saved(id+".values"))
                 .putExtra("version",v).putExtra("name",name),1);
         } catch (RuntimeException e) {
             launching=false;

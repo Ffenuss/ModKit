@@ -14,6 +14,24 @@ public final class Checks extends Instrumentation {
         Bundle b = new Bundle();
         try {
             Context c = getTargetContext();
+            String raw=c.getPackageManager().getActivityInfo(
+                new android.content.ComponentName("dev.modkit.slots.game","dev.modkit.slots.game.Variant"),
+                android.content.pm.PackageManager.GET_META_DATA).metaData.getString("dev.modkit.slots.contract");
+            dev.modkit.slots.Schema schema=new dev.modkit.slots.Schema(raw);
+            String valid="v2;size=24;tips=false;theme=Светлая";
+            require(schema.encode(schema.decode(valid)).equals(valid));
+            for (String bad:new String[]{valid.replace("24","37"),valid.replace("24","19"),
+                    valid.replace("tips","unknown"),valid.replace("false","1"),valid.replace("Светлая","other"),
+                    valid.replace("v2","v1"),valid+";tips=true",valid.replace(";tips=false","")}) {
+                try { schema.decode(bad); throw new AssertionError("invalid value accepted"); }
+                catch (IllegalArgumentException expected) {}
+            }
+            for (String bad:new String[]{raw.replace("18,30,6","30,18,6"),raw.replace("18,30,6","18,30,0"),
+                    raw.replace("tips:bool","extra:bool"),raw.replace("v2;","v1;"),raw.replace(":24:",":31:")}) {
+                try { new dev.modkit.slots.Schema(bad); throw new AssertionError("invalid declaration accepted"); }
+                catch (IllegalArgumentException expected) {}
+            }
+            b.putString("schema","SCHEMA_OK 8 invalid profiles, 5 invalid declarations");
             String game = c.getPackageManager().getApplicationInfo("dev.modkit.slots.game",0).sourceDir;
             try (InputStream src = new FileInputStream(game)) {
                 ImportApk.Report r = ImportApk.inspect(c,src,-1);

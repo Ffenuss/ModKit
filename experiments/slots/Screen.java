@@ -12,7 +12,8 @@ public abstract class Screen extends Activity {
     protected static final String GAME = "dev.modkit.slots.game";
     protected static final String CONTROL = "dev.modkit.slots.control";
     protected static final String PERM = GAME + ".SELECT";
-    protected static final String CONTRACT = "v1:A=large,B=normal";
+    protected static final String CONTRACT = "v2";
+    protected Schema schema;
     protected static final ComponentName TARGET = new ComponentName(GAME, GAME + ".Variant");
     protected LinearLayout column;
 
@@ -59,13 +60,14 @@ public abstract class Screen extends Activity {
         try {
             PermissionInfo p = pm.getPermissionInfo(PERM, 0);
             ActivityInfo a = pm.getActivityInfo(TARGET, PackageManager.GET_META_DATA);
+            if (a.metaData==null) return false;
+            schema=new Schema(a.metaData.getString("dev.modkit.slots.contract"));
             return GAME.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
                 && pm.checkSignatures(CONTROL, GAME) == PackageManager.SIGNATURE_MATCH
                 && pm.checkPermission(PERM, CONTROL) == PackageManager.PERMISSION_GRANTED
                 && (version() == 1 || version() == 2)
                 && pm.getPackageInfo(CONTROL, 0).getLongVersionCode() == 1
-                && a.exported && PERM.equals(a.permission) && a.metaData != null
-                && CONTRACT.equals(a.metaData.getString("dev.modkit.slots.contract"))
+                && a.exported && PERM.equals(a.permission)
                 && a.applicationInfo.splitSourceDirs == null;
         } catch (Exception e) { return false; }
     }

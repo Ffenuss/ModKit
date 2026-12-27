@@ -1,0 +1,80 @@
+package dev.modkit.slots;
+
+import java.util.*;
+
+public final class Schema {
+    public static final class Field {
+        public final String id, type, initial, title, help;
+        public final List<String> choices;
+
+        Field(String spec) {
+            String[] p = spec.split(":",-1);
+            require(p.length==6);
+            id=p[0]; type=p[1]; initial=p[3]; title=p[4]; help=p[5];
+            require(title.matches("[А-Яа-яЁё ]{1,32}") && help.matches("[А-Яа-яЁёa-z ]{1,60}"));
+            List<String> options = new ArrayList<>();
+            String[] args=p[2].split(",",-1);
+            if (id.equals("size") && type.equals("int")) {
+                require(args.length==3 && initial.matches("[0-9]{2}"));
+                for (String arg:args) require(arg.matches("[1-9][0-9]?"));
+                int min=Integer.parseInt(args[0]), max=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
+                require(min>=16 && max<=36 && min<max && (max-min)%step==0 && (max-min)/step<=3);
+                for (int i=min;i<=max;i+=step) options.add(Integer.toString(i));
+            } else if (id.equals("tips") && type.equals("bool") && p[2].equals("false,true")
+                    || id.equals("theme") && type.equals("enum") && p[2].equals("Светлая,Сепия")) {
+                Collections.addAll(options,args);
+            } else throw new IllegalArgumentException();
+            require(options.contains(initial));
+            choices=Collections.unmodifiableList(options);
+        }
+    }
+
+    private static void require(boolean ok) {
+        if (!ok) throw new IllegalArgumentException("Несовместимые настройки");
+    }
+
+    public final List<Field> fields;
+    public Schema(String spec) {
+        require(spec!=null && spec.length()<=512);
+        String[] parts=spec.split(";",-1);
+        require(parts.length==4 && parts[0].equals("v2"));
+        Set<String> unique=new HashSet<>();
+        List<Field> parsed=new ArrayList<>();
+        for (int i=1;i<parts.length;i++) {
+            Field f=new Field(parts[i]);
+            require(unique.add(f.id));
+            parsed.add(f);
+        }
+        fields=Collections.unmodifiableList(parsed);
+    }
+
+    public String encode(Map<String,String> values) {
+        require(values.size()==fields.size());
+        StringBuilder out=new StringBuilder("v2");
+        for (Field f:fields) {
+            String v=values.get(f.id);
+            require(f.choices.contains(v));
+            out.append(';').append(f.id).append('=').append(v);
+        }
+        return out.toString();
+    }
+
+    public Map<String,String> decode(String wire) {
+        require(wire!=null && wire.length()<=128);
+        String[] parts=wire.split(";",-1);
+        require(parts.length==fields.size()+1);
+        Map<String,String> result=new LinkedHashMap<>();
+        for (int i=1;i<parts.length;i++) {
+            String[] pair=parts[i].split("=",-1);
+            require(pair.length==2);
+            result.put(pair[0],pair[1]);
+        }
+        require(encode(result).equals(wire));
+        return result;
+    }
+
+    public static String summary(Map<String,String> v) {
+        return v.get("size")+" sp · "+v.get("theme")+" · "+
+            ("true".equals(v.get("tips")) ? "с подсказкой" : "без подсказки");
+    }
+}

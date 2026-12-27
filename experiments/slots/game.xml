@@ -10,7 +10,7 @@
       </intent-filter>
     </activity>
     <activity android:name=".Variant" android:permission="dev.modkit.slots.game.SELECT" android:exported="true" android:excludeFromRecents="true">
-      <meta-data android:name="dev.modkit.slots.contract" android:value="v1:A=large,B=normal"/>
+      <meta-data android:name="dev.modkit.slots.contract" android:value="v2;size:int:18,30,6:24:Размер текста:Высота цифр счётчика в sp;tips:bool:false,true:false:Подсказки:Показать инструкцию под счётчиком;theme:enum:Светлая,Сепия:Светлая:Тема:Цвет фона игры"/>
     </activity>
   </application>
 </manifest>
