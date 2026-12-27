@@ -12,7 +12,7 @@ entry=SessionGame
 modes=(original session signature version changed)
 if [[ ${1:-} == single-profile ]]; then
   entry=ProfileGame
-  modes=(single signature version changed absent_contract invalid_contract reader)
+  modes=(single signature version changed absent_contract invalid_contract reader reader2 reader3 reader4 reader_wrong)
 fi
 contract=app/src/main/java/io/github/ffenuss/modkit/space/DisplayContract.java
 compile_apk() {
@@ -43,11 +43,19 @@ for mode in "${modes[@]}"; do
   if [[ $entry == ProfileGame ]]; then
     activity=ProfileGame
     spec='v1:1:textSp:int:28'
-    if [[ $mode == reader ]]; then
+    if [[ $mode == reader* ]]; then
       pkg=dev.modkit.reader
       activity=Reader
       target=reader
-      spec='v2:1:theme:enum:night:textSp:int:24'
+      case "$mode" in
+        reader2) version=2 ;;
+        reader3) version=3 ;;
+        reader4) version=4 ;;
+        reader_wrong) version=2; key=other ;;
+      esac
+      spec="v2:$version:theme:enum:night:textSp:int:24"
+      if [[ $mode == reader3 ]]; then spec='v3:3:unknown:enum:night'; fi
+      if [[ $mode == reader4 ]]; then spec='v2:4:theme:enum:sepia:textSp:int:30'; fi
     fi
     if [[ $mode == invalid_contract ]]; then spec='v1:1:textSp:int:999'; fi
     if [[ $mode != absent_contract ]]; then
@@ -63,7 +71,7 @@ XML
     activity=SessionGame
   fi
   namespace=dev.modkit.fixture
-  if [[ $mode == reader ]]; then namespace=$pkg; fi
+  if [[ $mode == reader* ]]; then namespace=$pkg; fi
   cat > "$work/AndroidManifest.xml" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$pkg" android:versionCode="$version">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>

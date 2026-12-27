@@ -32,9 +32,9 @@ internal object ReaderVariants {
         check(edit.commit())
     }
 
-    fun read(context: Context, hash: String, name: String, expected: String): ReaderSettings {
+    fun read(context: Context, hash: String, version: Long, name: String, expected: String): ReaderSettings {
         check(list(context)[name] == expected) { "Вариант изменился" }
-        return ReaderSettings.decode(name, hash, expected)
+        return ReaderSettings.decode(name, hash, expected, version)
     }
 }
 
@@ -42,6 +42,7 @@ internal object ReaderVariants {
 internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply: (String, String) -> Unit) {
     val context = LocalContext.current
     val hash = prepared.profile.sha256
+    val version = prepared.profile.source.versionCode
     val scope = rememberCoroutineScope()
     val defaults = prepared.setting as ReaderSettings
     var draft by remember(hash) { mutableStateOf(defaults) }
@@ -56,8 +57,12 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
         name = (1..8).map { "Вариант $it" }.firstOrNull { it !in all }.orEmpty()
     }
     val all = records ?: return
+    val stale = all.count { (label, raw) ->
+        runCatching { ReaderSettings.decode(label, hash, raw, version) }.isFailure
+    }
+    if (stale > 0) Text("Устаревшие варианты: $stale. Проверьте новые настройки и сохраните под новым именем или замените старый вариант.")
     val enabled = !busy && !saving
-    val record = runCatching { draft.encode(name, hash) }.getOrNull()
+    val record = runCatching { draft.encode(name, hash, version) }.getOrNull()
     val saved = record != null && all[name] == record
     val night = draft.theme == "night"
     val theme = if (night) "Ночь" else "Сепия"
@@ -109,7 +114,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     if (all.isNotEmpty()) {
         Text("Сохранено ${all.size} из 8")
         for ((label, raw) in all) {
-            val restored = runCatching { ReaderSettings.decode(label, hash, raw) }.getOrNull()
+            val restored = runCatching { ReaderSettings.decode(label, hash, raw, version) }.getOrNull()
             TextButton(enabled = enabled, onClick = {
                 name = label
                 draft = restored ?: defaults

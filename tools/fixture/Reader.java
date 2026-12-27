@@ -15,6 +15,12 @@ public class Reader extends Activity {
                 if (!DisplayReceiver.accepts(this)) { finish(); return; }
             } catch (Exception invalid) { finish(); return; }
         }
+        int count = 0;
+        if (night) {
+            var state = getSharedPreferences("reader-state", MODE_PRIVATE);
+            count = state.getInt("confirmed", 0) + 1;
+            if (!state.edit().putInt("confirmed", count).commit()) { finish(); return; }
+        }
         boolean sepia = night && "sepia".equals(getIntent().getStringExtra("theme"));
         TextView page = new TextView(this);
         page.setGravity(android.view.Gravity.CENTER);
@@ -25,6 +31,6 @@ public class Reader extends Activity {
         page.setText((sepia ? "Reader · Sepia" : night ? "Reader · Night" : "Reader · Day") + " · " + size + "sp");
         setContentView(page);
         if (night) android.util.Log.i("OwnedProfile", "Reader theme=" + getIntent().getStringExtra("theme") + " size=" + size + " digest=" +
-                getIntent().getStringExtra("profile") + " uid=" + android.os.Process.myUid());
+                getIntent().getStringExtra("profile") + " uid=" + android.os.Process.myUid() + " count=" + count);
     }
 }

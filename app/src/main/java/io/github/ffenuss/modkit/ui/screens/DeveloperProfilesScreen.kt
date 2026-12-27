@@ -253,13 +253,13 @@ private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfi
                     }
                 }
                 ready = profile
-                message = if (choice == DisplayContract.READER) "Читалка · профиль v2" else if (choice != null) "${choice.pkg} · v1 · ${choice.key} = ${profile.setting}"
+                message = if (choice == DisplayContract.READER) "Читалка · APK ${profile.profile.source.versionCode} · профиль v2" else if (choice != null) "${choice.pkg} · v1 · ${choice.key} = ${profile.setting}"
                     else "Совместимо · профиль v1 · отдельное хранилище"
                 onSaved(profile.profile)
                 if (previous != null) {
                     ensureActive()
                     val selection = if (choice == DisplayContract.READER) withContext(Dispatchers.IO) {
-                        ReaderVariants.read(context, profile.profile.sha256, requireNotNull(variant), requireNotNull(expected))
+                        ReaderVariants.read(context, profile.profile.sha256, profile.profile.source.versionCode, requireNotNull(variant), requireNotNull(expected))
                     } else null
                     ensureActive()
                     context.startActivity(OwnedSession.intent(context, profile, selection))
@@ -268,7 +268,7 @@ private fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProfi
                 throw cancelled
             } catch (failure: Exception) {
                 ready = null
-                message = (if (choice == DisplayContract.READER) "Варианты устарели или недоступны. Создайте и подтвердите заново. " else "Запуск недоступен. ") + ((failure as? IllegalStateException)?.message
+                message = (if (choice == DisplayContract.READER) "Сохранённые варианты недоступны. Повторите анализ и подтвердите новые настройки. " else "Запуск недоступен. ") + ((failure as? IllegalStateException)?.message
                     ?: "Проверьте установку тестовой пары.")
             } finally {
                 busy = false

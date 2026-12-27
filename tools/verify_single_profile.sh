@@ -105,6 +105,10 @@ adb shell "run-as $reader sh -c 'mkdir -p files && echo day > files/marker'"
 book_path=$(adb shell pm path --user 0 "$reader")
 denied=$(adb shell am start -W --user "$work" -n 'dev.modkit.reader/.Reader\$Configured' 2>&1 || true)
 grep -F 'Permission Denial' <<< "$denied"
+# Keep only fixture events across logcat ring rotations during the update suite.
+adb logcat -s OwnedProfile:I > "$tmp/reader-events" &
+collector=$!
+trap 'kill "$collector" 2>/dev/null || true; logs' EXIT
 python3 tools/check_pair_ui.py reader "$work"
 logs | grep -F "Reader theme=sepia size=30 digest=v2.$reader.1.$book_hash"
 adb shell am force-stop --user "$work" "$reader"
@@ -124,3 +128,58 @@ cmp "$book" "$tmp/reader.apk"
 personal
 verify_apk "$work"
 echo 'PASS two declared configurations and unchanged signed APKs'
+
+# Only this explicit disposable-emulator job may exercise package replacement.
+[[ ${1:-} == --exercise-reader-updates ]] || exit 0
+reader_uid=$(adb shell run-as "$reader" id -u)
+check_update() {
+  local expected=$1 count=$2 path
+  path=$(adb shell pm path --user 0 "$reader")
+  [[ $path == package:/* && $path == "$(adb shell pm path --user "$work" "$reader")" ]]
+  adb exec-out cat "${path#package:}" > "$tmp/installed.apk"
+  cmp "$expected" "$tmp/installed.apk"
+  [[ $(certificate "$tmp/installed.apk") == "$cert" ]]
+  [[ $(adb shell run-as "$reader" id -u) == "$reader_uid" ]]
+  [[ $(adb shell run-as "$reader" cat files/marker) == day ]]
+  local seen
+  seen=$(grep -Fc 'Reader theme=' "$tmp/reader-events" || true)
+  echo "Expected launches=$count observed=$seen"
+  [[ $seen == "$count" ]]
+  echo "Checked $expected, personal marker intact, uid=$reader_uid, configured launches=$count"
+}
+replace_reader() {
+  local candidate="testgame/build/pair/reader$1.apk"
+  [[ $(certificate "$candidate") == "$cert" ]]
+  adb install -r "$candidate"
+  check_update "$candidate" "$2"
+}
+check_update "$book" 2
+wrong=testgame/build/pair/reader_wrong.apk
+[[ $(certificate "$wrong") != "$cert" ]]
+if failure=$(adb install -r "$wrong" 2>&1); then echo 'Unexpected signer accepted'; exit 1; fi
+grep -F INSTALL_FAILED_UPDATE_INCOMPATIBLE <<< "$failure"
+check_update "$book" 2
+python3 tools/check_pair_ui.py race "$work"
+replace_reader 2 2
+python3 tools/check_pair_ui.py race_result "$work"
+check_update testgame/build/pair/reader2.apk 2
+for version in 2 3 4; do
+  if [[ $version != 2 ]]; then replace_reader "$version" 3; fi
+  python3 tools/check_pair_ui.py "upgrade$version" "$work"
+  candidate=testgame/build/pair/reader$version.apk
+  if [[ $version == 3 ]]; then
+    check_update "$candidate" 3
+    continue
+  fi
+  expected=3
+  if [[ $version == 4 ]]; then expected=4; fi
+  check_update "$candidate" "$expected"
+  sha=$(sha256sum "$candidate" | cut -d' ' -f1)
+  logs | grep -F "digest=v2.$reader.$version.$sha " | grep -F "count=$expected"
+done
+adb shell am start -W --user 0 -n "$reader/.Reader"
+adb shell uiautomator dump /sdcard/day-after.xml
+adb shell cat /sdcard/day-after.xml | grep -Fo "Reader · Day · 24sp"
+personal
+verify_apk "$work"
+echo 'PASS signed in-place reader updates, race refusal, stale records and confirmed recovery'

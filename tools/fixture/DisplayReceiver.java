@@ -21,7 +21,7 @@ public final class DisplayReceiver {
         var endpoint = pm.getActivityInfo(activity.getComponentName(), PackageManager.GET_META_DATA);
         var info = pm.getPackageInfo(pkg, 0);
         var metadata = endpoint.metaData.getString(DisplayContract.META);
-        if (info.getLongVersionCode() != 1) return false;
+
         var contract = pkg.equals(DisplayContract.GAME.pkg) ? DisplayContract.GAME : DisplayContract.READER;
         if (!contract.endpoint.equals(endpoint.name) || !DisplayContract.PERMISSION.equals(endpoint.permission)
                 || info.applicationInfo.splitSourceDirs != null && info.applicationInfo.splitSourceDirs.length > 0)
@@ -39,6 +39,6 @@ public final class DisplayReceiver {
         Object supplied = contract == DisplayContract.READER
                 ? DisplayContract.ReaderSettings.of(extras.get("theme"), extras.get("textSp"))
                 : extras.get(contract.key);
-        return contract.accepts(hash.toString(), extras.getString("profile"), supplied, metadata);
+        return contract.accepts(hash.toString(), extras.getString("profile"), supplied, metadata, info.getLongVersionCode());
     }
 }

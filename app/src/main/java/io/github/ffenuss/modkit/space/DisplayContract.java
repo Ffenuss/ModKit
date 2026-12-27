@@ -21,9 +21,10 @@ public enum DisplayContract {
 
     /** The APK chooses a default within a finite domain, never an endpoint. */
     public static Object parse(String pkg, long version, String metadata) {
-        if (metadata == null || metadata.length() > 64 || version != 1)
+        if (metadata == null || metadata.length() > 64 || version < 1 || version > 4)
             throw new IllegalArgumentException("Unsupported display declaration");
-        if (READER.pkg.equals(pkg)) return ReaderSettings.parse(metadata);
+        if (READER.pkg.equals(pkg)) return ReaderSettings.parse(metadata, version);
+        if (version != 1) throw new IllegalArgumentException();
         String[] fields = metadata.split(":", -1);
         if (fields.length == 5 && "v1".equals(fields[0]) && "1".equals(fields[1])) {
             String raw = fields[4];
@@ -33,14 +34,22 @@ public enum DisplayContract {
         throw new IllegalArgumentException("Unsupported display declaration");
     }
 
-    public String identity(String hash) {
+    public String identity(String hash) { return identity(hash, 1); }
+
+    public String identity(String hash, long version) {
+        if (version != 1 && !(this == READER && (version == 2 || version == 4)))
+            throw new IllegalArgumentException("Unsupported package version");
         if (hash == null || !hash.matches("[a-f0-9]{64}")) throw new IllegalArgumentException();
-        return (this == READER ? "v2." : "v1.") + pkg + ".1." + hash;
+        return (this == READER ? "v2." : "v1.") + pkg + "." + version + "." + hash;
     }
 
     public boolean accepts(String hash, String profile, Object supplied, String metadata) {
-        Object defaults = parse(pkg, 1, metadata);
-        return identity(hash).equals(profile) && (this == READER
+        return accepts(hash, profile, supplied, metadata, 1);
+    }
+
+    public boolean accepts(String hash, String profile, Object supplied, String metadata, long version) {
+        Object defaults = parse(pkg, version, metadata);
+        return identity(hash, version).equals(profile) && (this == READER
                 ? supplied instanceof ReaderSettings : defaults.equals(supplied));
     }
 
@@ -62,9 +71,9 @@ public enum DisplayContract {
         public java.util.List<Field> controls() {
             return java.util.Arrays.asList(Field.THEME, Field.TEXT_SP);
         }
-        static ReaderSettings parse(String declaration) {
+        static ReaderSettings parse(String declaration, long version) {
             String[] fields = declaration.split(":", -1);
-            if (fields.length != 8 || !"v2".equals(fields[0]) || !"1".equals(fields[1])
+            if (fields.length != 8 || !"v2".equals(fields[0]) || version == 3 || !Long.toString(version).equals(fields[1])
                     || !"theme".equals(fields[2]) || !"enum".equals(fields[3])
                     || !"textSp".equals(fields[5]) || !"int".equals(fields[6])
                     || !("24".equals(fields[7]) || "30".equals(fields[7])))
@@ -80,20 +89,24 @@ public enum DisplayContract {
 
         // Detect accidental local corruption. APK pins and signature permission
         // are checked separately and remain the authorization boundary.
-        public String encode(String name, String hash) {
+        public String encode(String name, String hash) { return encode(name, hash, 1); }
+        public String encode(String name, String hash, long version) {
             if (!name.matches("[\\p{L}\\p{N} _-]{1,32}") || name.trim().isEmpty())
                 throw new IllegalArgumentException("Invalid name");
-            String body = READER.identity(hash) + "|" + name + "|" + theme + "|" + textSp;
+            String body = READER.identity(hash, version) + "|" + name + "|" + theme + "|" + textSp;
             java.util.zip.CRC32 crc = new java.util.zip.CRC32();
             crc.update(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return body + "|" + Long.toHexString(crc.getValue());
         }
         public static ReaderSettings decode(String name, String hash, String record) {
+            return decode(name, hash, record, 1);
+        }
+        public static ReaderSettings decode(String name, String hash, String record, long version) {
             if (record == null || record.length() > 256) throw new IllegalArgumentException();
             String[] fields = record.split("[|]", -1);
             if (fields.length != 5) throw new IllegalArgumentException();
             ReaderSettings value = of(fields[2], Integer.valueOf(fields[3]));
-            if (!value.encode(name, hash).equals(record)) throw new IllegalArgumentException();
+            if (!value.encode(name, hash, version).equals(record)) throw new IllegalArgumentException();
             return value;
         }
     }

@@ -5,8 +5,9 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-restore = sys.argv[1] == "restore"
-mode = "reader" if restore else sys.argv[1]
+scenario = sys.argv[1]
+restore = scenario in ("restore", "race")
+mode = "reader" if restore or scenario in ("upgrade2", "upgrade3", "upgrade4") else scenario
 button = "Запустить тестовую сессию"
 expected = {
     "signature": "Подписи тестовых сборок не совпадают",
@@ -46,6 +47,25 @@ def tap(label):
     raise SystemExit("Missing control " + label + repr([n.get("text") for n in tree.iter("node")]))
 
 
+def require_status(fragment):
+    for _ in range(6):
+        shell("uiautomator", "dump", "/sdcard/status.xml")
+        labels = [n.get("text", "") for n in
+                  ET.fromstring(shell("cat", "/sdcard/status.xml")).iter("node")]
+        if any(fragment in label for label in labels):
+            if "Применить вариант" in labels or any(t.startswith("Загрузить Вариант") for t in labels):
+                raise SystemExit("Stale variant offered")
+            print("Verified", fragment)
+            return
+    raise SystemExit("Missing status " + fragment + repr(labels))
+
+
+if scenario == "race_result":
+    tap("Подтвердить запуск")
+    require_status("Профиль изменился")
+    sys.exit(0)
+
+
 shell("am", "force-stop", *user, app)
 if user:
     shell("am", "force-stop", "--user", "0", app)
@@ -59,7 +79,13 @@ else:
     shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
           "--ez", "open_profiles", "true")
 if mode == "reader":
-    if restore:
+    if scenario == "upgrade3":
+        require_status("Недопустимый контракт настройки")
+        sys.exit(0)
+    if scenario in ("upgrade2", "upgrade4"):
+        require_status("Устаревшие варианты: " + ("2" if scenario == "upgrade2" else "3"))
+        tap("Сохранить вариант")
+    elif restore:
         tap("Загрузить Вариант 1")
     else:
         tap("Сохранить вариант")
@@ -92,8 +118,15 @@ for attempt in range(10):
     if mode == "reader":
         shell("uiautomator", "dump", "/sdcard/confirm.xml")
         wanted = "Вариант 1 · Ночь · 24 sp" if restore else "Вариант 2 · Сепия · 30 sp"
+        if scenario == "upgrade2":
+            wanted = "Вариант 3 · Ночь · 24 sp"
+        if scenario == "upgrade4":
+            wanted = "Вариант 4 · Сепия · 30 sp"
         if wanted not in shell("cat", "/sdcard/confirm.xml"):
             raise SystemExit("Unexpected confirmation " + wanted)
+        if scenario == "race":
+            print("Pending approval before APK replacement", wanted)
+            sys.exit(0)
         print("Confirmed", wanted)
         tap("Подтвердить запуск")
     for _ in range(30):
@@ -108,7 +141,7 @@ for attempt in range(10):
         screen = shell("cat", "/sdcard/display.xml")
         effect = "Large game status 28sp"
         if mode == "reader":
-            effect = "Reader · Night · 24sp" if restore else "Reader · Sepia · 30sp"
+            effect = "Reader · Night · 24sp" if restore or scenario == "upgrade2" else "Reader · Sepia · 30sp"
         if effect not in screen:
             raise SystemExit("Missing configured game status")
         print("Verified", effect)

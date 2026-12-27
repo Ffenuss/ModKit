@@ -54,6 +54,16 @@ public class ContractChecks {
         invalid(() -> ReaderSettings.decode("Книга", hash, "stale"));
         invalid(() -> saved.encode("bad|name", hash));
         if (reader.accepts(hash, game.identity(hash), saved, reader.declaration)) throw new AssertionError();
-        System.out.println("PASS 34 contract and variant checks");
+        String updated = "v2:2:theme:enum:night:textSp:int:24";
+        String hash2 = "b".repeat(64);
+        reject(reader.pkg, 2, reader.declaration);
+        reject(reader.pkg, 3, "v3:3:unknown:enum:night");
+        invalid(() -> ReaderSettings.decode("Книга", hash, raw, 2));
+        invalid(() -> ReaderSettings.decode("Книга", hash2, raw, 2));
+        if (reader.accepts(hash2, reader.identity(hash), saved, updated, 2) ||
+                !reader.accepts(hash2, reader.identity(hash2, 2), saved, updated, 2) ||
+                !saved.equals(ReaderSettings.decode("Книга", hash2, saved.encode("Книга", hash2, 2), 2)))
+            throw new AssertionError("Updated identity mismatch");
+        System.out.println("PASS 41 contract and variant checks");
     }
 }
