@@ -44,6 +44,7 @@ object DexAutoModCoordinator {
         analysis: FastAnalysisResult,
         cancellation: CancellationSignal,
         progress: ProgressSink,
+        onImportedApk: ((File) -> Unit)? = null,
     ): DexLocalScan = withContext(Dispatchers.IO) {
         val temporaryFiles = ArrayList<File>()
         try {
@@ -69,7 +70,20 @@ object DexAutoModCoordinator {
                         progress = progress,
                     )
                     temporaryFiles += local.file
-                    listOf(local.file)
+                    require(local.sha256 == analysis.index.artifactSha256) {
+                        "Содержимое файла изменилось. Откройте APK заново."
+                    }
+                    // Some document providers omit the display name. PackageManager
+                    // needs an .apk suffix even when the file contains a valid APK.
+                    val input = if (onImportedApk != null && !local.file.name.endsWith(".apk")) {
+                        val named = File(local.file.parentFile, local.file.name + ".apk")
+                        if (local.file.renameTo(named)) {
+                            temporaryFiles += named
+                            named
+                        } else local.file
+                    } else local.file
+                    onImportedApk?.invoke(input)
+                    listOf(input)
                 }
             }
             // This first pass only reads DEX entries, not deep-indexes the

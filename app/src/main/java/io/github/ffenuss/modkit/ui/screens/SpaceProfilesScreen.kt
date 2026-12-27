@@ -58,6 +58,11 @@ private data class SpaceProfileRow(
 
 @Composable
 fun SpaceProfilesScreen(onBack: () -> Unit) {
+    var showAnalysis by rememberSaveable { mutableStateOf(false) }
+    if (showAnalysis) {
+        DeveloperProfilesScreen { showAnalysis = false }
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -127,6 +132,8 @@ fun SpaceProfilesScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
+                Button(onClick = { showAnalysis = true }, enabled = !selecting,
+                    modifier = Modifier.fillMaxWidth()) { Text("Профили анализа") }
                 OutlinedButton(
                     onClick = {
                         focus.clearFocus()

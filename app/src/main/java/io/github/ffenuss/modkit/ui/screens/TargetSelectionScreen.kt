@@ -18,9 +18,9 @@ fun TargetSelectionScreen(onSelectGames: () -> Unit, onSelectApps: () -> Unit, o
                 Spacer(Modifier.height(24.dp))
                 Text("MODKIT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(14.dp))
-                Text("Ваше приложение.\nВаши изменения.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text("Игры и профили", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("Выберите приложение. Мы найдём доступные рецепты и подготовим APK прямо на телефоне.",
+                Text("Откройте установленную игру или создайте локальный профиль из APK.",
                     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
@@ -36,9 +36,9 @@ fun TargetSelectionScreen(onSelectGames: () -> Unit, onSelectApps: () -> Unit, o
             item {
                 OutlinedCard(onClick = onSelectFile, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("02  •  Из файла", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("02  •  Разработчик", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text("Открыть APK", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Выберите установочный файл на устройстве.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("После анализа APK профиль автоматически появится в Space.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -48,14 +48,13 @@ fun TargetSelectionScreen(onSelectGames: () -> Unit, onSelectApps: () -> Unit, o
                         Text("03  •  Space", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary)
                         Text("Профили моих игр", style = MaterialTheme.typography.titleLarge)
-                        Text("Последние проверенные APK-сборки для каждой игры. " +
-                            "Запуск — после проверки подписи установленного пакета.",
+                        Text("Установленные игры и локальные профили анализа.",
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             item {
-                Text("Анализ → выбор изменений → сборка", style = MaterialTheme.typography.labelMedium)
+                Text("APK → анализ → профиль в Space", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(6.dp))
                 Text("Без root и облачных сервисов. Доступность изменений зависит от кода приложения.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

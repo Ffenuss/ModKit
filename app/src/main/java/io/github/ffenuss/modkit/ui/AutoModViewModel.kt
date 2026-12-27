@@ -11,6 +11,9 @@ import io.github.ffenuss.modkit.patch.*
 import io.github.ffenuss.modkit.runtime.*
 import io.github.ffenuss.modkit.data.InstalledAppRepository
 import io.github.ffenuss.modkit.space.OriginalInstalledPackageLauncher
+import io.github.ffenuss.modkit.space.DeveloperSource
+import io.github.ffenuss.modkit.space.DeveloperProfile
+import io.github.ffenuss.modkit.space.DeveloperProfiles
 import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +75,10 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
                 InstalledAppRepository(context).find(installed.packageName)?.isGame == true
             }
         } ?: false
-        val dex = DexAutoModCoordinator.scan(context, target, analysis, signal, sink)
+        var imported: DeveloperSource? = null
+        val dex = DexAutoModCoordinator.scan(context, target, analysis, signal, sink) { file ->
+            imported = runCatching { DeveloperProfiles.inspect(context, file) }.getOrNull()
+        }
         val native = if (analysis.il2cppFastDump != null || analysis.il2cppBinaryBinding != null) {
             val prepared = AutoModPreparationCoordinator.prepare(context, target, analysis, signal, sink)
             analysis = prepared.analysisResult
@@ -95,6 +101,23 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
         // read-only candidate hints in the preserve-original mode.
         val recipes = if (installedTarget == null) found else
             InstalledOriginalRecipePolicy.researchOnly(found, hasGameCategory)
+        val profileMessage = if (installedTarget == null) {
+            val source = imported
+            if (source == null) "Для профиля нужен отдельный APK с читаемым манифестом."
+            else withContext(Dispatchers.IO) {
+                try {
+                    if (signal.isCancelled()) throw AnalysisCancelledException()
+                    val profile = DeveloperProfile.create(source, analysis.index, dex.methodsExamined, recipes,
+                        dex.warnings.isNotEmpty() || analysis.engineWarnings.isNotEmpty())
+                    DeveloperProfiles.save(context, profile)
+                    "Профиль анализа в Space · ${source.packageName} · кандидатов: ${profile.candidates}. Моды не активированы."
+                } catch (cancelled: AnalysisCancelledException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    "Профиль не сохранён. " + (failure.message ?: "Проверьте свободное место.")
+                }
+            }
+        } else null
         val saved = if (installedTarget == null)
             preferences.getStringSet(analysis.index.artifactSha256, emptySet()).orEmpty()
         else emptySet()
@@ -106,7 +129,7 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
                     "Исходная игра не меняется. Найденные имена/байты — только кандидаты; готовых модов без подтверждённого runtime-эффекта нет."
                 else
                     "Android не подтверждает категорию «игра». Совпадения getHealth/health в утилитах не доказывают игровое здоровье и не выдаются как моды."
-            } else (dex.warnings + analysis.engineWarnings).firstOrNull()) }
+            } else listOfNotNull(profileMessage, (dex.warnings + analysis.engineWarnings).firstOrNull()).joinToString(" ")) }
     }
 
     fun toggle(id: String) {
