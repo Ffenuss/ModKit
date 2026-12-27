@@ -40,6 +40,24 @@ jobs:
           arch: x86_64
           target: google_apis
           script: bash tools/verify_single_profile.sh --exercise-reader-updates
+      - name: Verify signed debug kit
+        if: matrix.api == 35 && github.repository == 'Ffenuss/ModKit'
+        run: |
+          python3 tools/test_debug_kit.py
+          python3 tools/debug_kit.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.api == 35 && github.repository == 'Ffenuss/ModKit'
+        with:
+          name: debug-kit-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            debug-kit/host.apk
+            debug-kit/single.apk
+            debug-kit/reader.apk
+            debug-kit/README.md
+            debug-kit/versions.txt
+            debug-kit/SHA256SUMS
   pair:
     if: contains(github.event.head_commit.message, '[single]') == false
     runs-on: ubuntu-latest
