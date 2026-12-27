@@ -52,7 +52,7 @@ for mode in "${modes[@]}"; do
     if [[ $mode == invalid_contract ]]; then spec='v1:1:textSp:int:999'; fi
     if [[ $mode != absent_contract ]]; then
       endpoint=$(cat <<XML
-<activity android:name="$pkg.$activity\$Configured" android:exported="true" android:permission="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY">
+<activity android:name="$pkg.$activity\$Configured" android:taskAffinity="$pkg.configured" android:exported="true" android:permission="io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY">
 <meta-data android:name="dev.modkit.optin.DISPLAY" android:value="$spec"/>
 </activity>
 XML

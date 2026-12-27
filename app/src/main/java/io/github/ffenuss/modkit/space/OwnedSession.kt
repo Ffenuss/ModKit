@@ -97,6 +97,7 @@ internal object OwnedSession {
         if (choice == null) return Intent().setClassName(SESSION, "$BASE.SessionGame")
             .putExtra("profile", "v1.$BASE.1.${profile.sha256}")
         val target = Intent().setClassName(choice.pkg, choice.endpoint)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("profile", choice.identity(profile.sha256))
         when (val value = setting) {
             is Int -> target.putExtra(choice.key, value)
