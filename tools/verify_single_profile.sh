@@ -186,4 +186,5 @@ adb shell uiautomator dump /sdcard/day-after.xml
 adb shell cat /sdcard/day-after.xml | grep -Fo "Reader · Day · 24sp"
 personal
 verify_apk "$work"
+adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-reader-v2.xml'"
 echo 'PASS signed in-place reader updates, race refusal, stale records and confirmed recovery'

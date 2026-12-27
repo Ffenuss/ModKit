@@ -25,7 +25,8 @@ compile_apk() {
 shared=()
 if [[ $entry == ProfileGame ]]; then
   shared=("$contract" tools/fixture/DisplayReceiver.java)
-  java -m jdk.compiler/com.sun.tools.javac.Main -d "$work/checks" "$contract" "$(dirname "$contract")/ReaderReview.java" tools/fixture/{ContractChecks,ReviewChecks}.java
+  java -m jdk.compiler/com.sun.tools.javac.Main -d "$work/checks" "$contract" "$(dirname "$contract")/ReaderReview.java" "$(dirname "$contract")/ReaderFile.java" tools/fixture/{ContractChecks,ReviewChecks,FileChecks}.java
+  java -cp "$work/checks" FileChecks
   java -cp "$work/checks" ContractChecks
   java -cp "$work/checks" io.github.ffenuss.modkit.space.ReviewChecks
   compile_apk reader tools/fixture/Reader.java "${shared[@]}"

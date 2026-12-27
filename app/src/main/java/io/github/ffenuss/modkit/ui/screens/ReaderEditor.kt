@@ -122,26 +122,34 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     if (record == null) Text("Введите имя из букв, цифр, пробелов, дефиса и подчёркивания.")
     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
     if (name in stale) Text("Для копии выберите другое имя. Устаревшую запись нельзя заменить.")
-    if (saved) {
-        Button(enabled = enabled, onClick = { confirm = true }) { Text("Применить вариант") }
-    } else {
-        Button(enabled = enabled && record != null && name !in stale && (name in all || all.size < 8), onClick = {
-            val value = requireNotNull(record)
-            saving = true
-            scope.launch {
-                try {
-                    records = withContext(Dispatchers.IO) {
-                        ReaderVariants.save(context, name, value, all[name])
-                        ReaderVariants.list(context)
-                    }
-                    error = ""
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    error = "Не удалось сохранить. Откройте профиль заново."
-                } finally { saving = false }
-            }
-        }) { Text(if (name in all) "Заменить вариант" else "Сохранить вариант") }
+    Row {
+        if (saved) {
+            Button(enabled = enabled, onClick = { confirm = true }) { Text("Применить вариант") }
+        } else {
+            Button(enabled = enabled && record != null && name !in stale && (name in all || all.size < 8), onClick = {
+                val value = requireNotNull(record)
+                saving = true
+                scope.launch {
+                    try {
+                        records = withContext(Dispatchers.IO) {
+                            ReaderVariants.save(context, name, value, all[name])
+                            ReaderVariants.list(context)
+                        }
+                        error = ""
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        error = "Не удалось сохранить. Откройте профиль заново."
+                    } finally { saving = false }
+                }
+            }) { Text(if (name in all) "Заменить вариант" else "Сохранить вариант") }
+        }
+        ReaderTransfer(prepared, enabled, name, record.takeIf { saved }, { saving = it }) { updated, label, file ->
+            records = updated
+            name = label
+            draft = file.settings
+            error = ""
+        }
     }
     if (all.isNotEmpty()) {
         Text("Сохранено ${all.size} из 8")

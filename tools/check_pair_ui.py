@@ -49,6 +49,30 @@ def tap(label):
     raise SystemExit("Missing control " + label + repr([n.get("text") for n in tree.iter("node")]))
 
 
+def picker(file=False):
+    for attempt in range(8):
+        shell("uiautomator", "dump", "/sdcard/doc.xml")
+        nodes = list(ET.fromstring(shell("cat", "/sdcard/doc.xml")).iter("node"))
+        labels = [n.get("text", "") for n in nodes]
+        for n in nodes:
+            if not n.get("package", "").endswith("documentsui"):
+                continue
+            label = n.get("text", "")
+            if (file and label in ("ModKitReader.txt", "ModKitReader")) or (
+                    not file and label.lower() == "save" and n.get("enabled") == "true"):
+                x,y,r,b = map(int, re.findall(r"\d+", n.get("bounds")))
+                shell("input", "tap", str((x+r)//2), str((y+b)//2))
+                return
+        if file and attempt == 1 and "Downloads" not in labels:
+            for n in nodes:
+                if n.get("content-desc") in ("Show roots", "Show navigation drawer"):
+                    x,y,r,b = map(int, re.findall(r"\d+", n.get("bounds")))
+                    shell("input", "tap", str((x+r)//2), str((y+b)//2))
+                    tap("Downloads")
+                    break
+    raise SystemExit("Missing SAF action " + repr(labels))
+
+
 def require_status(fragment):
     for _ in range(6):
         shell("uiautomator", "dump", "/sdcard/status.xml")
@@ -116,6 +140,18 @@ if mode == "reader":
             print("Confirmed separate copy after cancellation")
         else:
             tap("Сохранить вариант")
+            tap("Экспорт")
+            picker()
+            tap("Закрыть")
+            for action in ("Отмена", "Сохранить копию"):
+                tap("Импорт")
+                picker(True)
+                shell("uiautomator", "dump", "/sdcard/import.xml")
+                preview = shell("cat", "/sdcard/import.xml")
+                if not all(t in preview for t in ("Имя занято", "Вариант 4", "Вариант 5", "sepia", "30 sp")):
+                    raise SystemExit("Incorrect duplicate preview " + repr(re.findall('text="([^"]+)"', preview)))
+                tap(action)
+            print("SAF copy after cancellation, original retained")
     elif restore:
         tap("Загрузить Вариант 1")
     else:
@@ -152,7 +188,7 @@ for attempt in range(10):
         if scenario == "upgrade2":
             wanted = "Вариант 3 · Ночь · 24 sp"
         if scenario == "upgrade4":
-            wanted = "Вариант 4 · Сепия · 30 sp"
+            wanted = "Вариант 5 · Сепия · 30 sp"
         if wanted not in shell("cat", "/sdcard/confirm.xml"):
             raise SystemExit("Unexpected confirmation " + wanted)
         if scenario == "race":
