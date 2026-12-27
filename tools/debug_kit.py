@@ -77,7 +77,7 @@ def main():
     with zipfile.ZipFile(kit / "host.apk") as z:
         pins = z.read("assets/owned-work.sha256").decode().splitlines()
     require(pins[:2] == [r[1] for r in rows[1:]], "fixture identity mismatch")
-    shutil.copyfile("docs/product-checkpoint.md", kit / "README.md")
+    shutil.copyfile("docs/guide-install-ru.md", kit / "README.md")
     manifest = f"commit {os.environ['GITHUB_SHA']} run {os.environ['GITHUB_RUN_ID']}\n"
     manifest += f"certificate SHA256 {cert}\n"
     manifest += "".join(f"{file} {pkg} versionCode {v}\n" for _, _, file, pkg, v in rows)
