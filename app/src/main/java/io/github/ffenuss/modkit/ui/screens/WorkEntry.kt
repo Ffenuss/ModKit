@@ -99,7 +99,7 @@ internal fun WorkEntry(onExit: () -> Unit) {
                 route = inspect(context)
                 selected = pkg
             }
-            TextButton(onClick = onExit) { Text("К главному экрану") }
+            TextButton(onClick = onExit) { Text(if (io.github.ffenuss.modkit.BuildConfig.FIXTURE_BETA) "Закрыть ModKit" else "К главному экрану") }
         }
     }
     pending?.let { choice ->

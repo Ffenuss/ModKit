@@ -21,15 +21,35 @@ def inspect(apk, package, version):
     def run(*args):
         return subprocess.check_output([bt / args[0], *args[1:], apk], text=True)
 
-    info = run("aapt2", "dump", "badging").splitlines()[0]
+    badging = run("aapt2", "dump", "badging")
+    info = badging.splitlines()[0]
     require(info.startswith(f"package: name='{package}' versionCode='{version}'"), info)
     certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([\da-fA-F]{64})$",
                        run("apksigner", "verify", "--print-certs"), re.M)
     require(len(certs) == 1, "expected one signer")
+    require("sdkVersion:'26'" in badging and "targetSdkVersion:'36'" in badging, "unexpected SDK range")
+    require("application-debuggable" in badging, "expected debug build")
+    manifest = run("aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml")
+    for forbidden in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES", "REQUEST_DELETE_PACKAGES",
+                      "NativeMetricAccessibilityService", "SpaceReadOnlyMenuProvider", "RepackedInstallStatusReceiver"):
+        require(forbidden not in manifest, "forbidden beta manifest entry " + forbidden)
     with zipfile.ZipFile(apk) as z:
+        for path in z.namelist():
+            require("modkit-runtime-probe" not in path and
+                    not path.lower().endswith((".jks", ".keystore", ".p12", ".pem", ".key", ".apk", ".env")),
+                    "unexpected beta payload")
+        print(package, "min=26 target=36 debug cert", certs[0])
         libs = [p for p in z.namelist() if p.startswith("lib/") and p.endswith(".so")]
         require(all("lib/arm64-v8a/" + p.split("/")[-1] in libs for p in libs),
                 "missing ARM64 library")
+        for path in libs:
+            abi = path.split("/")[1]
+            expected = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
+            with z.open(path) as stream:
+                h = stream.read(20)
+            require(h[:4] == b"\x7fELF" and h[5] == 1 and (h[4], int.from_bytes(h[18:20], "little")) == expected[abi],
+                    "ELF ABI mismatch")
+        print(package, "native libraries", sorted(libs))
     return certs[0], hashlib.sha256(apk.read_bytes()).hexdigest()
 
 

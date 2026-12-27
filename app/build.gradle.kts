@@ -6,6 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val fixtureBeta = providers.gradleProperty("fixtureBeta").orNull == "true"
 val runtimeProbeAssetDir =
     layout.buildDirectory.dir("generated/runtimeProbeAssets")
 val runtimeProbeDexAsset =
@@ -26,6 +27,7 @@ android {
         applicationId = "io.github.ffenuss.modkit"
         minSdk = 26
         targetSdk = 36
+        buildConfigField("boolean", "FIXTURE_BETA", fixtureBeta.toString())
         versionCode = 30
         versionName = "0.0.30"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -49,7 +51,8 @@ android {
         buildConfig = true
     }
 
-    sourceSets.getByName("main").assets.directories.add(runtimeProbeAssetDir.get().asFile.absolutePath)
+    if (fixtureBeta) sourceSets.getByName("main").manifest.srcFile("src/fixtureBeta/AndroidManifest.xml")
+    else sourceSets.getByName("main").assets.directories.add(runtimeProbeAssetDir.get().asFile.absolutePath)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -237,7 +240,7 @@ tasks.configureEach {
         (name.startsWith("merge") && name.endsWith("Assets")) ||
         name.contains("Lint", ignoreCase = true)
     ) {
-        dependsOn(generateRuntimeProbeDexAsset)
+        if (!fixtureBeta) dependsOn(generateRuntimeProbeDexAsset)
     }
 }
 
