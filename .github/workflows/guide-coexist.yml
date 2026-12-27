@@ -1,0 +1,94 @@
+name: Guide side by side verification
+on:
+  push:
+    branches: [audit/fixture-api35-54739a2f]
+    paths: ['.github/workflows/guide-coexist.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Ffenuss/ModKit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Fetch only the two pinned archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/Ffenuss/ModKit/actions/artifacts/17997576183/zip > old.zip
+          gh api repos/Ffenuss/ModKit/actions/artifacts/18001926877/zip > guide.zip
+          echo "c651e1544fa7a77090e8bb3898cff6e23040f1818f83d9096b3b9ff268ab9afe  old.zip" | sha256sum -c -
+          echo "5e2d6142137da42d9a5b8848dc0f73d78426038f849267e6a31af03257085714  guide.zip" | sha256sum -c -
+      - name: Check package IDs, fixture pins and signing identities
+        run: |
+          set -eu
+          bt="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)"
+          for kit in old guide; do
+            unzip -q "$kit.zip" -d "$kit"
+            (cd "$kit" && cat versions.txt SHA256SUMS && sha256sum -c SHA256SUMS)
+            if [[ "$kit" == old ]]; then
+              packages=(io.github.ffenuss.modkit.test dev.modkit.fixture dev.modkit.reader)
+            else
+              packages=(io.github.ffenuss.modkit.guide dev.modkit.guide.game dev.modkit.guide.reader)
+            fi
+            printf '%s\n' "${packages[@]}" > "$kit/ids"
+            i=0
+            for name in host single reader; do
+              apk="$kit/$name.apk"
+              "$bt/apksigner" verify --print-certs "$apk" > cert
+              digest=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/{print $NF}' cert)
+              test "$digest" = "$(awk '/^certificate SHA256/{print $3}' "$kit/versions.txt")"
+              test "${#digest}" = 64
+              echo "$digest" > "$kit/signer"
+              "$bt/aapt2" dump badging "$apk" > info
+              test "$(head -1 info | cut -d"'" -f2)" = "${packages[$i]}"
+              i=$((i+1))
+            done
+          done
+          test "$(cat old/signer)" != "$(cat guide/signer)"
+          unzip -p guide/host.apk assets/owned-work.sha256 | head -2 > pins
+          (cd guide && sha256sum single.apk reader.apk | cut -d' ' -f1) | diff - pins
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > verify.sh <<'SCRIPT'
+          set -euo pipefail
+          inventory() {
+            local kit=$1 i=0 path actual uid pkg
+            local names=(host single reader)
+            while read -r pkg; do
+              path=$(adb shell pm path "$pkg" </dev/null | tr -d '\r' | sed -n 's/^package://p')
+              test -n "$path"
+              actual=$(adb shell sha256sum "$path" </dev/null | awk '{print $1}')
+              test "$actual" = "$(sha256sum "$kit/${names[$i]}.apk" | awk '{print $1}')"
+              uid=$(adb shell pm list packages -U "$pkg" </dev/null | tr -d '\r' | awk -v p="package:$pkg" '$1==p{print $2}')
+              [[ "$uid" =~ ^uid:[0-9]+$ ]]
+              echo "$pkg $uid $actual"
+              i=$((i+1))
+            done < "$kit/ids"
+            test "$i" = 3
+          }
+          for kit in old guide; do
+            for name in host single reader; do
+              adb install -R --no-incremental "$kit/$name.apk"
+            done
+            if [[ "$kit" == old ]]; then
+              adb shell run-as dev.modkit.fixture touch coexist_check
+              inventory old > before
+            fi
+          done
+          inventory old > after
+          diff before after
+          adb shell run-as dev.modkit.fixture ls coexist_check
+          inventory guide > current
+          cat after current
+          test "$(cat after current | cut -d' ' -f2 | sort -u | wc -l)" = 6
+          echo "Six distinct UIDs, six matching installed APKs, old fixture marker retained"
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: bash verify.sh
