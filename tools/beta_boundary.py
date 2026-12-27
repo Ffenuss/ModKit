@@ -50,13 +50,19 @@ def check_classes(classes):
     return sorted(found)
 
 
+def signature_only(level):
+    # apkanalyzer may emit PermissionInfo.PROTECTION_SIGNATURE as an integer.
+    return bool(re.fullmatch(r"signature|2|0[xX]0*2", level or ""))
+
+
 def verify(z, root):
     android = "{http://schemas.android.com/apk/res/android}"
     permission = "io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY"
-    declared = root.findall("permission")
-    if not any(p.get(android+"name") == permission and p.get(android+"protectionLevel") == "signature"
-               for p in declared):
-        raise ValueError("missing signature permission")
+    levels = [p.get(android+"protectionLevel") for p in root.findall("permission")
+              if p.get(android+"name") == permission]
+    print("OWNED_DISPLAY protectionLevel", levels)
+    if len(levels) != 1 or not signature_only(levels[0]):
+        raise ValueError("expected exactly one signature-only permission")
     for p in root:
         if p.tag.startswith("uses-permission") and p.get(android+"name") not in {
                 permission, "io.github.ffenuss.modkit.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}:
