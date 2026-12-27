@@ -23,7 +23,7 @@ private fun summary(context: Context): String {
     val profile = runCatching {
         val users = requireNotNull(context.getSystemService(UserManager::class.java))
         when {
-            users.isManagedProfile -> "текущий рабочий"
+            io.github.ffenuss.modkit.space.ManagedProfile.current(context) -> "текущий рабочий"
             !context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS) -> "не поддерживается"
             users.userProfiles.none { it != Process.myUserHandle() } -> "рабочий не виден"
             Build.VERSION.SDK_INT >= 35 && users.userProfiles.any { context.getSystemService(android.content.pm.CrossProfileApps::class.java)?.isManagedProfile(it) == true } -> "рабочий найден"

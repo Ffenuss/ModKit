@@ -27,7 +27,7 @@ private fun inspect(context: Context): Route {
     try {
         val users = context.getSystemService(UserManager::class.java) ?: return Route(MANUAL)
         if (!users.isUserUnlocked) return Route(LOCKED)
-        if (users.isManagedProfile) return Route(
+        if (io.github.ffenuss.modkit.space.ManagedProfile.current(context)) return Route(
             "Рабочий профиль. ModKit проверит только выбранное тестовое приложение и сохранит профиль анализа здесь. Запуск потребует отдельного нажатия.",
             local = true
         )

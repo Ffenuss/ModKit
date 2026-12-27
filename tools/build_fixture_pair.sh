@@ -24,7 +24,7 @@ compile_apk() {
 }
 shared=()
 if [[ $entry == ProfileGame ]]; then
-  shared=("$contract" tools/fixture/DisplayReceiver.java)
+  shared=("$contract" "$(dirname "$contract")/ManagedProfile.java" tools/fixture/DisplayReceiver.java)
   java -m jdk.compiler/com.sun.tools.javac.Main -d "$work/checks" "$contract" "$(dirname "$contract")/ReaderReview.java" "$(dirname "$contract")/ReaderFile.java" "$(dirname "$contract")/Variant.java" tools/fixture/{ContractChecks,ReviewChecks,FileChecks}.java
   java -cp "$work/checks" FileChecks
   java -cp "$work/checks" ContractChecks

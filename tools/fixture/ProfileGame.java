@@ -1,7 +1,7 @@
 package dev.modkit.fixture;
 
 import android.os.Process;
-import android.os.UserManager;
+import io.github.ffenuss.modkit.space.ManagedProfile;
 import android.util.Log;
 
 /** Dedicated emulator fixture. Both profiles run exactly this Activity. */
@@ -11,7 +11,7 @@ public class ProfileGame extends GameActivity {
     }
 
     @Override protected boolean acceptSession() {
-        boolean work = getSystemService(UserManager.class).isManagedProfile();
+        boolean work = ManagedProfile.current(this);
         String identity = "uid=" + Process.myUid() + " pid=" + Process.myPid()
                 + " work=" + work + " dir=" + getDataDir();
         String profile = getIntent().getStringExtra("profile");

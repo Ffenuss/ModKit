@@ -2,7 +2,7 @@ package dev.modkit;
 
 import android.app.Activity;
 import android.content.pm.PackageManager;
-import android.os.UserManager;
+import io.github.ffenuss.modkit.space.ManagedProfile;
 import io.github.ffenuss.modkit.space.DisplayContract;
 import java.io.FileInputStream;
 import java.security.MessageDigest;
@@ -12,7 +12,7 @@ public final class DisplayReceiver {
     private DisplayReceiver() {}
 
     public static boolean accepts(Activity activity) throws Exception {
-        if (!activity.getSystemService(UserManager.class).isManagedProfile()) return false;
+        if (!ManagedProfile.current(activity)) return false;
         String host = "io.github.ffenuss.modkit.test";
         String pkg = activity.getPackageName();
         PackageManager pm = activity.getPackageManager();

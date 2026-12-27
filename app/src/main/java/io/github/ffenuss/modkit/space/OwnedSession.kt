@@ -27,7 +27,7 @@ internal object OwnedSession {
         val managed = managedBuild(context)
         check(managed == (choice != null))
         val pkg = choice?.pkg ?: BASE
-        if (managed) check(context.getSystemService(android.os.UserManager::class.java)?.isManagedProfile == true) {
+        if (managed) check(ManagedProfile.current(context)) {
             "Откройте ModKit в рабочем профиле"
         }
         val asset = if (managed) "owned-work.sha256" else "owned-pair.sha256"

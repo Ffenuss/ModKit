@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+import xml.etree.ElementTree as ET
 
 bt = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.0.0"
 source = Path("testgame/build/pair")
@@ -27,9 +28,15 @@ def inspect(apk, package, version):
     certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([\da-fA-F]{64})$",
                        run("apksigner", "verify", "--print-certs"), re.M)
     require(len(certs) == 1, "expected one signer")
-    require("sdkVersion:'26'" in badging and "targetSdkVersion:'36'" in badging, "unexpected SDK range")
-    require("application-debuggable" in badging, "expected debug build")
-    manifest = run("aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml")
+    analyzer = Path(os.environ["ANDROID_HOME"]) / "cmdline-tools/latest/bin/apkanalyzer"
+    manifest = subprocess.check_output([analyzer, "manifest", "print", apk], text=True)
+    root = ET.fromstring(manifest)
+    android = "{http://schemas.android.com/apk/res/android}"
+    sdk = root.find("uses-sdk")
+    require(sdk is not None and sdk.get(android + "minSdkVersion") == "26" and
+            sdk.get(android + "targetSdkVersion") == "36", "unexpected SDK range " + package)
+    require(root.find("application").get(android + "debuggable") == "true", "expected debug build")
+    run("zipalign", "-c", "-P", "16", "4")
     for forbidden in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES", "REQUEST_DELETE_PACKAGES",
                       "NativeMetricAccessibilityService", "SpaceReadOnlyMenuProvider", "RepackedInstallStatusReceiver"):
         require(forbidden not in manifest, "forbidden beta manifest entry " + forbidden)
