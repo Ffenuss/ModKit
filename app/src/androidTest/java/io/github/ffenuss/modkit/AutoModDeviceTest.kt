@@ -106,14 +106,54 @@ class AutoModDeviceTest {
         assertTrue("Fixture must launch", device.wait(Until.hasObject(By.textContains("Health:")), 15_000))
     }
 
-    @Test fun a_simpleInterfaceSelectsAndBuildsWithoutExpertTools() {
+    private fun openLegacyProfiles() {
+        fixtureText("Space · игровые профили")
+        val expand = fixtureText("Показать старые переподписанные сборки")
+        assertFalse("Legacy controls must be collapsed initially",
+            device.hasObject(By.text("Выбрать активной игрой")))
+        expand.click()
+        device.waitForIdle()
+        fixtureText("Скрыть старые переподписанные сборки")
+    }
+
+    @Test fun a_originalIsReadOnlyThenExplicitFileImportBuildsWithoutExpertTools() {
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertTrue(device.wait(Until.hasObject(By.text("Выбрать игру")), 15_000))
         evidence("home.png") { device.takeScreenshot(it) }
         device.findObject(By.text("Выбрать игру")).click()
         assertTrue(device.wait(Until.hasObject(By.text("ModKit Test Game")), 15_000))
         device.findObject(By.text("Анализ")).click()
+        assertTrue("An installed game must open in original mode",
+            device.wait(Until.hasObject(By.text("ModKit · оригинал")), 90_000))
+        assertTrue("Wait for the game category and DEX scan before checking actions",
+            device.wait(Until.hasObject(By.textContains("Исходная игра не меняется")), 90_000))
+        assertFalse(device.hasObject(By.text("Настройте свой мод")))
+        assertFalse(device.hasObject(By.textContains("Создать мод")))
+        assertFalse(device.hasObject(By.text("Тестовая установка")))
+        assertFalse(context.packageManager.canRequestPackageInstalls())
+        val original = requireNotNull(io.github.ffenuss.modkit.ui.AutoModSessionStore(context).load())
+        assertTrue(original.target is AnalysisTargetDescriptor.InstalledPackage)
+        val info = context.packageManager.getApplicationInfo(fixturePackage, 0)
+        val source = File(info.sourceDir)
+        // The base of this owned fixture is itself a complete APK. API 35 adds
+        // four optional, code-free test splits only for the installed path.
+        val imported = source.copyTo(File(context.cacheDir, "owned-fixture.apk"), overwrite = true)
+        evidence("original-read-only.png") { device.takeScreenshot(it) }
+        fixtureText("Запустить оригинальное приложение").click()
+        assertTrue(device.wait(Until.hasObject(By.pkg(fixturePackage).text("ALIVE | Health: 20")), 15_000))
+        assertFalse(context.packageManager.canRequestPackageInstalls())
+        device.pressBack()
+        assertTrue(device.wait(Until.hasObject(By.text("ModKit · оригинал")), 15_000))
+        fixtureText("Назад").click()
+        device.waitForIdle()
+        // Drive the same entry point as the document picker with a private test copy.
+        // On API 29 both modes see identical bytes. Reusing the installed target
+        // solely by digest would cause the file build to remain disabled.
+        AnalysisManager.startFile(android.net.Uri.fromFile(imported), imported.name)
         assertTrue(device.wait(Until.hasObject(By.text("Настройте свой мод")), 90_000))
+        val selected = requireNotNull(io.github.ffenuss.modkit.ui.AutoModSessionStore(context).load())
+        assertTrue(selected.target is AnalysisTargetDescriptor.FileUri)
+        if (info.splitSourceDirs.isNullOrEmpty()) assertEquals(original.artifactSha256, selected.artifactSha256)
         val health = device.wait(Until.findObject(By.text("Здоровье · значение 9999")), 90_000)
         assertNotNull("Actual selectable recipe must appear", health)
         evidence("modifications.png") { device.takeScreenshot(it) }
@@ -121,18 +161,18 @@ class AutoModDeviceTest {
         val build = device.wait(Until.findObject(By.text("Создать мод · 1")), 5_000)
         assertNotNull(build)
         build.click()
-        assertTrue("Build must reach result screen", device.wait(Until.hasObject(By.text("Сборка создана")), 120_000))
-        assertTrue(device.wait(Until.hasObject(By.text("Установить")), 30_000))
+        assertTrue("Build must reach result screen", device.wait(Until.hasObject(By.text("Экспериментальная APK-сборка")), 120_000))
+        assertTrue(device.wait(Until.hasObject(By.text("Тестовая установка")), 30_000))
         evidence("result.png") { device.takeScreenshot(it) }
         // Rotation must retain the successful build and its install action.
         device.setOrientationLeft()
-        assertTrue(device.wait(Until.hasObject(By.text("Установить")), 15_000))
+        assertTrue(device.wait(Until.hasObject(By.text("Тестовая установка")), 15_000))
         device.setOrientationNatural()
         device.unfreezeRotation()
         // Request from the initial ungranted state. Revoking an already granted
         // app-op can kill the instrumented process on newer Android versions.
         assertFalse(context.packageManager.canRequestPackageInstalls())
-        requireNotNull(device.wait(Until.findObject(By.text("Установить")), 15_000)).click()
+        requireNotNull(device.wait(Until.findObject(By.text("Тестовая установка")), 15_000)).click()
         assertTrue("Install button must open unknown-source settings",
             device.wait(Until.hasObject(By.pkg("com.android.settings")), 15_000))
         val permissionSwitch = device.wait(Until.findObject(By.checkable(true)), 10_000)
@@ -141,7 +181,7 @@ class AutoModDeviceTest {
         evidence("install-permission.png") { device.takeScreenshot(it) }
         device.pressBack()
         assertTrue("Returning from settings must continue to the actual certificate check",
-            device.wait(Until.hasObject(By.textContains("Установленная версия подписана другим ключом")), 15_000))
+            device.wait(Until.hasObject(By.textContains("Не удаляйте оригинальную игру")), 15_000))
         evidence("certificate-conflict.png") { device.takeScreenshot(it) }
     }
 
@@ -165,9 +205,14 @@ class AutoModDeviceTest {
         }
         assertEquals("Two getters of one field are one choice", 2, health.dex.size)
         assertTrue("Obfuscated getter found through actual field read", health.dex.any { it.methodName == "a" && it.matchedByField })
-        assertTrue("Side-effecting namesake must be blocked", scan.opportunities.any {
-            it.className.endsWith("/AuditStats;") && !it.selectable
+        assertFalse("A diagnostic name alone is not a game candidate", scan.opportunities.any {
+            it.className.endsWith("/AuditStats;") && it.methodName == "getHealth"
         })
+        val trap = scan.opportunities.filter {
+            it.className.endsWith("/PlayerAuditStats;") && it.methodName == "getHealth"
+        }
+        assertTrue("A gameplay-named getter with a write must reach the safety check", trap.isNotEmpty())
+        assertTrue("Every side-effecting namesake must be blocked", trap.none { it.selectable })
         val sprint = DexRecipeCatalog.create(scan).single { it.selectable && it.dex.any { d -> d.methodName == "canSprint" } }
         assertEquals(DexMethodBodyKind.READ_ONLY_COMPUTATION, sprint.dex.single().bodyKind)
         val preparation = PatchPreparationPlan(analysis.index.artifactSha256, true,
@@ -290,7 +335,7 @@ class AutoModDeviceTest {
         )
         assertTrue("ModKit launcher must be foreground: $foreground",
             device.wait(Until.hasObject(By.pkg(context.packageName)), 15_000))
-        val installButton = device.wait(Until.findObject(By.text("Установить")), 30_000)
+        val installButton = device.wait(Until.findObject(By.text("Тестовая установка")), 30_000)
         if (installButton == null) {
             // Preserve the actual foreground screen before failing: a previously
             // completed UI build may not have been restored after a new Activity.
@@ -345,6 +390,7 @@ class AutoModDeviceTest {
         assertTrue("The APK selected and installed through the UI must change gameplay",
             device.hasObject(By.text("ALIVE | Health: 9999")))
         evidence("ui-installed-game.png") { device.takeScreenshot(it) }
+        File(context.cacheDir, "owned-fixture.apk").delete()
     }
 
     /**
@@ -782,8 +828,7 @@ class AutoModDeviceTest {
             ).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14008000")
             fixtureText("Профили моих игр").click()
-            fixtureText("Space · игровые профили")
-            fixtureText(fixturePackage)
+            openLegacyProfiles()
             val choose = fixtureText("Выбрать активной игрой")
             choose.click()
             device.waitForIdle()
@@ -808,7 +853,8 @@ class AutoModDeviceTest {
             device.waitForIdle()
             assertTrue(
                 "A mismatched APK must not leave Space or launch the game: $safety",
-                device.hasObject(By.text("Space · игровые профили")),
+                device.currentPackageName == context.packageName &&
+                    device.hasObject(By.text("Запустить установленную игру")),
             )
         } finally {
             io.github.ffenuss.modkit.space.SpaceActiveProfileStore.clear(context)
@@ -838,7 +884,7 @@ class AutoModDeviceTest {
             ).flattenToShortString()
             device.executeShellCommand("am start -W -n $component -f 0x14008000")
             fixtureText("Профили моих игр").click()
-            fixtureText("Space · игровые профили")
+            openLegacyProfiles()
             fixtureText("Выбрать активной игрой").click()
             device.waitForIdle()
             fixtureText("Активный профиль: $fixturePackage")

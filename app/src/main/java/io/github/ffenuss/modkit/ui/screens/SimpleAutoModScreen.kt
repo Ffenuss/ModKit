@@ -32,17 +32,17 @@ fun SimpleAutoModScreen(target: AnalysisTargetDescriptor, result: FastAnalysisRe
     val model = remember(activity) { ViewModelProvider(activity)[AutoModViewModel::class.java] }
     val state by model.state.collectAsState()
     val installStatus by RepackedRuntimeInstallStatusStore.status.collectAsState()
-    var expert by rememberSaveable(result.index.artifactSha256) { mutableStateOf(false) }
-    var query by rememberSaveable(result.index.artifactSha256) { mutableStateOf("") }
+    var expert by rememberSaveable(target, result.index.artifactSha256) { mutableStateOf(false) }
+    var query by rememberSaveable(target, result.index.artifactSha256) { mutableStateOf("") }
     var showUnavailable by rememberSaveable { mutableStateOf(false) }
     var testDialog by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var metricExperimentOpen by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { model.permissionReturned() }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) model.save(uri) }
-    LaunchedEffect(result.index.artifactSha256) { model.initialize(target, result) }
-    LaunchedEffect(state.needsInstallPermission, state.busy) {
-        if (state.needsInstallPermission && !state.busy) {
+    LaunchedEffect(target, result.index.artifactSha256) { model.initialize(target, result) }
+    LaunchedEffect(target, state.needsInstallPermission, state.busy) {
+        if (target is AnalysisTargetDescriptor.FileUri && state.needsInstallPermission && !state.busy) {
             model.permissionLaunched()
             runCatching { permission.launch(AndroidRepackedRuntimeInstaller.unknownSourcesSettingsIntent(context)
                 .apply { removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) }
@@ -192,10 +192,6 @@ fun SimpleAutoModScreen(target: AnalysisTargetDescriptor, result: FastAnalysisRe
                             TextButton(onClick = { menuOpen = true }, enabled = !state.busy) { Text("Ещё") }
                             DropdownMenu(menuOpen, { menuOpen = false }) {
                                 DropdownMenuItem(text = { Text("Экспертный режим") }, onClick = { menuOpen = false; expert = true })
-                                DropdownMenuItem(text = { Text("Исследовать числовой показатель · без патча") },
-                                    enabled = target is AnalysisTargetDescriptor.InstalledPackage &&
-                                        result.elfInventory?.records?.any { it.scalarExportCandidates.isNotEmpty() } == true,
-                                    onClick = { menuOpen = false; metricExperimentOpen = true })
                                 DropdownMenuItem(text = { Text("Экспорт диагностики") }, onClick = {
                                     menuOpen = false; model.exportDiagnostics()
                                 })

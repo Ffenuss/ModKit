@@ -43,15 +43,18 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
     private var key: String? = null
     private lateinit var target: AnalysisTargetDescriptor
     private lateinit var analysis: FastAnalysisResult
-    private lateinit var preparation: PatchPreparationPlan
+    private var preparation: PatchPreparationPlan? = null
     private val sink = ProgressSink { update -> mutable.update { it.copy(progress = update) } }
 
     fun initialize(target: AnalysisTargetDescriptor, result: FastAnalysisResult) {
-        if (key == result.index.artifactSha256) return
+        // The same bytes can be opened as an installed original or an imported
+        // file. Only the latter may retain build and installer actions.
+        if (key == result.index.artifactSha256 && this.target == target) return
         signal.cancel()
         job?.cancel()
         this.target = target
         analysis = result
+        preparation = null
         key = result.index.artifactSha256
         mutable.value = AutoModUiState()
         discover()
@@ -75,7 +78,7 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
             analysis = prepared.analysisResult
             preparation = prepared.plan
             withContext(Dispatchers.IO) {
-                NativeRecipeCatalog.create(analysis, preparation, File(context.filesDir, "analysis-results"), signal)
+                NativeRecipeCatalog.create(analysis, prepared.plan, File(context.filesDir, "analysis-results"), signal)
             }
         } else {
             preparation = PatchPreparationPlan(analysis.index.artifactSha256, false,
@@ -125,7 +128,7 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
             "Для установленной игры сборка и переподпись APK отключены. Используйте «Запустить оригинал»."
         }
         val selected = state.value.recipes.filter { it.id in state.value.selected }
-        val built = AutoModBuildCoordinator.build(context, target, analysis, preparation, selected, signal, sink) {
+        val built = AutoModBuildCoordinator.build(context, target, analysis, requireNotNull(preparation), selected, signal, sink) {
             mutable.update { current -> current.copy(recipes = current.recipes.map {
                 if (it.id in current.selected) it.copy(verification = it.verification.copy(staticVerified = true)) else it
             }) }
@@ -211,7 +214,7 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
         val recipes = state.value.recipes
         val report = withContext(Dispatchers.IO) {
             PatchLabDiagnosticReportWriter.write(File(context.filesDir, "expert-lab-export"), target.label,
-                analysis, if (::preparation.isInitialized) preparation else null, recipes,
+                analysis, preparation, recipes,
                 File(context.filesDir, "analysis-results"), signal)
         }
         PatchLabDiagnosticReportExporter.share(context, report)
@@ -233,13 +236,16 @@ class AutoModViewModel(application: Application) : AndroidViewModel(application)
     private fun operate(label: String, block: suspend () -> Unit) {
         if (job?.isActive == true) return
         signal = AtomicCancellationSignal()
+        val operationSignal = signal
         job = scope.launch {
             mutable.update { it.copy(busy = true, operation = label, error = null, progress = null) }
             try { block() }
             catch (_: AnalysisCancelledException) { mutable.update { it.copy(notice = "Операция отменена. Предыдущая сборка сохранена.") } }
             catch (failure: CancellationException) { throw failure }
             catch (failure: Exception) { mutable.update { it.copy(error = failure.message ?: failure.javaClass.simpleName) } }
-            finally { mutable.update { it.copy(busy = false, progress = null) } }
+            finally {
+                if (operationSignal === signal) mutable.update { it.copy(busy = false, progress = null) }
+            }
         }
     }
     override fun onCleared() { signal.cancel(); scope.cancel() }
