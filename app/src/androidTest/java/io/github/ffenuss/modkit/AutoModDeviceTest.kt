@@ -282,10 +282,21 @@ class AutoModDeviceTest {
             SpaceTrustedHost.open(context)
             assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 20_000))
             requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Выбрать игру · 2")), 10_000)).click()
-            val item = requireNotNull(device.wait(Until.findObject(By.text(fixturePackage)), 10_000))
-            evidence("space-game-selector.png") { device.takeScreenshot(it) }
-            item.click()
-            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 10_000))
+            fun chooseFixture(filter: Boolean) {
+                val query = requireNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), 10_000))
+                if (filter) {
+                    query.text = "missing.modkit"
+                    assertTrue(device.wait(Until.hasObject(By.text("Совпадений нет")), 5_000))
+                    query.text = fixturePackage.uppercase(java.util.Locale.ROOT)
+                    assertTrue(device.wait(Until.gone(By.text(other.packageName)), 5_000))
+                } else {
+                    assertTrue(device.wait(Until.hasObject(By.text(other.packageName)), 5_000))
+                    evidence("space-game-selector.png") { device.takeScreenshot(it) }
+                }
+                requireNotNull(device.wait(Until.findObject(By.text(fixturePackage)), 10_000)).click()
+                assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 10_000))
+            }
+            chooseFixture(false)
             evidence("space-selected-original.png") { device.takeScreenshot(it) }
             requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Сверить и запустить оригинал")), 10_000)).click()
             assertTrue("A non-primary entry must launch its own unmodified game",
@@ -293,6 +304,12 @@ class AutoModDeviceTest {
             device.pressBack()
             assertTrue("Selection must survive returning from the game",
                 device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · $fixturePackage")), 20_000))
+            // The first row is unchanged. An explicit open still has priority over the last local choice.
+            SpaceAnalysisSelection.select(context, existing ?: temporary, signal)
+            assertNotEquals(payload.getString("focusId"), read("analysis-catalog").getString("focusId"))
+            assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 15_000))
+            requireNotNull(device.wait(Until.findObject(By.pkg(host).text("Выбрать игру · 2")), 10_000)).click()
+            chooseFixture(true)
             SpaceAnalysisSelection.revoke(context, primary.sha256)
             assertTrue(device.wait(Until.hasObject(By.pkg(host).text("Профиль анализа · " + other.packageName)), 15_000))
             assertTrue(device.wait(Until.gone(By.pkg(host).text("Выбрать игру · 2")), 10_000))

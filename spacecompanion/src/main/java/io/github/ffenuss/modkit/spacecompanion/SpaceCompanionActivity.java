@@ -131,7 +131,7 @@ public final class SpaceCompanionActivity extends Activity {
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || generation.get() != version) return;
-                renderLibrary(games, analysis.error);
+                renderLibrary(games, analysis.error, analysis.focusId);
             });
             SpaceProfileReader.Result result = SpaceProfileReader.load(this);
             SpaceCatalogReader.Catalog catalog = SpaceCatalogReader.load(this);
@@ -159,7 +159,7 @@ public final class SpaceCompanionActivity extends Activity {
         });
     }
 
-    private void renderLibrary(List<AnalysisGame> games, String error) {
+    private void renderLibrary(List<AnalysisGame> games, String error, String focusId) {
         if (games.isEmpty()) {
             if (error == null) library.edit().clear().apply();
             if (error != null) {
@@ -171,24 +171,28 @@ public final class SpaceCompanionActivity extends Activity {
         }
         AnalysisGame primary = games.get(0);
         AnalysisGame selected = primary;
-        if (primary.key().equals(library.getString("primary", null))) {
+        String focus = focusId.isEmpty() ? primary.key() : primary.profile.publisher + "/" + focusId;
+        if (focus.equals(library.getString("focus", null))) {
             String remembered = library.getString("active", null);
             for (AnalysisGame item : games) if (item.key().equals(remembered)) selected = item;
         }
+        library.edit().putString("focus", focus).putString("active", selected.key()).apply();
         renderAnalysis(games, selected);
     }
 
     private void renderAnalysis(List<AnalysisGame> games, AnalysisGame game) {
         final SpaceAnalysisReader.Profile profile = game.profile;
         final int ticket = ++analysisTicket;
-        library.edit().putString("primary", games.get(0).key()).putString("active", game.key()).apply();
         analysisPanel.removeAllViews();
         if (games.size() > 1) {
             Button change = new Button(this);
             change.setAllCaps(false);
             change.setText("Выбрать игру · " + games.size());
             change.setOnClickListener(v -> chooser = AnalysisGame.choose(this, games, next -> {
-                if (ticket == analysisTicket && !isDestroyed()) renderAnalysis(games, next);
+                if (ticket == analysisTicket && !isDestroyed()) {
+                    library.edit().putString("active", next.key()).apply();
+                    renderAnalysis(games, next);
+                }
             }));
             analysisPanel.addView(change);
         }

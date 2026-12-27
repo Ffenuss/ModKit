@@ -56,8 +56,14 @@ final class SpaceAnalysisReader {
     static final class Catalog {
         final List<Profile> profiles;
         final String error;
+        final String focusId;
 
         Catalog(List<Profile> profiles, String error) {
+            this(profiles, error, "");
+        }
+
+        Catalog(List<Profile> profiles, String error, String focusId) {
+            this.focusId = focusId;
             this.profiles = Collections.unmodifiableList(new ArrayList<>(profiles));
             this.error = error;
         }
@@ -73,7 +79,7 @@ final class SpaceAnalysisReader {
         return new JSONObject(new String(SpaceCatalogReader.readUri(context, uri), StandardCharsets.UTF_8));
     }
 
-    private static List<Profile> fromPublisher(Context context, String publisher, String authority) throws Exception {
+    private static Catalog fromPublisher(Context context, String publisher, String authority) throws Exception {
         JSONObject data;
         try {
             data = read(context, authority, "analysis-catalog");
@@ -82,8 +88,8 @@ final class SpaceAnalysisReader {
             JSONObject old = read(context, authority, "analysis");
             if (!"modkit.space.analysis.v1".equals(old.getString("schema")) ||
                     !"none".equals(old.getString("backend"))) throw new IOException("Unexpected legacy profile");
-            return old.getBoolean("selected") ? Collections.singletonList(new Profile(publisher, old)) :
-                    Collections.emptyList();
+            return new Catalog(old.getBoolean("selected") ? Collections.singletonList(new Profile(publisher, old)) :
+                    Collections.emptyList(), null);
         }
         if (!"modkit.space.catalog.v2".equals(data.getString("schema")) ||
                 !"none".equals(data.getString("backend"))) throw new IOException("Unexpected catalog");
@@ -98,14 +104,16 @@ final class SpaceAnalysisReader {
                 throw new IOException("Duplicate profile");
             records.add(profile);
         }
-        return records;
+        String focus = data.optString("focusId", "");
+        if (!focus.isEmpty() && !focus.matches("[0-9a-f-]{36}")) throw new IOException("Malformed focus ID");
+        return new Catalog(records, null, focus);
     }
 
     @SuppressWarnings("deprecation")
     static Catalog catalog(Context context) {
         PackageManager pm = context.getPackageManager();
         try {
-            List<Profile> records = Collections.emptyList();
+            Catalog records = new Catalog(Collections.emptyList(), null);
             for (String publisher : PUBLISHERS) {
                 if (pm.checkSignatures(context.getPackageName(), publisher) != PackageManager.SIGNATURE_MATCH)
                     continue;
@@ -113,13 +121,13 @@ final class SpaceAnalysisReader {
                 ProviderInfo provider = pm.resolveContentProvider(authority, 0);
                 if (provider == null || !publisher.equals(provider.packageName))
                     throw new IOException("Unexpected analysis provider");
-                List<Profile> incoming = fromPublisher(context, publisher, authority);
-                if (incoming.isEmpty()) continue;
-                if (!records.isEmpty()) return new Catalog(Collections.emptyList(),
+                Catalog incoming = fromPublisher(context, publisher, authority);
+                if (incoming.profiles.isEmpty()) continue;
+                if (!records.profiles.isEmpty()) return new Catalog(Collections.emptyList(),
                     "Две версии ModKit передают профили. Отзовите доступ в одной из них.");
                 records = incoming;
             }
-            return new Catalog(records, null);
+            return records;
         } catch (Exception unavailable) {
             return new Catalog(Collections.emptyList(), "Не удалось прочитать каталог. Обновите профили в ModKit.");
         }

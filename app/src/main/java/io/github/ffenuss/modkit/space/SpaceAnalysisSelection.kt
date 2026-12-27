@@ -13,6 +13,7 @@ import org.json.JSONObject
 internal object SpaceAnalysisSelection {
     private const val KEY = "source"
     private const val CATALOG = "shared-sources-v2"
+    private const val FOCUS = "last-explicit-open"
     private const val SCHEMA = "modkit.space.analysis.v1"
     private fun prefs(context: Context) =
         context.getSharedPreferences("space-selected-analysis", Context.MODE_PRIVATE)
@@ -45,7 +46,7 @@ internal object SpaceAnalysisSelection {
             "Установленная версия или состав APK изменились. Повторите анализ."
         }
         check(!signal.isCancelled()) { "Передача отменена." }
-        update(context) { SharedAnalysisIndex.add(it, profile) }
+        update(context, focus = true) { SharedAnalysisIndex.add(it, profile) }
     }
 
     fun clear(context: Context) = update(context) { emptyList() }
@@ -53,10 +54,14 @@ internal object SpaceAnalysisSelection {
     fun revoke(context: Context, digest: String) =
         update(context) { SharedAnalysisIndex.remove(it, digest) }
 
-    private fun update(context: Context, transform: (List<DeveloperProfile>) -> List<DeveloperProfile>) {
+    private fun update(context: Context, focus: Boolean = false, transform: (List<DeveloperProfile>) -> List<DeveloperProfile>) {
         synchronized(this) {
             val records = transform(shared(context))
-            check(prefs(context).edit()
+            val edit = prefs(context).edit()
+            // An explicit re-open of the same primary game must override a local choice.
+            if (focus) edit.putString(FOCUS, java.util.UUID.randomUUID().toString())
+            if (records.isEmpty()) edit.remove(FOCUS)
+            check(edit
                 .putString(KEY, records.firstOrNull()?.sha256)
                 .putString(CATALOG, records.joinToString(",") { it.sha256 })
                 .commit()) { "Не удалось сохранить выбор." }
@@ -84,10 +89,11 @@ internal object SpaceAnalysisSelection {
             .put("selected", record != null).toString().toByteArray(Charsets.UTF_8)
     }
 
-    fun catalog(context: Context): ByteArray {
+    @Synchronized fun catalog(context: Context): ByteArray {
         val profiles = JSONArray()
         shared(context).forEach { profiles.put(summary(it)) }
         return JSONObject().put("schema", "modkit.space.catalog.v2")
+            .put("focusId", prefs(context).getString(FOCUS, ""))
             .put("backend", "none").put("profiles", profiles).toString().toByteArray(Charsets.UTF_8)
     }
 }
