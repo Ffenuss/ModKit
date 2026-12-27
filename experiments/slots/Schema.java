@@ -21,7 +21,9 @@ public final class Schema {
                 int min=Integer.parseInt(args[0]), max=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
                 require(min>=16 && max<=36 && min<max && (max-min)%step==0 && (max-min)/step<=3);
                 for (int i=min;i<=max;i+=step) options.add(Integer.toString(i));
-            } else if (id.equals("tips") && type.equals("bool") && p[2].equals("false,true")
+            } else if ((id.equals("tips") || id.equals("practice")) && type.equals("bool") && p[2].equals("false,true")
+                    || id.equals("route") && type.equals("enum") && p[2].equals("Короткий,Длинный")
+                    || id.equals("pace") && type.equals("enum") && p[2].equals("Обычно,Медленно")
                     || id.equals("theme") && type.equals("enum") && p[2].equals("Светлая,Сепия")) {
                 Collections.addAll(options,args);
             } else throw new IllegalArgumentException();
@@ -36,9 +38,9 @@ public final class Schema {
 
     public final List<Field> fields;
     public Schema(String spec) {
-        require(spec!=null && spec.length()<=512);
+        require(spec!=null && spec.length()<=768);
         String[] parts=spec.split(";",-1);
-        require(parts.length==4 && parts[0].equals("v2"));
+        require(parts.length==7 && parts[0].equals("v3"));
         Set<String> unique=new HashSet<>();
         List<Field> parsed=new ArrayList<>();
         for (int i=1;i<parts.length;i++) {
@@ -51,7 +53,7 @@ public final class Schema {
 
     public String encode(Map<String,String> values) {
         require(values.size()==fields.size());
-        StringBuilder out=new StringBuilder("v2");
+        StringBuilder out=new StringBuilder("v3");
         for (Field f:fields) {
             String v=values.get(f.id);
             require(f.choices.contains(v));
@@ -76,6 +78,6 @@ public final class Schema {
 
     public static String summary(Map<String,String> v) {
         return v.get("size")+" sp · "+v.get("theme")+" · "+
-            ("true".equals(v.get("tips")) ? "с подсказкой" : "без подсказки");
+            ("true".equals(v.get("tips")) ? "с подсказкой" : "без подсказки") + "\n"+v.get("route")+" · "+v.get("pace")+("true".equals(v.get("practice")) ? " · тренировка" : " · зачёт");
     }
 }

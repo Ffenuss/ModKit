@@ -9,8 +9,8 @@ public final class Variant extends Original {
                 || !digest().equals(getIntent().getStringExtra("sha256"))) return null;
             settings=schema.decode(getIntent().getStringExtra("settings"));
             String action = getIntent().getAction();
-            if ((GAME+".v2.A").equals(action)) return "A";
-            if ((GAME+".v2.B").equals(action)) return "B";
+            if ((GAME+".v3.A").equals(action)) return "A";
+            if ((GAME+".v3.B").equals(action)) return "B";
         } catch (Exception ignored) {}
         return null;
     }

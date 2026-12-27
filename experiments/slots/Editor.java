@@ -116,6 +116,7 @@ final class Editor extends LinearLayout {
     private void toggle(Schema.Field f) {
         Switch toggle=new Switch(getContext());
         toggle.setText(f.title);
+        toggle.setContentDescription(f.title);
         toggle.setMinimumHeight(6*pad);
         toggle.setChecked(Boolean.parseBoolean(values.get(f.id)));
         toggle.setFilterTouchesWhenObscured(true);

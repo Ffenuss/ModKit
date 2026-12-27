@@ -26,7 +26,7 @@ def find(text):
         for node in nodes:
             value = node.get("text", "")
             last.append(value)
-            if value.casefold() == text.casefold() or node.get("class") == text:
+            if value.casefold() == text.casefold() or node.get("class") == text or node.get("content-desc") == text:
                 return node
         time.sleep(.3)
     raise AssertionError((text, last))
@@ -53,33 +53,36 @@ def identity(filename="game.apk"):
     return digest, shell("pm", "list", "packages", "-U", game)
 
 
-def count(name, value, steps=0):
+def count(name, value, steps=0, wins=0, misses=0):
     find(name)
-    find("Счётчик "+str(value))
-    ui = shell("cat","/data/local/tmp/slots.xml")
-    if name=="Вариант A v2":
-        assert "30 sp · Сепия · с подсказкой" in ui and "чтобы увеличить счётчик" in ui, ui[:500]
-    elif name=="Вариант B v2":
-        assert "24 sp · Светлая · без подсказки" in ui and "чтобы увеличить счётчик" not in ui
+    goal = 7 if name=="Вариант A v3" else 5
+    find(f"Позиция {value} из {goal}")
+    find(f"Побед: {wins} · Переборов: {misses}")
+    ui=shell("cat","/data/local/tmp/slots.xml")
+    if name=="Вариант A v3":
+        assert "30 sp · Сепия · с подсказкой" in ui and "Подсказка:" in ui
+    elif name=="Вариант B v3":
+        assert "24 sp · Светлая · без подсказки" in ui and "Подсказка:" not in ui
     else:
-        assert name=="Оригинал" and " sp · " not in ui and "чтобы увеличить счётчик" not in ui
+        assert name=="Оригинал" and " sp · " not in ui and "Подсказка:" not in ui
     for _ in range(steps):
-        tap("Добавить один")
-        value += 1
-        find("Счётчик "+str(value))
-    print(name, value, shell("pidof", game), flush=True)
+        tap("Шаг +1")
+        value+=1
+        find(f"Позиция {value} из {goal}")
+    print(name, value, goal, wins, misses, shell("pidof",game), flush=True)
 
 
-def variant(key, value, steps=0):
+def variant(key,value,wins=0,misses=0):
     cold(control)
     tap("Запустить "+titles[key])
     find(names[key])
-    count("Вариант "+key+" v2", value, steps)
+    count("Вариант "+key+" v3",value,0,wins,misses)
 
 
 for name in ("game", "control"):
     assert "Success" in adb("install", "-R", name+".apk")
 assert shell("am", "get-current-user") == "0"
+shell("settings","put","global","animator_duration_scale","1")
 baseline = identity()
 checks = shell("am","instrument","-w",control+"/.Checks")
 print(checks,flush=True)
@@ -173,8 +176,16 @@ def rotate(value):
         for _ in range(4):
             shell("input","swipe",str(w//2),str(int(h*.70)),str(w//2),str(int(h*.30)),"280")
             time.sleep(.4)
-        find("Показать инструкцию под счётчиком")
+        find("При переборе сохранять позицию вместо старта")
         shot("landscape-bottom")
+
+
+def scroll_rules(down):
+    w,h=shot("before-rules" if down else "rules")
+    start,end = (.75,.26) if down else (.26,.75)
+    for _ in range(2):
+        shell("input","swipe",str(w//2),str(int(h*start)),str(w//2),str(int(h*end)),"320")
+        time.sleep(.5)
 
 
 def set_large():
@@ -186,7 +197,7 @@ def set_large():
     tap("android.widget.Switch")
     assert find("android.widget.Switch").get("checked")=="true"
     tap("Сепия")
-    find("Изменено: 3 из 3")
+    find("Изменено: 3 из 6")
 
 
 def create(key, name):
@@ -202,21 +213,27 @@ def create(key, name):
     if key=="A":
         find("Оформление")
         find("Помощь")
-        find("Изменено: 0 из 3")
+        find("Изменено: 0 из 6")
         shot("defaults")
         set_large()
         tap("Сбросить")
-        find("Значения восстановлены. Изменено: 0 из 3")
+        find("Значения восстановлены. Изменено: 0 из 6")
         assert "24 sp," in find("android.widget.SeekBar").get("content-desc","")
         assert find("android.widget.Switch").get("checked")=="false"
         assert find("Светлая").get("checked")=="true"
         shot("reset")
         set_large()
+        scroll_rules(True)
+        tap("Длинный")
+        tap("Медленно")
+        tap("Тренировка")
+        scroll_rules(False)
+        find("Изменено: 6 из 6")
         shot("edited")
         rotate(1)
         rotate(0)
         find(name)
-        find("Изменено: 3 из 3")
+        find("Изменено: 6 из 6")
         assert find("Сепия").get("checked")=="true"
         assert find("android.widget.Switch").get("checked")=="true"
         print("Editor bounds, reset, rotation and draft OK",flush=True)
@@ -228,7 +245,7 @@ find("Запустить "+titles["A"])
 assert not shell("pidof",game,"||","true")
 tap("Запустить "+titles["A"])
 find(names["A"])
-count("Вариант A v2",0)
+count("Вариант A v3",0)
 shot("result")
 print("SAF to named variant in one launch tap",flush=True)
 cold(control)
@@ -240,15 +257,39 @@ find("Запустить "+titles["B"])
 shot("profiles")
 assert not shell("pidof", game, "||", "true")
 denied = subprocess.run(["adb","shell","am","start","-W","-n",game+"/.Variant",
-                         "-a",game+".v2.A","--es","sha256",baseline[0]],
+                         "-a",game+".v3.A","--es","sha256",baseline[0]],
                         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 assert "Permission Denial" in denied.stdout and game+".SELECT" in denied.stdout, denied.stdout
 assert not shell("pidof", game, "||", "true")
 print("Cancel and external caller denied", flush=True)
-variant("A", 0, 1)
-variant("B", 0, 2)
-variant("A", 1)
-variant("B", 2)
+for key in ("A","B"):
+    variant(key,0)
+    for _ in range(3):
+        tap("Прыжок +2")
+    if key=="A":
+        count("Вариант A v3",6)
+        find("Подсказка: шаг +1")
+        tap("Прыжок +2")
+        count("Вариант A v3",6,misses=1)
+        shot("practice")
+    else:
+        count("Вариант B v3",0,misses=1)
+        shot("normal")
+motion=shell("logcat","-d","-s","SlotsMotion:I")
+times={300:[],900:[]}
+for target,elapsed in re.findall(r"target=(\d+) elapsed=(\d+)",motion):
+    times[int(target)].append(int(elapsed))
+print("Animation times",times,flush=True)
+import statistics
+assert statistics.median(times[900]) > statistics.median(times[300]) + 200
+variant("A",6,misses=1)
+tap("Шаг +1")
+count("Вариант A v3",7,wins=1,misses=1)
+shot("finish")
+variant("B",0,misses=1)
+tap("Прыжок +2")
+variant("A",7,wins=1,misses=1)
+variant("B",2,misses=1)
 cold(game)
 count("Оригинал", 3)
 assert identity() == baseline
@@ -282,8 +323,8 @@ for key in names:
     tap("Подтвердить обновление")
     find("Запустить "+titles[key])
     assert not shell("pidof",game,"||","true")
-variant("A",1)
-variant("B",2)
+variant("A",7,wins=1,misses=1)
+variant("B",2,misses=1)
 cold(game)
 count("Оригинал",3)
 assert identity("game2.apk") == updated

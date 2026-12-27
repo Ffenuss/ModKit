@@ -12,7 +12,7 @@ public abstract class Screen extends Activity {
     protected static final String GAME = "dev.modkit.slots.game";
     protected static final String CONTROL = "dev.modkit.slots.control";
     protected static final String PERM = GAME + ".SELECT";
-    protected static final String CONTRACT = "v2";
+    protected static final String CONTRACT = "v3";
     protected Schema schema;
     protected static final ComponentName TARGET = new ComponentName(GAME, GAME + ".Variant");
     protected LinearLayout column;

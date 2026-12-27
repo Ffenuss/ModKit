@@ -137,7 +137,7 @@ public final class ImportApk extends Screen {
         column.removeAllViews();
         if (eligible(r)) {
             label("Testgame · совместимо",21);
-            label("Размер текста, подсказки и тема для отдельного счётчика. Оригинал останется прежним. Сохранение не запускает игру.",16);
+            label("Выберите маршрут, скорость, тренировку и оформление. Оригинал останется прежним. Сохранение не запускает игру.",16);
             SharedPreferences records=getSharedPreferences("variants",MODE_PRIVATE);
             for (String id:new String[]{"A","B"}) {
                 boolean exists=records.contains(id) || records.contains(id+".key");

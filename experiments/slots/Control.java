@@ -86,14 +86,14 @@ public final class Control extends Screen {
         column.removeAllViews();
         label("Testgame · Личные варианты",23);
         button("Проверить APK",()->startActivityForResult(new Intent(this,ImportApk.class),10));
-        label("Значок «Testgame · Оригинал» открывает исходный счётчик. A и B ведут свои счётчики внутри этой же игры. Это не виртуальная машина.",16);
+        label("«До финиша» · у оригинала и вариантов свои партии в одной игре.",16);
         long v = verified();
         if (v == 0) {
             label("Версия или подпись игры не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.",18);
             button("Проверить снова",this::render);
             return;
         }
-        label("Игра версии " + v + " · настройки v2. Нажатие «Запустить» разрешает один запуск выбранного счётчика.",15);
+        label("Версия " + v + ". «Запустить» разрешает одну игру.",15);
         for (String id : new String[]{"A","B"}) {
             String name = saved(id);
             String summary=preview(id);
@@ -166,7 +166,7 @@ public final class Control extends Screen {
 
     private void renew(String id,String name,long v) {
         dialog = new AlertDialog.Builder(this).setTitle(id+" · "+name)
-            .setMessage("Игра обновлена с версии 1 до 2. Сохранить имя и прежний счётчик для новой версии? Игра не запустится.")
+            .setMessage("Игра обновлена с версии 1 до 2. Сохранить имя и партию для новой версии? Игра не запустится.")
             .setNegativeButton("Отмена",null)
             .setPositiveButton("Подтвердить обновление", (d,w) -> {
                 if (v!=2 || verified()!=v || preview(id)==null || !name.equals(saved(id))
@@ -185,7 +185,7 @@ public final class Control extends Screen {
         }
         launching=true;
         try {
-            startActivityForResult(new Intent(GAME+".v2."+id).setComponent(TARGET)
+            startActivityForResult(new Intent(GAME+".v3."+id).setComponent(TARGET)
                 .putExtra("sha256",v == 1 ? Pin.HASH : Pin.NEXT)
                 .putExtra("settings",saved(id+".values"))
                 .putExtra("version",v).putExtra("name",name),1);
