@@ -103,8 +103,17 @@ def no_launch():
 
 tap("Проверить APK")
 assert "documentsui" in find("own.apk").get("package","").lower()
-shell("input","keyevent","4")
+# Back from Download first moves to the storage root on AOSP.
+for _ in range(4):
+    shell("input","keyevent","4")
+    time.sleep(.5)
+    shell("uiautomator","dump","/data/local/tmp/slots.xml")
+    xml = shell("cat","/data/local/tmp/slots.xml")
+    if "Проверить APK" in xml:
+        break
+    assert "documentsui" in xml.lower(), xml[:400]
 find("Проверить APK")
+print("System picker cancelled without launch",flush=True)
 assert not shell("pidof",game,"||","true")
 pick("bad.apk")
 find("Повреждённый или неподдерживаемый APK")
