@@ -502,6 +502,92 @@ class AutoModDeviceTest {
         }
     }
 
+    @Test fun ae_polarPracticeUsesNativeDistanceAndOnlyOffersTurbo() {
+        val repo = io.github.ffenuss.modkit.data.InstalledAppRepository(context)
+        val primary = requireNotNull(SpaceAnalysisSelection.resolve(context, requireNotNull(repo.find(fixturePackage)), signal))
+        val polar = requireNotNull(repo.find("dev.modkit.polar"))
+        val index = FastArtifactIndexer.index(polar.apkFiles, signal, progress).index
+        val temporary = io.github.ffenuss.modkit.space.DeveloperProfile.create(
+            io.github.ffenuss.modkit.space.DeveloperSource(polar.packageName, polar.versionCode, polar.versionName.orEmpty()),
+            index, 0, emptyList(), true)
+        val profiles = io.github.ffenuss.modkit.space.DeveloperProfiles
+        val existing = profiles.read(context, temporary.sha256)
+        val record = existing ?: temporary
+        val host = SpaceTrustedHost.COMPANION_PACKAGE
+        fun shown(label: String, pkg: String = host) {
+            assertTrue("Expected $label in $pkg", device.wait(Until.hasObject(By.pkg(pkg).text(label)), 15_000))
+        }
+        fun tap(label: String, pkg: String = host) {
+            requireNotNull(device.wait(Until.findObject(By.pkg(pkg).text(label).enabled(true)), 12_000)) {
+                "Missing enabled control $label"
+            }.click()
+        }
+        fun drive(distance: Int) {
+            tap("Ехать")
+            shown("Маршрут · $distance из 20 км")
+        }
+        try {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) profiles.save(context, temporary)
+            SpaceAnalysisSelection.select(context, primary, signal)
+            assertEquals(1, SpaceAnalysisSelection.editableStart(context, record))
+            assertTrue(runCatching {
+                SpaceAnalysisSelection.select(context, record, signal, 2)
+            }.exceptionOrNull() is IllegalArgumentException)
+            SpaceAnalysisSelection.select(context, record, signal, 1)
+            assertEquals(3, SpaceAnalysisSelection.editableStart(context, primary))
+            SpaceTrustedHost.open(context)
+            shown("Профиль анализа · dev.modkit.polar")
+            tap("Тренировка · турбо")
+            shown("Эффекты на один запуск")
+            assertTrue(device.wait(Until.hasObject(By.text("Турбо").checked(true)), 5_000))
+            assertFalse(device.hasObject(By.text("Щит")))
+            confirmPractice()
+            shown("Маршрут · 0 из 20 км")
+            shown("Турбо включено")
+            assertFalse(device.hasObject(By.textContains("Здоровье")))
+            assertFalse(device.hasObject(By.textContains("Щит")))
+            assertFalse(device.hasObject(By.text("Получить удар")))
+            drive(4)
+            tap("Турбо включено")
+            shown("Турбо выключено")
+            drive(6)
+            tap("Турбо выключено")
+            shown("Турбо включено")
+            drive(10)
+            evidence("polar-route.png") { device.takeScreenshot(it) }
+            drive(14)
+            drive(18)
+            drive(20)
+            shown("Финиш · рейс завершён")
+            assertTrue(device.wait(Until.hasObject(By.text("Дистанция пройдена").enabled(false)), 5_000))
+            evidence("polar-finish.png") { device.takeScreenshot(it) }
+            device.pressBack()
+            shown("Профиль анализа · dev.modkit.polar")
+            tap("Сверить и запустить оригинал")
+            shown("Маршрут · 0 из 20 км", polar.packageName)
+            tap("Проехать 2 км", polar.packageName)
+            shown("Маршрут · 2 из 20 км", polar.packageName)
+            device.pressBack()
+            shown("Профиль анализа · dev.modkit.polar")
+            SpaceAnalysisSelection.revoke(context, record.sha256)
+            shown("Профиль анализа · $fixturePackage")
+            shown("Тренировка · шаг ×2 и щит")
+        } catch (error: Throwable) {
+            evidence("polar-error.png") { device.takeScreenshot(it) }
+            throw error
+        } finally {
+            SpaceAnalysisSelection.clear(context)
+            if (existing == null) {
+                val created = File(context.noBackupFilesDir, "analysis-profiles/${temporary.sha256}.json")
+                android.util.AtomicFile(created).delete()
+            }
+            val component = android.content.ComponentName(context, MainActivity::class.java).flattenToShortString()
+            device.executeShellCommand("am start -W -n $component -f 0x14000000")
+            device.waitForIdle()
+        }
+    }
+
     @Test fun b_discoversRewritesSignsInstallsAndChangesTheRunningGame() = runBlocking {
         launchGame()
         assertTrue(device.hasObject(By.text("ALIVE | Health: 20")))

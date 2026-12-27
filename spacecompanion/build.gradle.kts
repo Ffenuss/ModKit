@@ -25,5 +25,6 @@ android {
 }
 
 dependencies {
+    implementation(project(":practicekit"))
     testImplementation("junit:junit:4.13.2")
 }

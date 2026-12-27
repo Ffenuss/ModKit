@@ -1,6 +1,8 @@
 package io.github.ffenuss.modkit.spacecompanion;
 
 import android.app.Activity;
+import dev.modkit.practice.PracticeSpec;
+import dev.modkit.practice.PolarTrack;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -31,11 +33,13 @@ import java.util.concurrent.Executors;
 
 /** UI only. State lives in the bound, isolated service shipped by our own test game. */
 public final class PracticeActivity extends Activity {
-    private static final String PERMISSION = "io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE";
+    private static final String PERMISSION = PracticeSpec.PERMISSION;
     private static final int INK = 0xff172d39, TEAL = 0xff006956;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private final PracticeSession session = new PracticeSession();
+    private PracticeSession session;
+    private PracticeSpec spec;
+    private PolarTrack track;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::receive));
     private final Runnable timeout = () -> end("Игра не ответила. Запустите тренировку заново.");
     private SpaceAnalysisReader.Profile profile;
@@ -109,11 +113,14 @@ public final class PracticeActivity extends Activity {
     @SuppressWarnings("deprecation")
     private int isolatedUidOwner(SpaceAnalysisReader.Profile p) {
         try {
+            if (p.spec == PracticeSpec.POLAR &&
+                    getPackageManager().checkSignatures(getPackageName(), p.pkg) != PackageManager.SIGNATURE_MATCH)
+                return -1;
             ServiceInfo service = getPackageManager().getServiceInfo(component(p), PackageManager.GET_META_DATA);
             if (service.enabled && service.exported && PERMISSION.equals(service.permission) &&
                     (service.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0 &&
                     service.metaData != null && p.preset.equals(
-                        service.metaData.getString("dev.modkit.fixture.PRESET")))
+                        service.metaData.getString(PracticeSpec.METADATA)))
                 return service.applicationInfo.uid;
         } catch (PackageManager.NameNotFoundException | RuntimeException missing) {
             return -1;
@@ -124,6 +131,10 @@ public final class PracticeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) { finish(); return; }
+        spec = PracticeSpec.match(getIntent().getStringExtra("pkg"),
+            getIntent().getLongExtra("version", -1L), getIntent().getStringExtra("preset"));
+        if (spec == null) { finish(); return; }
+        session = new PracticeSession(spec);
         startMask = getIntent().getIntExtra("mask", -1);
         buildScreen();
         lightSystemBars(this);
@@ -187,14 +198,26 @@ public final class PracticeActivity extends Activity {
         status.setText("Изолированный сеанс активен");
         identity.setText("UID сеанса " + session.uid() + "  ·  игры " + gameUid +
                 "  ·  Companion " + getApplicationInfo().uid);
-        counters.setText("Здоровье " + session.health() + "  ·  Путь " + session.distance());
+        if (track != null) {
+            track.update(session.distance(), session.flags() != 0);
+            counters.setText("Маршрут · " + session.distance() + " из 20 км");
+            if (session.finished()) status.setText("Финиш · рейс завершён");
+        } else {
+            counters.setText("Здоровье " + session.health() + "  ·  Путь " + session.distance());
+        }
         boolean fast = (session.flags() & PracticeSession.DOUBLE_STEP) != 0;
         boolean protectedNow = (session.flags() & PracticeSession.SHIELD) != 0;
-        movement.setText(fast ? "Шаг ×2 включён" : "Шаг ×2 выключен");
+        movement.setText(spec.primaryLabel() + (spec == PracticeSpec.POLAR ?
+            (fast ? " включено" : " выключено") : (fast ? " включён" : " выключен")));
         shield.setText(protectedNow ? "Щит включён" : "Щит выключен");
         movement.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fast ? TEAL : INK));
         shield.setBackgroundTintList(android.content.res.ColorStateList.valueOf(protectedNow ? TEAL : INK));
-        controls(true);
+        controls(!session.finished());
+        if (session.finished()) {
+            movement.setVisibility(View.GONE);
+            step.setText("Дистанция пройдена");
+            step.setAlpha(0.55f);
+        }
         return true;
     }
 
@@ -239,7 +262,7 @@ public final class PracticeActivity extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(padding, padding, padding, padding);
         scroll.addView(page);
-        label(page, "ModKit Test Game", 15, true).setTextColor(TEAL);
+        label(page, spec == PracticeSpec.POLAR ? "Полярный рейс" : "ModKit Test Game", 15, true).setTextColor(TEAL);
         label(page, "Тренировка", 28, true);
         LinearLayout summary = new LinearLayout(this);
         summary.setOrientation(LinearLayout.VERTICAL);
@@ -251,14 +274,23 @@ public final class PracticeActivity extends Activity {
         page.addView(summary);
         status = label(summary, "Проверяем профиль и файлы…", 15, false);
         counters = label(summary, "Подключаем игру…", 21, true);
-        label(page, "Профиль", 18, true);
-        movement = action(page, "Шаг ×2", v -> command(PracticeSession.CONFIGURE,
+        if (spec == PracticeSpec.POLAR) {
+            track = new PolarTrack(this);
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, padding * 6);
+            size.topMargin = padding / 2;
+            page.addView(track, size);
+        } else label(page, "Профиль", 18, true);
+        movement = action(page, spec.primaryLabel(), v -> command(PracticeSession.CONFIGURE,
             session.flags() ^ PracticeSession.DOUBLE_STEP));
         shield = action(page, "Щит", v -> command(PracticeSession.CONFIGURE,
             session.flags() ^ PracticeSession.SHIELD));
-        label(page, "Действия", 18, true);
-        step = action(page, "Сделать шаг", v -> command(PracticeSession.STEP, session.flags()));
+        if (spec.hasShield()) label(page, "Действия", 18, true);
+        step = action(page, track == null ? "Сделать шаг" : "Ехать", v -> command(PracticeSession.STEP, session.flags()));
         hit = action(page, "Получить удар", v -> command(PracticeSession.HIT, session.flags()));
+        if (!spec.hasShield()) {
+            shield.setVisibility(View.GONE);
+            hit.setVisibility(View.GONE);
+        }
         controls(false);
         identity = label(page, "", 12, false);
         reminder = label(page, "При выходе из тренировки или сворачивании приложения прогресс сбросится.", 14, false);
@@ -270,7 +302,7 @@ public final class PracticeActivity extends Activity {
         if (ended) return;
         ended = true;
         main.removeCallbacks(timeout);
-        session.close();
+        if (session != null) session.close();
         if (observing) getContentResolver().unregisterContentObserver(changes);
         if (bound) unbindService(connection);
         remote = null;
@@ -281,7 +313,8 @@ public final class PracticeActivity extends Activity {
             closed.setColor(0xffe4e9ec);
             closed.setCornerRadius(padding * 0.7f);
             ((View) status.getParent()).setBackground(closed);
-            movement.setText("Шаг ×2 недоступен");
+            if (track != null) track.setVisibility(View.GONE);
+            movement.setText(track == null ? "Шаг ×2 недоступен" : "Турбо недоступно");
             shield.setText("Щит недоступен");
             for (Button button : new Button[]{movement, shield, step, hit}) {
                 button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffdce4e8));

@@ -1,6 +1,7 @@
 package io.github.ffenuss.modkit.spacecompanion;
 
 import android.content.Context;
+import dev.modkit.practice.PracticeSpec;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -33,6 +34,7 @@ final class SpaceAnalysisReader {
         final int count, candidates;
         final boolean partial, practice;
         final String preset;
+        final PracticeSpec spec;
         final int initial;
 
         Profile(String publisher, JSONObject json) throws Exception {
@@ -45,6 +47,7 @@ final class SpaceAnalysisReader {
             engines = json.getString("engineSummary");
             partial = json.getBoolean("partial");
             preset = json.optString("practicePreset", "");
+            spec = PracticeSpec.match(pkg, version, preset);
             initial = PracticeSession.initial(pkg, version, preset, json.opt("practiceStart"));
             practice = initial >= 0;
             if (pkg.length() > 255 || !pkg.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+") ||

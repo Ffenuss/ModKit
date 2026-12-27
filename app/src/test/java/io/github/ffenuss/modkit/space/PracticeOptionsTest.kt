@@ -7,6 +7,18 @@ class PracticeOptionsTest {
     private val source = DeveloperSource("dev.modkit.fixture", 1L, "1")
     private val game = DeveloperProfile(source, "a".repeat(64), emptyList(), emptyList(), 0, 0, emptyList(), false)
 
+    @Test fun nativeChoiceNeverInheritsShield() {
+        val polar = game.copy(source = source.copy(packageName = "dev.modkit.polar"))
+        val spec = requireNotNull(PracticeOptions.spec(polar))
+        assertEquals(1, PracticeOptions.initial(null, spec))
+        assertEquals(0, PracticeOptions.initial(0, spec))
+        assertNull(PracticeOptions.initial(PracticeOptions.SHIELD, spec))
+        assertNull(PracticeOptions.initial(PracticeOptions.BOTH, spec))
+        assertNotEquals(PracticeOptions.key(game), PracticeOptions.key(polar))
+        assertTrue(PracticeOptions.key(polar).contains("polar_route_v1"))
+        assertFalse(PracticeOptions.eligible(game.copy(source = source.copy(packageName = "dev.modkit.nativefixture"))))
+    }
+
     @Test fun optionsBelongToOneArtifact() {
         val key = PracticeOptions.key(game)
         val saved = mapOf(key to PracticeOptions.SHIELD)

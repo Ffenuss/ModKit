@@ -166,11 +166,14 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
                                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                     Checkbox(checked = (mask and PracticeOptions.STEP) != 0,
                                         onCheckedChange = { initial = mask xor PracticeOptions.STEP }, enabled = !busy)
-                                    Text("Шаг ×2")
-                                    Spacer(Modifier.width(16.dp))
-                                    Checkbox(checked = (mask and PracticeOptions.SHIELD) != 0,
-                                        onCheckedChange = { initial = mask xor PracticeOptions.SHIELD }, enabled = !busy)
-                                    Text("Щит")
+                                    val spec = requireNotNull(PracticeOptions.spec(profile))
+                                    Text(spec.primaryLabel())
+                                    if (spec.hasShield()) {
+                                        Spacer(Modifier.width(16.dp))
+                                        Checkbox(checked = (mask and PracticeOptions.SHIELD) != 0,
+                                            onCheckedChange = { initial = mask xor PracticeOptions.SHIELD }, enabled = !busy)
+                                        Text("Щит")
+                                    }
                                 }
                                 Text("Настройки сохранятся при передаче этого комплекта APK. На обычный запуск они не влияют.",
                                     style = MaterialTheme.typography.bodySmall)

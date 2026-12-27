@@ -1,6 +1,7 @@
 package io.github.ffenuss.modkit.space
 
 import android.content.Context
+import dev.modkit.practice.PracticeSpec
 import android.net.Uri
 import io.github.ffenuss.modkit.analysis.CancellationSignal
 import io.github.ffenuss.modkit.analysis.TargetShaVerifier
@@ -47,10 +48,11 @@ internal object SpaceAnalysisSelection {
         }
         check(!signal.isCancelled()) { "Передача отменена." }
         if (initial != null) {
-            require(PracticeOptions.initial(initial) != null)
-            check(practicePreset(context, profile) == PracticeOptions.CUSTOM) {
+            val spec = practicePreset(context, profile)
+            check(spec != null && spec.editable) {
                 "Эта сборка не поддерживает выбор стартовых эффектов."
             }
+            require(spec.validStart(initial)) { "Игра не поддерживает выбранный эффект." }
         }
         update(context, focus = true, initial = initial) { SharedAnalysisIndex.add(it, profile) }
     }
@@ -99,7 +101,7 @@ internal object SpaceAnalysisSelection {
     }
 
     @Suppress("DEPRECATION")
-    private fun practicePreset(context: Context, record: DeveloperProfile): String? {
+    private fun practicePreset(context: Context, record: DeveloperProfile): PracticeSpec? {
         if (!PracticeOptions.eligible(record)) return null
         val pkg = record.source.packageName
         return runCatching {
@@ -107,30 +109,34 @@ internal object SpaceAnalysisSelection {
                 android.content.ComponentName(pkg, "$pkg.IsolatedGameService"),
                 android.content.pm.PackageManager.GET_META_DATA)
             if (!service.exported || !service.enabled ||
-                service.permission != "io.github.ffenuss.modkit.spacecompanion.permission.PRACTICE" ||
+                service.permission != PracticeSpec.PERMISSION ||
                 (service.flags and android.content.pm.ServiceInfo.FLAG_ISOLATED_PROCESS) == 0) return@runCatching null
-            service.metaData?.getString("dev.modkit.fixture.PRESET")?.takeIf {
-                it == PracticeOptions.CUSTOM || it == PracticeOptions.LEGACY
-            }
+            val spec = PracticeSpec.match(pkg, record.source.versionCode,
+                service.metaData?.getString(PracticeSpec.METADATA)) ?: return@runCatching null
+            if (spec == PracticeSpec.POLAR &&
+                context.packageManager.checkSignatures(context.packageName, pkg) !=
+                    android.content.pm.PackageManager.SIGNATURE_MATCH) return@runCatching null
+            spec
         }.getOrNull()
     }
 
-    private fun saved(context: Context, profile: DeveloperProfile): Int? =
-        PracticeOptions.initial(prefs(context).all[PracticeOptions.key(profile)])
+    private fun saved(context: Context, profile: DeveloperProfile, spec: PracticeSpec): Int? =
+        PracticeOptions.initial(prefs(context).all[PracticeOptions.key(profile)], spec)
 
     /** UI hint only. select() re-verifies the installed set before publishing edits. */
-    fun editableStart(context: Context, profile: DeveloperProfile): Int? =
-        if (practicePreset(context, profile) == PracticeOptions.CUSTOM)
-            saved(context, profile) ?: 0 else null
+    fun editableStart(context: Context, profile: DeveloperProfile): Int? {
+        val spec = practicePreset(context, profile) ?: return null
+        return if (spec.editable) saved(context, profile, spec) ?: 0 else null
+    }
 
     @Synchronized fun catalog(context: Context): ByteArray {
         val profiles = JSONArray()
         shared(context).forEach { record ->
             val item = summary(record)
-            when (practicePreset(context, record)) {
-                PracticeOptions.LEGACY -> item.put("practicePreset", PracticeOptions.LEGACY)
-                PracticeOptions.CUSTOM -> saved(context, record)?.let { mask ->
-                    item.put("practicePreset", PracticeOptions.CUSTOM).put("practiceStart", mask)
+            practicePreset(context, record)?.let { spec ->
+                if (!spec.editable) item.put("practicePreset", spec.preset)
+                else saved(context, record, spec)?.let { mask ->
+                    item.put("practicePreset", spec.preset).put("practiceStart", mask)
                 }
             }
             profiles.put(item)

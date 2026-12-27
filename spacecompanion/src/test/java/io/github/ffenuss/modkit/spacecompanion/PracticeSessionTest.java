@@ -1,10 +1,45 @@
 package io.github.ffenuss.modkit.spacecompanion;
 
 import static org.junit.Assert.*;
+import dev.modkit.practice.PracticeSpec;
 import static io.github.ffenuss.modkit.spacecompanion.PracticeSession.*;
 import org.junit.Test;
 
 public final class PracticeSessionTest {
+    @Test public void polarRequiresItsOwnVersionAndOnlyTurbo() {
+        String polar = PracticeSpec.POLAR.preset;
+        assertEquals(1, initial("dev.modkit.polar", 1, polar, 1));
+        assertEquals(0, initial("dev.modkit.polar", 1, polar, 0));
+        assertEquals(-1, initial("dev.modkit.polar", 1, polar, 2));
+        assertEquals(-1, initial("dev.modkit.polar", 1, polar, 3));
+        assertEquals(-1, initial("dev.modkit.polar", 2, polar, 0));
+        assertEquals(-1, initial("dev.modkit.fixture", 1, polar, 1));
+        assertEquals(-1, initial("dev.modkit.polar", 1, CUSTOM, 1));
+        assertArrayEquals(new String[]{"Турбо"}, PracticeSpec.POLAR.labels());
+    }
+
+    @Test public void polarHasNoDamageChannelAndStopsAtFinish() {
+        PracticeSession s = new PracticeSession(PracticeSpec.POLAR);
+        assertThrows(IllegalStateException.class, () -> s.request(OPEN, SHIELD));
+        assertTrue(s.accept(s.request(OPEN, 0), 99001, 10100, 10101, 0, 0));
+        assertThrows(IllegalStateException.class, () -> s.request(HIT, 0));
+        assertTrue(s.accept(s.request(STEP, 0), 99001, 10100, 10101, 0, 2));
+        assertTrue(s.accept(s.request(CONFIGURE, 1), 99001, 10100, 10101, 1, 2));
+        for (int km : new int[]{6, 10, 14, 18, 20}) {
+            assertTrue(s.accept(s.request(STEP, 1), 99001, 10100, 10101, 1, km));
+        }
+        assertTrue(s.finished());
+        assertThrows(IllegalStateException.class, () -> s.request(STEP, 1));
+    }
+
+    @Test public void polarRejectsForeignHealthAndWrongDistance() {
+        PracticeSession s = new PracticeSession(PracticeSpec.POLAR);
+        assertFalse(s.accept(s.request(OPEN, 1), 99001, 10100, 10101, 81, 0));
+        PracticeSession t = new PracticeSession(PracticeSpec.POLAR);
+        assertTrue(t.accept(t.request(OPEN, 1), 99001, 10100, 10101, 1, 0));
+        assertFalse(t.accept(t.request(STEP, 1), 99001, 10100, 10101, 1, 2));
+    }
+
     private PracticeSession open() {
         PracticeSession s = new PracticeSession();
         assertFalse(s.ready());

@@ -21,3 +21,4 @@ include(":testgame")
 include(":spacecompanion")
 
 include(":nativefixture")
+include(":practicekit", ":polar")

@@ -1,6 +1,7 @@
 package io.github.ffenuss.modkit.spacecompanion;
 
 import android.app.Activity;
+import dev.modkit.practice.PracticeSpec;
 import android.app.AlertDialog;
 import java.util.ArrayList;
 import java.util.List;
@@ -222,7 +223,8 @@ public final class SpaceCompanionActivity extends Activity {
         renderAnalysis(games, selected);
     }
 
-    private static String startSummary(int mask) {
+    private static String startSummary(PracticeSpec spec, int mask) {
+        if (spec == PracticeSpec.POLAR && mask == 1) return "турбо";
         switch (mask) {
             case PracticeSession.BOTH: return "шаг ×2 и щит";
             case PracticeSession.DOUBLE_STEP: return "шаг ×2";
@@ -275,24 +277,25 @@ public final class SpaceCompanionActivity extends Activity {
         if (profile.practice && game.problem == null) {
             Button practice = new Button(this);
             practice.setAllCaps(false);
-            practice.setText("Тренировка · " + startSummary(profile.initial));
+            practice.setText("Тренировка · " + startSummary(profile.spec, profile.initial));
             practice.setOnClickListener(v -> {
                 if (ticket != analysisTicket) return;
-                if (PracticeSession.PRESET.equals(profile.preset)) {
+                if (!profile.spec.editable) {
                     PracticeActivity.open(this, profile, profile.initial);
                     return;
                 }
-                boolean[] enabled = {(profile.initial & PracticeSession.DOUBLE_STEP) != 0,
-                        (profile.initial & PracticeSession.SHIELD) != 0};
+                String[] labels = profile.spec.labels();
+                boolean[] enabled = new boolean[labels.length];
+                for (int i = 0; i < enabled.length; i++) enabled[i] = (profile.initial & (1 << i)) != 0;
                 chooser = new AlertDialog.Builder(this)
                     .setTitle("Эффекты на один запуск")
-                    .setMultiChoiceItems(new String[]{"Шаг ×2", "Щит"}, enabled,
+                    .setMultiChoiceItems(labels, enabled,
                         (dialog, index, checked) -> enabled[index] = checked)
                     .setNegativeButton("Отмена", null)
                     .setPositiveButton("Начать", (dialog, which) -> {
                         if (ticket != analysisTicket || isDestroyed() || isFinishing()) return;
-                        int mask = (enabled[0] ? PracticeSession.DOUBLE_STEP : 0) |
-                            (enabled[1] ? PracticeSession.SHIELD : 0);
+                        int mask = 0;
+                        for (int i = 0; i < enabled.length; i++) if (enabled[i]) mask |= 1 << i;
                         PracticeActivity.open(this, profile, mask);
                     }).show();
             });

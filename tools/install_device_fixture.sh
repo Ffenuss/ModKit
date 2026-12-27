@@ -26,3 +26,6 @@ fi
 
 # A second, independent native-game test target has NO custom ModKit API.
 adb install -r nativefixture/build/outputs/apk/debug/nativefixture-debug.apk
+
+# Opt-in JNI game. Keep nativefixture unchanged as the non-cooperating control.
+adb install -r polar/build/outputs/apk/debug/polar-debug.apk
