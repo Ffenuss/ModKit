@@ -14,9 +14,10 @@ public final class SourceIdentityPolicy {
         if (expected == null || actual == null ||
                 expected.isEmpty() || expected.size() > 64 ||
                 expected.size() != actual.size()) return false;
-        if (new HashSet<>(expected).size() != expected.size() ||
-                new HashSet<>(actual).size() != actual.size()) return false;
-        for (String entry : expected) if (!valid(entry)) return false;
+        HashSet<String> hashes = new HashSet<>();
+        for (String entry : expected)
+            if (!valid(entry) || !hashes.add(entry.substring(0, 64))) return false;
+        // Equality with a validated unique inventory also enforces uniqueness on actual.
         for (String entry : actual) if (!valid(entry)) return false;
         List<String> a = new ArrayList<>(expected), b = new ArrayList<>(actual);
         Collections.sort(a);

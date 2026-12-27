@@ -7,11 +7,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -84,7 +82,7 @@ public final class SpaceProfileReader {
         JSONObject index = new JSONObject(new String(readUri(context,
                 new Uri.Builder().scheme("content").authority(authority)
                         .appendPath("index").build()), StandardCharsets.UTF_8));
-        if (index.getInt("schema") != 1) throw new IOException("Unexpected index schema");
+        if (ProfileIntegrity.positiveInteger(index.get("schema")) != 1) throw new IOException("Unexpected index schema");
         JSONArray entries = index.getJSONArray("profiles");
         if (entries.length() > 1) throw new IOException("Only one active profile is supported");
         if (entries.length() == 0) return Result.unavailable("Нет активного профиля в ModKit.");
@@ -97,10 +95,10 @@ public final class SpaceProfileReader {
 
         byte[] profileBytes = readUri(context, new Uri.Builder().scheme("content")
                 .authority(authority).appendPath("profile").appendPath(fileName).build());
-        if (!sha256(profileBytes).equals(expectedHash))
+        if (!ProfileIntegrity.sha256(profileBytes).equals(expectedHash))
             throw new IOException("Profile changed while reading");
         JSONObject json = new JSONObject(new String(profileBytes, StandardCharsets.UTF_8));
-        if (json.getInt("schema") != 1 || !"none".equals(json.getString("backend")) ||
+        if (ProfileIntegrity.positiveInteger(json.get("schema")) != 1 || !"none".equals(json.getString("backend")) ||
                 json.getJSONArray("items").length() != 0 ||
                 json.getJSONArray("engines").length() != 0)
             throw new IOException("Executable menu entries are not supported");
@@ -120,11 +118,11 @@ public final class SpaceProfileReader {
         for (int i = 0; i < array.length(); i++) {
             JSONObject source = array.getJSONObject(i);
             String hash = source.getString("sha256");
-            long size = source.getLong("size");
-            if (!hash.matches(HASH) || size <= 0)
+            long size = ProfileIntegrity.positiveInteger(source.get("size"));
+            if (!hash.matches(HASH))
                 throw new IOException("Invalid source identity");
             String identity = hash + ":" + size;
-            if (!fingerprints.add(identity))
+            if (!fingerprints.add(hash))
                 throw new IOException("Duplicate source identity");
             expected.add(identity);
         }
@@ -134,10 +132,10 @@ public final class SpaceProfileReader {
         List<String> actual = new ArrayList<>();
         if (appInfo.sourceDir == null || appInfo.sourceDir.isEmpty())
             throw new IOException("Installed base APK missing");
-        actual.add(fileIdentity(new File(appInfo.sourceDir)));
+        actual.add(ProfileIntegrity.fileIdentity(new File(appInfo.sourceDir)));
         if (appInfo.splitSourceDirs != null)
             for (String split : appInfo.splitSourceDirs)
-                actual.add(fileIdentity(new File(split)));
+                actual.add(ProfileIntegrity.fileIdentity(new File(split)));
         if (!SourceIdentityPolicy.matches(expected, actual))
             throw new IOException("The installed APK set changed");
 
@@ -146,22 +144,6 @@ public final class SpaceProfileReader {
                 !pkg.equals(launcher.getComponent().getPackageName()))
             throw new IOException("Installed APK has no trusted launcher");
         return Result.verified(pkg, artifact);
-    }
-
-    private static String fileIdentity(File file) throws Exception {
-        if (!file.isFile() || file.length() <= 0) throw new IOException("Missing APK file");
-        long size = file.length();
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        try (InputStream input = new FileInputStream(file)) {
-            byte[] buffer = new byte[128 * 1024];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                if (count > 0) digest.update(buffer, 0, count);
-            }
-        }
-        // Reject changes that happen during the streamed inventory.
-        if (size != file.length()) throw new IOException("APK file changed during read");
-        return hex(digest.digest()) + ":" + size;
     }
 
     private static byte[] readUri(Context context, Uri uri) throws IOException {
@@ -179,16 +161,4 @@ public final class SpaceProfileReader {
         }
     }
 
-    private static String sha256(byte[] bytes) throws Exception {
-        return hex(MessageDigest.getInstance("SHA-256").digest(bytes));
-    }
-
-    private static String hex(byte[] digest) {
-        StringBuilder result = new StringBuilder(digest.length * 2);
-        for (byte b : digest) {
-            result.append(Character.forDigit((b >>> 4) & 15, 16));
-            result.append(Character.forDigit(b & 15, 16));
-        }
-        return result.toString();
-    }
 }

@@ -8,7 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-public final class GameActivity extends Activity {
+public class GameActivity extends Activity {
     private PlayerStats player;
     private ObfuscatedStats obf;
     private WalletStats wallet;
@@ -21,8 +21,14 @@ public final class GameActivity extends Activity {
     private TextView cooldownState;
     private TextView movementState;
     private TextView damageEvidence;
+    protected boolean acceptSession() { return true; }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (!acceptSession()) {
+            finish();
+            return;
+        }
         player = new PlayerStats();
         obf = new ObfuscatedStats();
         wallet = new WalletStats();

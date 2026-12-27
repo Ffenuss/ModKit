@@ -105,7 +105,7 @@ public final class SpaceCatalogReader {
         Uri uri = new Uri.Builder().scheme("content")
                 .authority(publisher + ".space-menu").appendPath("catalog").build();
         JSONObject object = new JSONObject(new String(readUri(context, uri), StandardCharsets.UTF_8));
-        if (object.getInt("schema") != 2 || !"none".equals(object.getString("backend")))
+        if (ProfileIntegrity.positiveInteger(object.get("schema")) != 2 || !"none".equals(object.getString("backend")))
             throw new IOException("Unsupported catalog backend");
         JSONArray profiles = object.getJSONArray("profiles");
         if (profiles.length() > MAX_GAMES) throw new IOException("Too many game profiles");
@@ -135,7 +135,7 @@ public final class SpaceCatalogReader {
             for (int j = 0; j < sourcesArray.length(); j++) {
                 JSONObject source = sourcesArray.getJSONObject(j);
                 String hash = source.getString("sha256");
-                long size = source.getLong("size");
+                long size = ProfileIntegrity.positiveInteger(source.get("size"));
                 if (!hash.matches(SHA) || size <= 0)
                     throw new IOException("Invalid APK fingerprint");
                 String id = hash + ":" + size;
