@@ -12,6 +12,10 @@ expected = {
     "version": "Не поддерживается версия",
     "changed": "отличается от проверенной сборки",
     "launch": button,
+    "absent": "Нет видимого рабочего профиля",
+    "missing": "Рабочая копия ModKit недоступна",
+    "stopped": "Профиль заблокирован или остановлен",
+    "cancel": "Переход отменён",
 }[mode]
 
 
@@ -22,9 +26,32 @@ def shell(*args):
 app = "io.github.ffenuss.modkit.test"
 user = ["--user", sys.argv[2]] if len(sys.argv) == 3 else []
 activity = "ProfileGame$Configured" if user else "SessionGame"
+
+def tap(label):
+    for _ in range(6):
+        shell("uiautomator", "dump", "/sdcard/route.xml")
+        tree = ET.fromstring(shell("cat", "/sdcard/route.xml"))
+        for node in tree.iter("node"):
+            if node.get("text") == label:
+                x, y, r, b = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+                shell("input", "tap", str((x + r) // 2), str((y + b) // 2))
+                print("Tapped", label, flush=True)
+                return
+    raise SystemExit("Missing control " + label + repr([n.get("text") for n in tree.iter("node")]))
+
+
 shell("am", "force-stop", *user, app)
-shell("am", "start", "-W", *user, "-n", app + "/io.github.ffenuss.modkit.MainActivity",
-      "--ez", "open_profiles", "true")
+if user:
+    shell("am", "force-stop", "--user", "0", app)
+    shell("am", "start", "-W", "--user", "0", "-n", app + "/io.github.ffenuss.modkit.MainActivity")
+    if mode in ("cancel", "launch", "signature", "version", "changed"):
+        tap("Открыть другой профиль")
+        tap("Отмена" if mode == "cancel" else "Продолжить")
+        if mode != "cancel":
+            tap("Проверить тестовую игру")
+else:
+    shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
+          "--ez", "open_profiles", "true")
 for attempt in range(10):
     shell("uiautomator", "dump", "/sdcard/pair.xml")
     nodes = list(ET.fromstring(shell("cat", "/sdcard/pair.xml")).iter("node"))
@@ -35,6 +62,8 @@ for attempt in range(10):
         continue
     print(mode, match.get("text"), flush=True)
     if mode != "launch":
+        if mode in ("absent", "missing", "stopped") and "Открыть другой профиль" in labels:
+            raise SystemExit("Unavailable switch offered")
         if button in labels:
             raise SystemExit("Incompatible pair has launch action")
         break

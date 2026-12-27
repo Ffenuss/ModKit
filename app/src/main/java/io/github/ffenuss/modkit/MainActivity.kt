@@ -4,6 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import io.github.ffenuss.modkit.space.OwnedSession
+import io.github.ffenuss.modkit.ui.screens.WorkEntry
 import io.github.ffenuss.modkit.runtime.RepackedRuntimeInstallStatusHandler
 import io.github.ffenuss.modkit.runtime.RepackedRuntimeInstallStatusStore
 import io.github.ffenuss.modkit.ui.ModKitApp
@@ -16,7 +19,9 @@ class MainActivity : ComponentActivity() {
         handleInstallStatus(intent)
         setContent {
             ModKitTheme {
-                if (BuildConfig.DEBUG && intent.getBooleanExtra("open_profiles", false)) {
+                var showWork by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(OwnedSession.managedBuild(this@MainActivity)) }
+                if (showWork) WorkEntry { showWork = false }
+                else if (BuildConfig.DEBUG && intent.getBooleanExtra("open_profiles", false)) {
                     io.github.ffenuss.modkit.ui.screens.DeveloperProfilesScreen { finish() }
                 } else ModKitApp()
             }

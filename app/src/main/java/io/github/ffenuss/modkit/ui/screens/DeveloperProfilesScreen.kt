@@ -23,7 +23,7 @@ import io.github.ffenuss.modkit.space.OwnedSession
 import io.github.ffenuss.modkit.BuildConfig
 
 @Composable
-internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> Unit) {
+internal fun DeveloperProfilesScreen(initialHash: String? = null, workConsent: Boolean = false, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<DeveloperProfile>?>(null) }
@@ -88,7 +88,7 @@ internal fun DeveloperProfilesScreen(initialHash: String? = null, onBack: () -> 
             item {
                 TextButton(onClick = onBack) { Text("Назад") }
                 Text("Профили анализа", style = MaterialTheme.typography.headlineSmall)
-                if (BuildConfig.DEBUG && remember { OwnedSession.managedBuild(context) || context.assets.list("")?.contains("owned-pair.sha256") == true }) {
+                if (BuildConfig.DEBUG && (workConsent || remember { context.assets.list("")?.contains("owned-pair.sha256") == true })) {
                     OwnedSessionPanel { profile ->
                         profiles = (listOf(profile) + profiles.orEmpty()).distinctBy { it.sha256 }
                     }

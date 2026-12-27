@@ -2,7 +2,7 @@
 # Refuse physical devices, existing users and existing fixture installs.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/audit/fixture-api35-54739a2f ]]
-[[ $(adb shell getprop ro.kernel.qemu) == 1 && $(adb shell getprop ro.build.version.sdk) == 35 ]]
+[[ $(adb shell getprop ro.kernel.qemu) == 1 && $(adb shell getprop ro.build.version.sdk) =~ ^(29|35)$ ]]
 [[ $(adb shell am get-current-user) == 0 ]]
 [[ $(adb shell pm list users | grep -c 'UserInfo{') == 1 ]]
 pkg=dev.modkit.fixture
@@ -20,15 +20,19 @@ tmp=$(mktemp -d)
 logs() { adb logcat -d -s OwnedProfile:I; }
 trap logs EXIT
 adb shell pm list features | grep -F android.software.managed_users
+host=io.github.ffenuss.modkit.test
+[[ -z $(adb shell pm list packages -u "$host") ]]
+[[ $(certificate testgame/build/pair/host.apk) == "$cert" ]]
+adb install --user 0 testgame/build/pair/host.apk
+python3 tools/check_pair_ui.py absent 0
 created=$(adb shell pm create-user --profileOf 0 --managed ModKitLab)
 echo "$created"
 work=${created##* }
 [[ $work =~ ^[1-9][0-9]*$ ]]
 adb shell am start-user -w "$work"
-host=io.github.ffenuss.modkit.test
-[[ -z $(adb shell pm list packages -u "$host") ]]
-[[ $(certificate testgame/build/pair/host.apk) == "$cert" ]]
-adb install --user "$work" testgame/build/pair/host.apk
+python3 tools/check_pair_ui.py missing "$work"
+adb shell pm install-existing --user "$work" "$host"
+python3 tools/check_pair_ui.py cancel "$work"
 # Disposable negative builds are removed before establishing the personal baseline.
 for bad in signature version changed; do
   adb install --user "$work" "testgame/build/pair/$bad.apk"
@@ -87,3 +91,5 @@ launch 0
 personal
 [[ $(logs | grep -Fc "work=false dir=") -ge 2 ]]
 echo 'PASS same signed APK, separate managed profile storage, two cold starts'
+adb shell am stop-user -w "$work"
+python3 tools/check_pair_ui.py stopped "$work"

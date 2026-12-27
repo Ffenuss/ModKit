@@ -8,6 +8,10 @@ jobs:
   single:
     if: contains(github.event.head_commit.message, '[single]')
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 29]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -32,7 +36,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           script: bash tools/verify_single_profile.sh

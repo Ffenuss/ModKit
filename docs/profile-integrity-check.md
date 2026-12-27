@@ -140,3 +140,42 @@ Test untrusted sender denial and unchanged personal data on the emulator.
 
 References: [AOSP user testing](https://source.android.com/docs/devices/admin/multi-user-testing)
 and [Android work profiles](https://developer.android.com/work/managed-profiles).
+
+## Managed display contract v1
+
+The single job now builds ModKit in addition to the game. The host is
+signed with the same ephemeral development key as the fixture. Only the
+approved game's digest enters the debug asset owned-work.sha256. No key
+or prebuilt APK is committed. The game is signed once before installation.
+CI provisions the managed user, opens the debug profiles screen and
+automates UI taps. No game configuration is supplied through shell extras.
+
+The explicit activity dev.modkit.fixture.ProfileGame$Configured declares
+metadata dev.modkit.fixture.DISPLAY = v1.large-text. Android requires the
+signature permission io.github.ffenuss.modkit.test.permission.OWNED_DISPLAY.
+The ordinary launcher has no configuration capability. The receiver checks
+managed status, host signature and permission ownership, version and the
+digest of its own APK. The only accepted string extras are the display
+selector display=v1.large-text and the identity
+profile=v1.dev.modkit.fixture.1.<lowercase APK SHA-256>. The display preset
+sets game status text to 28 sp instead of the ordinary 19 sp. The per-profile
+counter records accepted launches. No executable instructions are accepted.
+
+The debug host checks its managed profile, same signer, version 1,
+single-file digest and declared endpoint before enabling the action.
+It saves modkit.analysis.v1 via DeveloperProfiles, checks again on tap
+and sends the explicit intent locally. No cross-profile IPC is needed.
+A real deployment requires an approved work profile and trusted key
+management. The disposable CI key is unsuitable for distribution.
+
+[Run 52112178948](https://github.com/Ffenuss/ModKit/actions/runs/52112178948/job/161137544969)
+passed at f3c9bf8d6c16a6835e0111deeef1d13f06af0b1d on API 35 x86_64.
+The host refused wrong signer, version and bytes. Android denied direct
+shell entry (UID 2000). Personal UID 10213 retained its marker without
+work preferences. Managed UID 1010213 used PIDs 5216 and 5822 with
+commits 0 to 1 then 1 to 2. UI automation found the accessibility marker
+for the 28 sp status on both starts. It did not measure rendered pixels.
+Both profiles used the same APK verified byte for byte after both starts.
+
+- APK SHA-256 fe640f9e1ab6c0f42ef174593e47a59a7e37359b36e2118e80ab1fd695641dec
+- Signer SHA-256 4c1824e40d151183bfedace9b9eea8407baa7023572c133f5adc36771662ac0f
