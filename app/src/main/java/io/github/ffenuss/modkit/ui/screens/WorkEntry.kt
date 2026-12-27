@@ -56,11 +56,22 @@ internal fun WorkEntry(onExit: () -> Unit) {
     val context = LocalContext.current
     var route by remember { mutableStateOf(inspect(context)) }
     var pending by remember { mutableStateOf<Route?>(null) }
+    var center by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf<VariantRow?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
     selected?.let { pkg ->
-        CatalogCard(pkg, route.local) { selected = null; refresh++ }
+        CompositionLocalProvider(LocalVariant provides requested) {
+            CatalogCard(pkg, route.local) { selected = null; requested = null; refresh++ }
+        }
+        return
+    }
+    if (center) {
+        VariantCenter(route.local, { center = false }) { row ->
+            requested = row
+            selected = row.app.pkg
+        }
         return
     }
     fun cancel() {
@@ -75,6 +86,7 @@ internal fun WorkEntry(onExit: () -> Unit) {
             if (route.target != null) Button(onClick = { pending = route }) { Text("Открыть другой профиль") }
             if (notice.isNotEmpty()) Text(notice)
             OutlinedButton(onClick = { route = inspect(context); refresh++; notice = "" }) { Text("Обновить статус") }
+            TextButton(onClick = { route = inspect(context); center = true }) { Text("Мои варианты") }
             LocalCatalog(refresh) { pkg ->
                 route = inspect(context)
                 selected = pkg

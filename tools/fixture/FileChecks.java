@@ -1,3 +1,5 @@
+import io.github.ffenuss.modkit.space.Variant;
+import io.github.ffenuss.modkit.space.DisplayContract;
 import io.github.ffenuss.modkit.space.ReaderFile;
 import io.github.ffenuss.modkit.space.DisplayContract.ReaderSettings;
 import java.io.*;
@@ -27,6 +29,21 @@ public class FileChecks {
                 s.replace("reader.", "other."), s.replace("30|","99|"), s.replace("sepia","night"),
                 s.replace("sepia|",""), s.replace("Вариант","../")})
             reject(bad.getBytes(StandardCharsets.UTF_8));
+        DisplayContract game = DisplayContract.GAME;
+        Variant original = Variant.parse(game, "A", Variant.game("A", hash, 1));
+        byte[] exported = original.export(cert, hash, 1);
+        Variant copy = Variant.read(game, new ByteArrayInputStream(exported), cert, hash, 1);
+        if (!copy.renamed("B").equals(Variant.game("B", hash, 1))) throw new AssertionError();
+        reject(exported);
+        for (byte[] bad : new byte[][]{data, new byte[513], original.export(hash, hash, 1),
+                new String(exported, StandardCharsets.UTF_8).replace("|28|","|29|").getBytes(StandardCharsets.UTF_8)}) {
+            try { Variant.read(game, new ByteArrayInputStream(bad), cert, hash, 1); throw new AssertionError(); }
+            catch (IllegalArgumentException expected) {}
+        }
+        Variant old = Variant.parse(DisplayContract.READER, file.name, "stale|" + value.encode(file.name, hash));
+        if (!old.renamed("B").equals("stale|" + value.encode("B", hash))) throw new AssertionError();
+        try { old.export(cert, hash, 1); throw new AssertionError(); } catch (IllegalArgumentException expected) {}
+        System.out.println("Game transfer, cross-contract rejection and stale rename passed");
         System.out.println("ReaderFile round trip and 13 refusals passed");
     }
 }

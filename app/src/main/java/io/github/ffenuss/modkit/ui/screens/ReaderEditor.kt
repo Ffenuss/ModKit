@@ -1,6 +1,8 @@
 package io.github.ffenuss.modkit.ui.screens
 
 import android.content.Context
+import io.github.ffenuss.modkit.space.DisplayContract
+import io.github.ffenuss.modkit.space.Variant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -15,12 +17,28 @@ import io.github.ffenuss.modkit.space.OwnedSession
 import io.github.ffenuss.modkit.space.ReaderReview
 import kotlinx.coroutines.*
 
-internal object ReaderVariants {
-    private fun store(context: Context) = context.getSharedPreferences("owned-reader-v2", Context.MODE_PRIVATE)
+internal val ReaderVariants = Variants(DisplayContract.READER)
+internal val GameVariants = Variants(DisplayContract.GAME)
+internal fun variants(app: DisplayContract) = if (app == DisplayContract.READER) ReaderVariants else GameVariants
+
+internal class Variants(private val app: DisplayContract) {
+    @Synchronized fun change(context: Context, source: String, expected: String, target: String?) {
+        val all = list(context)
+        check(all[source] == expected)
+        val edit = store(context).edit().remove(source)
+        if (target != null) {
+            check(target !in all)
+            edit.putString(target, Variant.parse(app, source, expected).renamed(target))
+        }
+        check(edit.commit())
+    }
+
+    private fun store(context: Context) = context.getSharedPreferences(if (app == DisplayContract.READER) "owned-reader-v2" else "owned-game-v1", Context.MODE_PRIVATE)
     fun list(context: Context) = store(context).all.mapValues { it.value as? String ?: "" }.toSortedMap()
 
     @Synchronized fun save(context: Context, name: String, record: String, previous: String?) {
         val all = list(context)
+        Variant.parse(app, name, record)
         check(all[name] == previous && (previous != null || all.size < 8))
         check(store(context).edit().putString(name, record).commit())
     }
@@ -53,6 +71,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     val hash = prepared.profile.sha256
     val version = prepared.profile.source.versionCode
     val scope = rememberCoroutineScope()
+    val requested = LocalVariant.current
     val defaults = prepared.setting as ReaderSettings
     var draft by remember(hash) { mutableStateOf(defaults) }
     var records by remember(hash) { mutableStateOf<Map<String, String>?>(null) }
@@ -64,6 +83,14 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     LaunchedEffect(hash) {
         val all = withContext(Dispatchers.IO) { ReaderVariants.list(context) }
         records = all
+        if (requested != null && all[requested.name] == requested.raw) {
+            val restored = runCatching { ReaderSettings.decode(requested.name, hash, requested.raw, version) }.getOrNull()
+            if (restored != null) {
+                draft = restored
+                name = requested.name
+                return@LaunchedEffect
+            }
+        }
         name = (1..8).map { "Вариант $it" }.firstOrNull { it !in all }.orEmpty()
     }
     val all = records ?: return
@@ -144,10 +171,10 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
                 }
             }) { Text(if (name in all) "Заменить вариант" else "Сохранить вариант") }
         }
-        ReaderTransfer(prepared, enabled, name, record.takeIf { saved }, { saving = it }) { updated, label, file ->
+        VariantTransfer(prepared, enabled, name, record.takeIf { saved }, { saving = it }) { updated, label, file ->
             records = updated
             name = label
-            draft = file.settings
+            draft = requireNotNull(file.reader)
             error = ""
         }
     }

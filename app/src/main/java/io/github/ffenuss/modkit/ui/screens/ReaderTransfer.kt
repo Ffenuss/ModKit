@@ -13,13 +13,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import io.github.ffenuss.modkit.space.DisplayContract
 import io.github.ffenuss.modkit.space.OwnedSession
-import io.github.ffenuss.modkit.space.ReaderFile
+import io.github.ffenuss.modkit.space.Variant
 import java.security.MessageDigest
 import kotlinx.coroutines.*
 
 @Suppress("DEPRECATION")
 private fun certificate(context: Context, prepared: OwnedSession.Prepared): String {
-    val reader = DisplayContract.READER
+    val reader = requireNotNull(prepared.choice)
     OwnedSession.prepare(context, reader, prepared)
     val modern = Build.VERSION.SDK_INT >= 28
     val pkg = context.packageManager.getPackageInfo(reader.pkg,
@@ -28,13 +28,15 @@ private fun certificate(context: Context, prepared: OwnedSession.Prepared): Stri
     return MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
 }
 
-private data class Preview(val file: ReaderFile, val cert: String, val destination: String)
+private data class Preview(val file: Variant, val cert: String, val destination: String)
 
 @Composable
-internal fun ReaderTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, name: String, saved: String?,
-                            lock: (Boolean) -> Unit, reload: (Map<String,String>, String, ReaderFile) -> Unit) {
+internal fun VariantTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, name: String, saved: String?,
+                            lock: (Boolean) -> Unit, reload: (Map<String,String>, String, Variant) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val app = requireNotNull(prepared.choice)
+    val store = variants(app)
     val hash = prepared.profile.sha256
     val version = prepared.profile.source.versionCode
     var preview by remember(hash) { mutableStateOf<Preview?>(null) }
@@ -64,8 +66,9 @@ internal fun ReaderTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, n
         task {
             withContext(Dispatchers.IO) {
                 val (label, raw) = selection
-                val settings = ReaderVariants.read(context, hash, version, label, raw)
-                val data = ReaderFile.encode(certificate(context, prepared), hash, version, label, settings)
+                check(store.list(context)[label] == raw)
+                val settings = Variant.parse(app, label, raw)
+                val data = settings.export(certificate(context, prepared), hash, version)
                 requireNotNull(context.contentResolver.openOutputStream(document(uri), "wt")).use { it.write(data) }
             }
             notice = "Экспорт завершён"
@@ -77,14 +80,14 @@ internal fun ReaderTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, n
             val result = withContext(Dispatchers.IO) {
                 val cert = certificate(context, prepared)
                 requireNotNull(context.contentResolver.openInputStream(document(uri))).use {
-                    runCatching { ReaderFile.read(it, cert, hash, version) }
+                    runCatching { Variant.read(app, it, cert, hash, version) }
                 } to cert
             }
             val file = result.first.getOrElse {
                 notice = (it as? IllegalArgumentException)?.message ?: "Не удалось прочитать файл"
                 return@task
             }
-            val all = withContext(Dispatchers.IO) { ReaderVariants.list(context) }
+            val all = withContext(Dispatchers.IO) { store.list(context) }
             if (all.size >= 8) { notice = "Нет свободного места для варианта"; return@task }
             val dest = if (file.name !in all) file.name else (1..8).map { "Вариант $it" }.first { it !in all }
             preview = Preview(file, result.second, dest)
@@ -101,21 +104,21 @@ internal fun ReaderTransfer(prepared: OwnedSession.Prepared, enabled: Boolean, n
     TextButton(contentPadding = PaddingValues(2.dp), enabled = enabled, onClick = { pick { open.launch(arrayOf("text/plain")) } }) { Text("Импорт") }
     if (saved != null) TextButton(contentPadding = PaddingValues(2.dp), enabled = enabled, onClick = {
         outgoing = name to saved
-        pick { create.launch("ModKitReader.txt") }
+        pick { create.launch(if (app == DisplayContract.READER) "ModKitReader.txt" else "ModKitGame.txt") }
     }) { Text("Экспорт") }
     preview?.let { p ->
-        val value = p.file.settings
+        val description = p.file.reader?.let { "${it.theme} · ${it.textSp} sp" } ?: "28 sp"
         val suffix = if (p.destination == p.file.name) "" else " Имя занято. Создать копию «${p.destination}»."
-        AlertDialog(onDismissRequest = { preview = null }, title = { Text("Импорт Reader · APK $version") },
-            text = { Text("«${p.file.name}» · ${value.theme} · ${value.textSp} sp.$suffix Без запуска.") },
+        AlertDialog(onDismissRequest = { preview = null }, title = { Text("Импорт ${app.pkg} · APK $version") },
+            text = { Text("«${p.file.name}» · $description.$suffix Без запуска.") },
             dismissButton = { TextButton(onClick = { preview = null }) { Text("Отмена") } },
             confirmButton = { TextButton(onClick = {
                 preview = null
                 task {
                     val all = withContext(Dispatchers.IO) {
                         check(certificate(context, prepared) == p.cert)
-                        ReaderVariants.save(context, p.destination, value.encode(p.destination, hash, version), null)
-                        ReaderVariants.list(context)
+                        store.save(context, p.destination, p.file.renamed(p.destination), null)
+                        store.list(context)
                     }
                     reload(all, p.destination, p.file)
                 }

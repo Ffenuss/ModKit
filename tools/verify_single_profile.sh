@@ -82,7 +82,9 @@ grep -F 'Permission Denial' <<< "$denied"
 previous=
 for n in 1 2; do
   adb shell am force-stop --user "$work" "$pkg"
-  python3 tools/check_pair_ui.py launch "$work"
+  scenario=launch
+  if [[ $n == 1 ]]; then scenario=game_save; fi
+  python3 tools/check_pair_ui.py "$scenario" "$work"
   line=$(logs | grep -F 'work=true' | grep -F "display=v1.large-text digest=$profile" | grep -F "prior=$((n-1)) committed=$n" | tail -1)
   echo "$line"
   [[ $line =~ uid=([0-9]+)\ pid=([0-9]+) ]]
@@ -181,6 +183,9 @@ for version in 2 3 4; do
   sha=$(sha256sum "$candidate" | cut -d' ' -f1)
   logs | grep -F "digest=v2.$reader.$version.$sha " | grep -F "count=$expected"
 done
+python3 tools/check_pair_ui.py center "$work"
+adb shell "run-as $host sh -c 'test ! -e shared_prefs/owned-game-v1.xml'"
+check_update testgame/build/pair/reader4.apk 4
 adb shell am start -W --user 0 -n "$reader/.Reader"
 adb shell uiautomator dump /sdcard/day-after.xml
 adb shell cat /sdcard/day-after.xml | grep -Fo "Reader · Day · 24sp"

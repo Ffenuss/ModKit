@@ -261,6 +261,12 @@ internal fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProf
                     val selection = if (choice == DisplayContract.READER) withContext(Dispatchers.IO) {
                         ReaderVariants.read(context, profile.profile.sha256, profile.profile.source.versionCode, requireNotNull(variant), requireNotNull(expected))
                     } else null
+                    if (choice == DisplayContract.GAME && variant != null) {
+                        withContext(Dispatchers.IO) {
+                            check(GameVariants.list(context)[variant] == expected &&
+                                expected == io.github.ffenuss.modkit.space.Variant.game(variant, profile.profile.sha256, profile.profile.source.versionCode))
+                        }
+                    }
                     ensureActive()
                     context.startActivity(OwnedSession.intent(context, profile, selection))
                 }
@@ -285,6 +291,10 @@ internal fun OwnedSessionPanel(choice: DisplayContract?, onSaved: (DeveloperProf
     val current = ready
     if (current != null && choice == DisplayContract.READER) {
         ReaderEditor(current, busy) { name, record -> verify(current, name, record) }
+        return
+    }
+    if (current != null && choice == DisplayContract.GAME) {
+        GameEditor(current, busy) { label, raw -> verify(current, label, raw) }
         return
     }
     Button(onClick = { verify(ready) }, enabled = !busy) {

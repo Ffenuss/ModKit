@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 scenario = sys.argv[1]
 restore = scenario in ("restore", "race")
 mode = "reader" if restore or scenario in ("upgrade2", "upgrade3", "upgrade4") else scenario
+if scenario in ("game_save", "center"):
+    mode = "launch"
 button = "Запустить тестовую сессию"
 expected = {
     "catalog": "Профиль несовместим",
@@ -103,6 +105,30 @@ if user:
     if mode in ("catalog", "cancel", "launch", "signature", "version", "changed", "reader", "absent_contract", "invalid_contract"):
         tap("Открыть другой профиль")
         tap("Отмена" if mode == "cancel" else "Продолжить")
+        if scenario == "center":
+            tap("Мои варианты")
+            def center_check(game):
+                for _ in range(5):
+                    shell("uiautomator", "dump", "/sdcard/center.xml")
+                    doc = shell("cat", "/sdcard/center.xml")
+                    if "dev.modkit.reader · Вариант 1 · Устарел" in doc and (
+                        ("dev.modkit.fixture · " + game + " · Готов") in doc if game else "dev.modkit.fixture" not in doc):
+                        return
+                raise SystemExit("Unexpected variant list " + repr(re.findall('text="([^"]+)"', doc)))
+            center_check("Игра 1")
+            tap("Удалить Игра 1")
+            tap("Отмена")
+            center_check("Игра 1")
+            tap("Переименовать")
+            tap("Новое имя")
+            shell("input", "text", "GameCopy")
+            tap("Подтвердить имя")
+            center_check("GameCopy")
+            tap("Удалить GameCopy")
+            tap("Подтвердить удаление")
+            center_check(None)
+            print("Confirmed cancellation, rename, isolated removal and preserved Reader variant")
+            sys.exit(0)
         if mode == "catalog":
             tap("dev.modkit.catalogsample")
             require_status(expected)
@@ -125,6 +151,8 @@ if user:
 else:
     shell("am", "start", "-W", "-n", app + "/io.github.ffenuss.modkit.MainActivity",
           "--ez", "open_profiles", "true")
+if scenario == "game_save":
+    tap("Сохранить игру")
 if mode == "reader":
     if scenario == "upgrade3":
         require_status("Недопустимый контракт настройки")
@@ -176,6 +204,8 @@ for attempt in range(10):
     match = next((node for node in nodes if expected in node.get("text", "")), None)
     if match is None:
         time.sleep(1)
+        continue
+    if mode == "launch" and user and "Загрузить Игра 1" not in labels and "Экспорт" not in labels:
         continue
     print(mode, match.get("text"), flush=True)
     if mode not in ("launch", "reader"):
