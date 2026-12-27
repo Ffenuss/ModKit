@@ -24,7 +24,15 @@ final class Editor extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(2*pad,0,2*pad,pad);
         addView(name);
-        count=text("",16);
+        LinearLayout toolbar=new LinearLayout(context);
+        toolbar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        toolbar.setOrientation(getResources().getConfiguration().fontScale>1.2f ? VERTICAL : HORIZONTAL);
+        addView(toolbar);
+        count=new TextView(context);
+        count.setTextSize(15);
+        if (toolbar.getOrientation()==HORIZONTAL)
+            toolbar.addView(count,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1));
+        else toolbar.addView(count);
         count.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         count.setTextColor(0xff17594c);
         Map<String,List<Schema.Field>> sections=new LinkedHashMap<>();
@@ -46,7 +54,9 @@ final class Editor extends LinearLayout {
         Button reset=new Button(context);
         reset.setAllCaps(false);
         reset.setFilterTouchesWhenObscured(true);
-        reset.setText("Вернуть значения по умолчанию");
+        reset.setText("Сбросить");
+        reset.setContentDescription("Вернуть значения по умолчанию");
+        reset.setMinimumHeight(6*pad);
         reset.setOnClickListener(v->{
             resetting=true;
             for (Runnable r:defaults) r.run();
@@ -54,7 +64,7 @@ final class Editor extends LinearLayout {
             update(true);
             ((ScrollView)getParent()).smoothScrollTo(0,0);
         });
-        addView(reset);
+        toolbar.addView(reset);
         update(false);
     }
 

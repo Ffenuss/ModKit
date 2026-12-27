@@ -169,6 +169,12 @@ def rotate(value):
     find("Имя варианта A")
     w,h=shot("landscape" if value else "restored")
     assert (w>h)==bool(value), (w,h)
+    if value:
+        for _ in range(4):
+            shell("input","swipe",str(w//2),str(int(h*.70)),str(w//2),str(int(h*.30)),"280")
+            time.sleep(.4)
+        find("Показать инструкцию под счётчиком")
+        shot("landscape-bottom")
 
 
 def set_large():
@@ -199,7 +205,7 @@ def create(key, name):
         find("Изменено: 0 из 3")
         shot("defaults")
         set_large()
-        tap("Вернуть значения по умолчанию")
+        tap("Сбросить")
         find("Значения восстановлены. Изменено: 0 из 3")
         assert "24 sp," in find("android.widget.SeekBar").get("content-desc","")
         assert find("android.widget.Switch").get("checked")=="false"
