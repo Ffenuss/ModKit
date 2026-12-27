@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ffenuss.modkit.space.DisplayContract.ReaderSettings
 import io.github.ffenuss.modkit.space.OwnedSession
+import io.github.ffenuss.modkit.space.ReaderReview
 import kotlinx.coroutines.*
 
 internal object ReaderVariants {
@@ -22,6 +23,11 @@ internal object ReaderVariants {
         val all = list(context)
         check(all[name] == previous && (previous != null || all.size < 8))
         check(store(context).edit().putString(name, record).commit())
+    }
+
+    @Synchronized fun copyReviewed(context: Context, source: String, raw: String, name: String, record: String) {
+        check(list(context)[source] == raw && source != name) { "Исходная запись изменилась" }
+        save(context, name, record, null)
     }
 
     @Synchronized fun expire(context: Context) {
@@ -38,6 +44,9 @@ internal object ReaderVariants {
     }
 }
 
+private data class ReviewDialog(val source: String, val raw: String, val destination: String,
+                                val review: ReaderReview)
+
 @Composable
 internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply: (String, String) -> Unit) {
     val context = LocalContext.current
@@ -49,6 +58,7 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
     var records by remember(hash) { mutableStateOf<Map<String, String>?>(null) }
     var name by remember(hash) { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
+    var pending by remember(hash) { mutableStateOf<ReviewDialog?>(null) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     LaunchedEffect(hash) {
@@ -57,10 +67,31 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
         name = (1..8).map { "Вариант $it" }.firstOrNull { it !in all }.orEmpty()
     }
     val all = records ?: return
-    val stale = all.count { (label, raw) ->
+    val stale = all.filter { (label, raw) ->
         runCatching { ReaderSettings.decode(label, hash, raw, version) }.isFailure
     }
-    if (stale > 0) Text("Устаревшие варианты: $stale. Проверьте новые настройки и сохраните под новым именем или замените старый вариант.")
+    if (stale.isNotEmpty()) {
+        Text("Устаревшие варианты: ${stale.size}. Сравните настройки перед созданием копии.")
+        if (all.size >= 8) Text("Нет места для копии. Исходные варианты сохранены.")
+    }
+    fun review(label: String, raw: String) {
+        val destination = (1..8).map { "Вариант $it" }.firstOrNull { it !in all } ?: return
+        saving = true
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val pins = context.assets.open("owned-work.sha256").bufferedReader().use { it.readLines() }
+                    ReaderReview.inspect(label, raw, pins, version, hash)
+                }
+                error = ""
+                pending = ReviewDialog(label, raw, destination, result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = (failure as? IllegalArgumentException)?.message ?: "Не удалось проверить запись"
+            } finally { saving = false }
+        }
+    }
     val enabled = !busy && !saving
     val record = runCatching { draft.encode(name, hash, version) }.getOrNull()
     val saved = record != null && all[name] == record
@@ -90,10 +121,11 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
         label = { Text("Имя варианта") }, enabled = enabled, singleLine = true)
     if (record == null) Text("Введите имя из букв, цифр, пробелов, дефиса и подчёркивания.")
     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+    if (name in stale) Text("Для копии выберите другое имя. Устаревшую запись нельзя заменить.")
     if (saved) {
         Button(enabled = enabled, onClick = { confirm = true }) { Text("Применить вариант") }
     } else {
-        Button(enabled = enabled && record != null && (name in all || all.size < 8), onClick = {
+        Button(enabled = enabled && record != null && name !in stale && (name in all || all.size < 8), onClick = {
             val value = requireNotNull(record)
             saving = true
             scope.launch {
@@ -115,15 +147,72 @@ internal fun ReaderEditor(prepared: OwnedSession.Prepared, busy: Boolean, apply:
         Text("Сохранено ${all.size} из 8")
         for ((label, raw) in all) {
             val restored = runCatching { ReaderSettings.decode(label, hash, raw, version) }.getOrNull()
-            TextButton(enabled = enabled, onClick = {
+            if (restored == null) {
+                TextButton(enabled = enabled && all.size < 8, onClick = { review(label, raw) }) {
+                    Text("Сравнить $label")
+                }
+            } else TextButton(enabled = enabled, onClick = {
                 name = label
-                draft = restored ?: defaults
-            }) { Text(if (restored == null) "$label · устарел или повреждён, пересоздать" else "Загрузить $label") }
+                draft = restored
+            }) { Text("Загрузить $label") }
         }
         TextButton(enabled = enabled && all.size < 8, onClick = {
             name = (1..8).map { "Вариант $it" }.first { it !in all }
             draft = defaults
         }) { Text("Новый вариант") }
+    }
+    pending?.let { dialog ->
+        val old = dialog.review.settings
+        val compatible = dialog.review.changes.values.all {
+            it == ReaderReview.Status.KEEP || it == ReaderReview.Status.DOMAIN_CHANGED
+        }
+        fun describe(value: ReaderSettings) =
+            (if (value.theme == "night") "Ночь" else "Сепия") + " · ${value.textSp} sp"
+        AlertDialog(onDismissRequest = { pending = null },
+            title = { Text("Сравнение настроек") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${dialog.source} · APK ${dialog.review.sourceVersion} · ${describe(old)}")
+                    Text("APK $version по умолчанию · ${describe(defaults)}")
+                    for ((field, status) in dialog.review.changes) {
+                        val key = if (field == ReaderSettings.Field.THEME) "Тема" else "Размер текста"
+                        val reason = when (status) {
+                            ReaderReview.Status.KEEP -> "можно сохранить"
+                            ReaderReview.Status.DOMAIN_CHANGED -> "список изменился, выбор допустим"
+                            ReaderReview.Status.RESELECT -> "нужно выбрать другое значение"
+                            ReaderReview.Status.ADDED -> "новое поле, нужен выбор"
+                            ReaderReview.Status.REMOVED -> "поле удалено"
+                            else -> "значение повреждено"
+                        }
+                        Text("$key — $reason")
+                    }
+                    Text(if (compatible) "Копия «${dialog.destination}» · ${describe(old)}. Исходник останется. Запуск отдельно."
+                        else "Перенос заблокирован. Создайте вариант вручную.")
+                }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Отмена") } },
+            confirmButton = {
+                if (compatible) TextButton(onClick = {
+                    pending = null
+                    saving = true
+                    scope.launch {
+                        try {
+                            records = withContext(Dispatchers.IO) {
+                                OwnedSession.prepare(context, prepared.choice, prepared)
+                                ReaderVariants.copyReviewed(context, dialog.source, dialog.raw,
+                                    dialog.destination, old.encode(dialog.destination, hash, version))
+                                ReaderVariants.list(context)
+                            }
+                            name = dialog.destination
+                            draft = old
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            error = "Копия не создана. Повторите анализ и сравнение."
+                        } finally { saving = false }
+                    }
+                }) { Text("Создать копию") }
+            })
     }
     if (confirm && saved) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text("Применить в рабочей читалке?") },

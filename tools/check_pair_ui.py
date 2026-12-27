@@ -85,7 +85,19 @@ if mode == "reader":
         sys.exit(0)
     if scenario in ("upgrade2", "upgrade4"):
         require_status("Устаревшие варианты: " + ("2" if scenario == "upgrade2" else "3"))
-        tap("Сохранить вариант")
+        if scenario == "upgrade2":
+            tap("Сравнить Вариант 1")
+            tap("Отмена")
+            require_status("Устаревшие варианты: 2")
+            tap("Сравнить Вариант 1")
+            shell("uiautomator", "dump", "/sdcard/review.xml")
+            review = shell("cat", "/sdcard/review.xml")
+            if "Вариант 3" not in review or "Вариант 1" not in review or "можно сохранить" not in review:
+                raise SystemExit("Missing compatibility summary")
+            tap("Создать копию")
+            print("Confirmed separate copy after cancellation")
+        else:
+            tap("Сохранить вариант")
     elif restore:
         tap("Загрузить Вариант 1")
     else:

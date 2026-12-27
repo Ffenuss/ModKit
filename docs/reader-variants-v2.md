@@ -72,3 +72,17 @@ This tests one specific race window between the preview and final
 confirmation. It does not schedule a replacement within the last few
 instructions of intent dispatch. No automated migration, deletion of
 Reader or silent reuse of old settings is permitted in this experiment.
+
+[Run 52121610632](https://github.com/Ffenuss/ModKit/actions/runs/52121610632)
+passed on API 29 (job 161167549305, personal UID 10153) and API 35
+(job 161167549861, personal UID 10216), x86_64, commit
+edfc7b4ba401b2183f379e621c263a46583fe327. Both jobs reported 41 JVM
+checks and INSTALL_FAILED_UPDATE_INCOMPATIBLE for the wrong signer.
+The pending version 1 confirmation was refused on version 2 with the
+launch count still 2. Two stale names remained. Confirming variant 3
+opened Night 24 sp. Version 3 was refused with count 3. Version 4
+showed three stale records and confirmed variant 4 opened Sepia 30 sp
+with count 4. Personal Day 24 sp and the marker survived. This supersedes
+the earlier pending status for emulator updates only. Run 52120325824
+stopped after replacement due to missing test command routing, corrected
+before the passing run. No physical device was used.
