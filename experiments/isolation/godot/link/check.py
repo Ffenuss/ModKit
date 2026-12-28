@@ -42,7 +42,7 @@ def create(key):
     if "mInputShown=true" in sh("dumpsys","input_method"):sh("input","keyevent","4")
     x,y,r,b=locate("android.widget.SeekBar")
     sh("input","tap",r-4 if key=="A" else x+4,(y+b)//2)
-    locate("Радиус · "+("36" if key=="A" else "20")+" px")
+    locate("Радиус · "+("36" if key=="A" else "20")+" px (20–36 px)\nРадиус цели в пикселях")
     tap("Сохранить")
     locate("Запустить "+key+" · "+names[key])
     assert not sh("pidof",pkg,"||","true")

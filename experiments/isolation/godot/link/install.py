@@ -1,7 +1,7 @@
 """Configure a fresh official 4.4.1 Android Gradle template before export."""
 from pathlib import Path
 import shutil
-source=Path(__file__).parent
+source=Path(__file__).resolve().parent
 project=Path("project")
 build=project/"android/build"
 assert (build/"build.gradle").is_file()

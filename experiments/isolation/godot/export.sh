@@ -77,6 +77,8 @@ PY
 if [[ "${ORBIT_SCRIPT:-}" == link ]]; then
     cd "$src/../../demo"
     python3 ../godot/link/catalog.py
+    javac --release 8 -d "$tmp/tests" Pin.java Schema.java Catalog.java ../godot/link/Reject.java
+    java -cp "$tmp/tests" dev.modkit.scanpreview.control.Reject
     bash manager.sh
     cp control.apk ../build/
 fi
