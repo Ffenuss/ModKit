@@ -1,0 +1,77 @@
+name: ModKit VM Test Linux personal profile
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/vm-test/**','.github/workflows/vm-test.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build one signed two-ABI APK
+        working-directory: experiments/vm-test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross flex bison bc libssl-dev libelf-dev
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash -n test.sh
+          bash build.sh
+          sudo chmod 666 /dev/kvm
+      - name: Test Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          ram-size: 3072M
+          target: default
+          disable-animations: true
+          script: bash experiments/vm-test/test.sh
+      - name: Test Android 10
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          ram-size: 3072M
+          target: default
+          avd-name: vmapi29
+          disable-animations: true
+          script: bash experiments/vm-test/test.sh
+      - name: Collect corresponding sources and license files
+        working-directory: experiments/vm-test
+        run: |
+          mkdir sources-kit
+          git -C ../.. archive --format=tar.gz -o experiments/vm-test/sources-kit/ModKit-source.tar.gz HEAD experiments/vm-test experiments/qemu .github/workflows/vm-test.yml
+          cp linux-6.12.19.tar.xz build-aarch64/*.tar.* sources-kit/
+          cp linux-6.12.19/.config sources-kit/linux.config
+          cp linux-6.12.19/COPYING sources-kit/Linux-COPYING
+          cp build-aarch64/qemu-9.2.0/COPYING sources-kit/QEMU-COPYING
+          aarch64-linux-gnu-gcc -Os -c init.c -o sources-kit/init.o
+          dpkg-query -W libc6-dev-arm64-cross gcc-aarch64-linux-gnu > sources-kit/toolchain.txt
+          cp sources-kit/*COPYING kit/
+          (cd sources-kit && sha256sum * > ../sources.sha256)
+          cp sources.sha256 kit/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModKit-VM-Test-Sources
+          path: experiments/vm-test/sources-kit/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModKit-VM-Test-1.0
+          path: experiments/vm-test/kit/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VM-Test-Screens
+          path: experiments/vm-test/*.png
+          if-no-files-found: ignore

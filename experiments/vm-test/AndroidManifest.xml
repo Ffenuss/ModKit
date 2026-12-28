@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="1" android:versionName="1.0" package="org.modkit.vmtest.linux01">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <application android:allowBackup="false" android:extractNativeLibs="true"
+      android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar"
+      android:icon="@drawable/vm" android:label="ModKit VM Test">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
