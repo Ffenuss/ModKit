@@ -1,0 +1,28 @@
+CI 52288275239 arm64-v8a
+2cf92854dbba2b8e8fe4e11a72708c9cc2fab4a875e6cc8058c1d38c19b89b33  build/libgfxstream_backend.so
+CI 52288275239 x86_64
+58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd  gfxstream/LICENSE
+9ff5e828f77b98f721353c05a533abc7e4eed70aa0f869fdcf6dcfdec5789667  gfxstream/CMakeLists.txt
+af0277ffd3756c4c1047071742c362ef1b3f036552eefad98980266fc4660e9c  headers/cutils/native_handle.h
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  build/libgfxstream_backend.so
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  lib/x86_64/libgfxstream_backend.so
+a6967369ee06b99903b9613ddbbcab9b5200f4bea7569318a6f8f130ea7a60ed  lib/x86_64/librender.so
+6931451728e625730a39afcf4d48583eca7c822f022693169ef1a1a68609696a  probe.apk
+12-28 11:49:30.112  2205  2205 I GFXSTREAM: [virtio_gpu_gfxstream_renderer.cpp(978)] Gfxstream initialized successfully!
+12-28 11:49:30.119  2188  2207 I HostEGL : gfxstream RGBA roundtrip=16384 bytes
+12-28 11:49:29.814  2188  2207 I HostEGL : backend loaded with stream_renderer_init
+12-28 11:49:30.010  2188  2207 I HostEGL : Vk status=0 devices=0
+12-28 11:49:30.044  2188  2207 I HostEGL : EGL 1.4 config=2 GLES=OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) renderer=Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-28 11:49:30.048  2188  2204 I HostEGL : frame=0 sha256=6c2550a498a82ffe308431f30690c415b56552b343892fbc9cfcb81f7a10227c elapsedMs=302
+12-28 11:49:30.048  2188  2207 I HostEGL : renderer maxRSSKiB=107296
+12-28 11:49:30.049  2188  2204 I HostEGL : frame=1 sha256=c50e8700927722ea542a693abe840e1314a90ef551890104dca64fd2c244459b elapsedMs=302
+12-28 11:49:30.112  2188  2207 I HostEGL : stream_renderer_init=0
+12-28 11:49:30.119  2188  2207 I HostEGL : gfxstream RGBA roundtrip=16384 bytes
+12-28 11:49:30.133  2188  2207 I HostEGL : backend maxRSSKiB=107296
+12-28 11:49:30.140  2188  2204 I HostEGL : PASS
+CI 52294170253 aarch64
+CONFIG_VHOST_USER_VSOCK=y
+1432301376e2468908d47441588e0c1a73276a7c8f2d2f36328d65f5fd7129d5  qemu-system-aarch64
+CI 52294170253 x86_64
+CONFIG_VHOST_USER_VSOCK=y
+9638cb810e740755e5b7e7293ce9b79b0ea149a5b7b7be6d0fb364dcf0f9194c  qemu-system-aarch64
