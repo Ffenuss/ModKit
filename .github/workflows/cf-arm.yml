@@ -17,7 +17,20 @@ jobs:
       - name: Verify and stage disposable guest and native tools
         working-directory: experiments/cf-arm
         run: |
-          if ! command -v strace; then sudo apt-get update -qq && sudo apt-get install -y strace; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y strace libwayland-server0 libwayland-client0 libegl1 libgbm1 libxkbcommon0 libgl1 libvulkan1 libasound2t64
+          curl -fsSL --retry 2 https://api.github.com/repos/google/android-cuttlefish/releases/latest > release.json
+          jq -r '.tag_name, (.assets[]|select(.name|test("arm64.*deb$"))|[.name,.digest]|@tsv)' release.json
+          jq -e '.assets[]|select(.name|test("^cuttlefish-base_.*arm64.deb$"))' release.json > package.json
+          url=$(jq -r .browser_download_url package.json)
+          [[ $url == https://github.com/google/android-cuttlefish/releases/download/* ]]
+          curl -fsSL --retry 2 "$url" -o base.deb
+          echo "$(jq -r .digest package.json | sed 's/^sha256://')  base.deb" | sha256sum -c -
+          dpkg-deb -x base.deb base
+          test ! -e /usr/lib/cuttlefish-common
+          sudo cp -a base/usr/lib/cuttlefish-common /usr/lib/
+          /usr/lib/cuttlefish-common/bin/capability_query.py qemu_cli
+          sha256sum /usr/lib/cuttlefish-common/bin/capability_query.py
           uname -m
           df -B1 .
           grep MemTotal /proc/meminfo

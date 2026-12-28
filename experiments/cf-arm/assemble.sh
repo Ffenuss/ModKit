@@ -16,6 +16,7 @@ test "$(uname -m)" = aarch64
 ulimit -c 0
 ls -l /dev/kvm /dev/vhost-vsock /dev/net/tun /dev/vsock || true
 find tools -iname '*.efi' -o -name '*gbl*' -o -name '*capability*' -o -name 'qemu-system-aarch64'
+ldd tools/bin/aarch64-linux-gnu/qemu/qemu-system-aarch64 | grep 'not found' || true
 tools/bin/aarch64-linux-gnu/qemu/qemu-system-aarch64 --version || true
 grep -hE 'Flags|Features' /proc/cpuinfo | head -1 || true
 strings tools/lib64/libcuttlefish_host_config.so | grep -E 'capability_query|/dev/kvm|/usr/lib/cuttlefish' | head -8 || true
