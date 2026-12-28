@@ -38,7 +38,14 @@ def choose(slot,hits):
     for _ in range(12):
         sh("uiautomator","dump","/data/local/tmp/choice.xml")
         tree=ET.fromstring(sh("cat","/data/local/tmp/choice.xml"))
-        node=next((v for v in tree.iter("node") if v.get("text","").casefold()==label.casefold()),None)
+        # Android 15's first fullscreen tutorial can cover the game dialog on a fresh AVD.
+        system={v.get("text"):v for v in tree.iter("node") if v.get("package")=="android"}
+        if "Viewing full screen" in system and "Got it" in system:
+            x,y,r,b=map(int,re.findall(r"\d+",system["Got it"].get("bounds")))
+            sh("input","tap",(x+r)//2,(y+b)//2)
+            print("Fullscreen tutorial acknowledged",flush=True)
+            continue
+        node=next((v for v in tree.iter("node") if v.get("package")==pkg and v.get("text","").casefold()==label.casefold()),None)
         if node is not None:break
     assert node is not None, ([(e.get("text"),e.get("package")) for e in tree.iter("node")][-15:], logs()[-2000:])
     assert "ORBIT_READY" not in logs()
