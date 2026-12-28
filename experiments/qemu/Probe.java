@@ -162,6 +162,6 @@ public final class Probe extends Activity {
             } finally { image.delete(); }
             linuxProbe();
             Log.i(TAG, "PASS");
-        } catch (Exception e) { Log.e(TAG, "FAIL", e); }
+        } catch (Exception e) { if (stopped) Log.i(TAG, "Activity closed, cancelled"); else Log.e(TAG, "FAIL", e); }
     }
 }
