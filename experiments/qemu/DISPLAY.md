@@ -1,3 +1,21 @@
+# Установлена причина SIGABRT SurfaceFlinger
+
+[Код 0ca5c64](https://github.com/Ffenuss/ModKit/commit/0ca5c64efb9a29242a6cb97adf1901d16f501879) · [CI 52277889581](https://github.com/Ffenuss/ModKit/actions/runs/52277889581/job/161670581363) · [выдержки из журналов](display-52277889581.txt)
+
+[Исходная ошибка 52262188551](RUN-52262188551.md) произошла при подготовке теста. [Исправленный одиночный запуск](https://github.com/Ffenuss/ModKit/actions/runs/52275002834) — три запуска за 95,002 с, [повтор](https://github.com/Ffenuss/ModKit/actions/runs/52277574053) — три за 95,019 с. Это успешное наблюдение сбоя.
+
+[Инвентаризация SDK](https://github.com/Ffenuss/ModKit/actions/runs/52277574100) показала штатную службу goldfish-logcat с выводом на /dev/hvc1, ro.hardware.egl по умолчанию emulation, gralloc ranchu и libEGL_emulation.so. Предупреждения debugfs при копировании владельцев на CI не препятствовали чтению конфигурации. [Probe.java](Probe.java) теперь подаёт два порта virtio-serial, hvc0 без ввода, hvc1 для ошибок гостя. Файл не экспортируется. В CI отправлены отобранные диагностические строки. Время записей GuestDisplay относится к чтению после остановки, для хронологии использовать SF_EVENT.
+
+На внешнем x86_64 API 35 с AArch64-гостем, 2048 МиБ, 1 vCPU, virtio-gpu 2D и прежними SDK-образами получены 188933 байта hvc1. cryptfs init_user0 завершился со статусом 0 через 48,743 с. Первый SurfaceFlinger PID 389 через 85,900 с. В следующие 95,009 с — семь запусков и шесть пар SIGABRT SurfaceFlinger / SIGKILL Zygote. QEMU оставался жив. Наибольшие наблюдаемые RSS QEMU 1748744 КиБ, Activity 150944 КиБ. Измерения ps не означают PSS. ARM64 хоста только слинкован.
+
+1. У allocator и SurfaceFlinger недоступны оба транспорта vsock и goldfish_pipe. EGL_emulation не устанавливает соединение с хостом.
+2. У tid 436 eglGetConfigs и eglChooseConfig возвращают 0x3001 EGL_NOT_INITIALIZED. Текст abort — no suitable EGLConfig found. Стек ведёт в SkiaGLRenderEngine::chooseEglConfig PID 389. Ошибка ro.sf.lcd_density и отдельная авария HAL датчиков не объясняют этот стек.
+3. Штатное правило onrestart перезапускает Zygote. Стабильность процессов, SystemServer и кадр не доказаны. Команда scanout или flush сама по себе не будет достаточным свидетельством содержимого кадра.
+
+**Граница текущего хоста.** Устройство virtio-gpu 2D не реализует протокол OpenGL ES Android Emulator. Встроенного сервера GLES на хосте здесь нет. Изменением плотности, RAM, переменной EGL или добавлением пустого порта такой сервер не создать. Не менять AVB, SELinux, FBE, Keystore или onrestart. Проверка заголовка vbmeta по-прежнему не подтверждает доверенную загрузку.
+
+**Следующее испытание.** До очередной полной загрузки проверить сборку [официального gfxstream](https://android.googlesource.com/platform/hardware/google/gfxstream/) для NDK и поддержку конкретного транспорта клиентом SDK. Минимальный критерий — реальное соединение собственного клиента с программным хостовым рендерером и получение EGLConfig для RGBA8888. Если backend требует неподдерживаемой среды, собрать согласованный AOSP target с гостевым программным EGL, совместимыми allocator, mapper и DRM Composer. Проверять на собственном тесте считывание непустого кадра, затем две выборки живых служб с интервалом не менее 90 с. Никаких изменений системных образов в этом checkpoint.
+
 # Графика ranchu — первый тест virtio-gpu
 
 [4860c65](https://github.com/Ffenuss/ModKit/commit/4860c6545c8f60113f2e74d00120c1320bab8d45) · [CI 52259566037](https://github.com/Ffenuss/ModKit/actions/runs/52259566037) · [выдержки](display-ci.log.txt) · [контроль до GPU](ZYGOTE.md)

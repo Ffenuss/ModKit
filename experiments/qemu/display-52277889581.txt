@@ -1,0 +1,41 @@
+12-28 10:49:07.101  2260  2280 I ModKitQemu: SF_START index=1 bootMs=85900
+12-28 10:49:21.545  2260  2280 I ModKitQemu: SF_EVENT [  100.001204][    T1] init: Service 'surfaceflinger' (pid 389) received signal 6
+12-28 10:49:23.100  2260  2280 I ModKitQemu: SF_EVENT [  101.568268][    T1] init: Service 'zygote' (pid 314) received signal 9
+12-28 10:49:28.880  2260  2280 I ModKitQemu: SF_START index=2 bootMs=107679
+12-28 10:49:39.478  2260  2280 I ModKitQemu: SF_EVENT [  117.939605][    T1] init: Service 'surfaceflinger' (pid 490) received signal 6
+12-28 10:49:40.165  2260  2280 I ModKitQemu: SF_EVENT [  118.636612][    T1] init: Service 'zygote' (pid 478) received signal 9
+12-28 10:49:42.461  2260  2280 I ModKitQemu: SF_START index=3 bootMs=121260
+12-28 10:49:52.856  2260  2280 I ModKitQemu: SF_EVENT [  131.326579][    T1] init: Service 'surfaceflinger' (pid 560) received signal 6
+12-28 10:49:53.566  2260  2280 I ModKitQemu: SF_EVENT [  132.038349][    T1] init: Service 'zygote' (pid 555) received signal 9
+12-28 10:49:55.829  2260  2280 I ModKitQemu: SF_START index=4 bootMs=134628
+12-28 10:50:06.364  2260  2280 I ModKitQemu: SF_EVENT [  144.831439][    T1] init: Service 'surfaceflinger' (pid 622) received signal 6
+12-28 10:50:07.031  2260  2280 I ModKitQemu: SF_EVENT [  145.505111][    T1] init: Service 'zygote' (pid 617) received signal 9
+12-28 10:50:09.247  2260  2280 I ModKitQemu: SF_START index=5 bootMs=148046
+12-28 10:50:19.740  2260  2280 I ModKitQemu: SF_EVENT [  158.209090][    T1] init: Service 'surfaceflinger' (pid 689) received signal 6
+12-28 10:50:20.429  2260  2280 I ModKitQemu: SF_EVENT [  158.887747][    T1] init: Service 'zygote' (pid 684) received signal 9
+12-28 10:50:23.040  2260  2280 I ModKitQemu: SF_START index=6 bootMs=161839
+12-28 10:50:33.772  2260  2280 I ModKitQemu: SF_EVENT [  172.235160][    T1] init: Service 'surfaceflinger' (pid 754) received signal 6
+12-28 10:50:34.440  2260  2280 I ModKitQemu: SF_EVENT [  172.907004][    T1] init: Service 'zygote' (pid 749) received signal 9
+12-28 10:50:36.944  2260  2280 I ModKitQemu: SF_START index=7 bootMs=175743
+12-28 10:50:42.110  2260  2280 I ModKitQemu: AOSP_END lines=3241 alive=true sfMs=95009 launches=7
+12-28 10:50:42.211  2260  2280 I ModKitQemu: HVC1 bytes=188933
+12-28 10:50:42.215  2260  2280 I GuestDisplay: android.hardware.graphics.allocator@3.0-service.ranchu: open_verbose_path:56: Could not open '/dev/goldfish_pipe_dprctd': No such file or directory
+12-28 10:50:42.215  2260  2280 I GuestDisplay: android.hardware.graphics.allocator@3.0-service.ranchu: open_verbose:128: both vsock and goldfish_pipe paths failed
+12-28 10:50:42.216  2260  2280 I GuestDisplay: DEBUG   : Abort message: 'MultihalSensors:64: sensors transport is not opened'
+12-28 10:50:42.220  2260  2280 I GuestDisplay: SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-28 10:50:42.220  2260  2280 I GuestDisplay: surfaceflinger: open_verbose_path:56: Could not open '/dev/goldfish_pipe_dprctd': No such file or directory
+12-28 10:50:42.220  2260  2280 I GuestDisplay: surfaceflinger: open_verbose:128: both vsock and goldfish_pipe paths failed
+12-28 10:50:42.220  2260  2280 I GuestDisplay: surfaceflinger: connect: failed to connect to opengles pipe
+12-28 10:50:42.220  2260  2280 I GuestDisplay: EGL_emulation: Failed to establish connection with the host
+12-28 10:50:42.220  2260  2280 I GuestDisplay: EGL_emulation: tid 436: eglGetConfigs(1167): error 0x3001 (EGL_NOT_INITIALIZED)
+12-28 10:50:42.220  2260  2280 I GuestDisplay: EGL_emulation: tid 436: eglChooseConfig(1189): error 0x3001 (EGL_NOT_INITIALIZED)
+12-28 10:50:42.221  2260  2280 I GuestDisplay: RenderEngine: no suitable EGLConfig found, giving up (format: 1, vendor: Android, version: 1.4 Android META-EGL, extensions: EGL_ANDROID_front_buffer_auto_refresh EGL_ANDROID_get_native_client_buffer EGL_ANDROID_presentation_time EGL_EXT_surface_CTA861_3_metadata EGL_EXT_surface_SMPTE2086_metadata EGL_KHR_get_all_proc_addresses EGL_KHR_swap_buffers_with_damage EGL_ANDROID_get_frame_timestamps , Client API: OpenGL_ES)
+12-28 10:50:42.221  2260  2280 I GuestDisplay: libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 436 (surfaceflinger), pid 389 (surfaceflinger)
+12-28 10:50:42.222  2260  2280 I GuestDisplay: DEBUG   : Abort message: 'no suitable EGLConfig found, giving up (format: 1, vendor: Android, version: 1.4 Android META-EGL, extensions: EGL_ANDROID_front_buffer_auto_refresh EGL_ANDROID_get_native_client_buffer EGL_ANDROID_presentation_time EGL_EXT_surface_CTA861_3_metadata EGL_EXT_surface_SMPTE2086_metadata EGL_KHR_get_all_proc_addresses EGL_KHR_swap_buffers_with_damage EGL_ANDROID_get_frame_timestamps , Client API: OpenGL_ES)'
+12-28 10:50:42.223  2260  2280 I GuestDisplay: DEBUG   :       #03 pc 00000000004583f4  /system/bin/surfaceflinger (android::renderengine::skia::SkiaGLRenderEngine::chooseEglConfig(void*, int, bool)+600) (BuildId: a3d33a916dabda58fb0b2504a8067361)
+Max sampled RSS KiB 2260 150944
+Max sampled RSS KiB 2281 38980
+Max sampled RSS KiB 2296 15360
+Max sampled RSS KiB 2319 76084
+Max sampled RSS KiB 2321 77408
+Max sampled RSS KiB 2334 1748744
