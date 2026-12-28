@@ -25,7 +25,8 @@ mkdir observation
 cd observation
 report() {
     grep -ahiE 'fatal|failed|not found|unknown|error|invalid|Check failed' secure.log monitor.log | grep -viE 'password|secret|token|credential|private key|key material' | head -14 | cut -c1-210 || true
-    grep -ahiE 'U-Boot [0-9]|virtio-blk#|Loading Boot|Failed to get blk|bootconfig|[Aa][Vv][Bb]|no supplementary|missing rng|EFI boot|linux version|kernel panic|init first stage|init second stage|fs_mgr|init:.*failed|unknown option|error|failed|cannot|invalid|not found|resetting|could not|unsupported' serial hvc* kernel.log ../kernel.log monitor.log | grep -viE 'password|secret|token|credential|private key' | tail -60 | cut -c1-240 || true
+    grep -ahiE 'U-Boot [0-9]|virtio.*(console|serial)|oemlock|booting|starting kernel|android boot|secure boot|verified|GBL|Loading Boot|Failed to get blk|bootconfig|[Aa][Vv][Bb]|no supplementary|missing rng|EFI boot|linux version|kernel panic|init first stage|init second stage|fs_mgr|init:.*failed|unknown option|error|failed|cannot|invalid|not found|resetting|could not|unsupported' serial hvc* kernel.log ../kernel.log monitor.log | grep -viE 'password|secret|token|credential|private key' | tail -60 | cut -c1-240 || true
+    find .. -iname '*kernel*.log' -type f -exec grep -ahEi 'Linux version|init first stage|init second stage|kernel panic' {} + | head -10 || true
     head -5 serial | cut -c1-180
     grep -E 'Maximum resident|Elapsed' time.log || true
     (cd ..; sha256sum -c before.sha)
@@ -33,7 +34,7 @@ report() {
 trap report EXIT
 /usr/bin/time -v -o time.log timeout 120 python3 "$driver" "$q" -machine virt,gic-version=3 -accel tcg,split-wx=on -cpu max -m 4096 -smp 4 \
     -nodefaults -no-reboot -nic none -monitor none -serial stdio -display none -bios "$bios" \
-    -device virtio-gpu-pci -device virtio-serial-pci-non-transitional,id=logs,max_ports=32 \
+    -device virtio-gpu-pci \
     -drive file=../os_composite.img,format=raw,if=none,snapshot=on,id=os \
     -device virtio-blk-pci-non-transitional,drive=os,bootindex=1 \
     -drive file=../persistent_composite_overlay.img,format=qcow2,if=none,snapshot=on,id=persist \
@@ -41,4 +42,5 @@ trap report EXIT
     -drive file=../sdcard_overlay.img,format=qcow2,if=none,snapshot=on,id=sd \
     -device virtio-blk-pci-non-transitional,drive=sd \
     -object rng-random,id=objrng0,filename=/dev/urandom -device virtio-rng-pci-non-transitional,rng=objrng0
-grep -ah 'Linux version ' serial hvc* kernel.log ../kernel.log monitor.log 2>/dev/null | grep -m1 'Linux version ' || { grep -aq 'Linux version ' serial || grep -aq 'Linux version ' ../kernel.log; }
+find .. -type f \( -name serial -o -iname '*kernel*.log' -o -name monitor.log \) -exec grep -ah 'Linux version ' {} + > linux-lines
+test -s linux-lines

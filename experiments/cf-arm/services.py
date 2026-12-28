@@ -38,7 +38,8 @@ for i in range(18):
         ch = 'file,id=c0,path=kernel.fifo'
     else:
         ch = f'file,id=c{i},path=hvc{i}'
-    ports.extend(['-chardev',ch,'-device',f'virtconsole,bus=logs.0,nr={i},chardev=c{i}'])
+    ports.extend(['-device',f'virtio-serial-pci-non-transitional,id=logs{i},max_ports=1',
+                  '-chardev',ch,'-device',f'virtconsole,bus=logs{i}.0,nr=0,chardev=c{i}'])
 
 conf = socket.socket(socket.AF_UNIX)
 conf.bind('confui.sock')
