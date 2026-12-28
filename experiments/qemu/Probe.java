@@ -150,15 +150,15 @@ public final class Probe extends Activity {
             "-m","1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
             "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
             "-kernel","kernel","-initrd","ramdisk.img",
-            "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=a003e00.virtio_mmio,a003c00.virtio_mmio,a003800.virtio_mmio panic=0",
+            "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=a003a00.virtio_mmio,a003c00.virtio_mmio,pci0000:00/0000:00:02.0 panic=0",
             "-drive","if=none,file=system.img,format=raw,readonly=on,id=sys",
-            "-device","virtio-blk-device,bus=virtio-mmio-bus.31,drive=sys",
+            "-device","virtio-blk-device,bus=virtio-mmio-bus.29,drive=sys",
             "-drive","if=none,file=vendor.img,format=raw,readonly=on,id=vendor",
-            "-device","virtio-blk-device,bus=virtio-mmio-bus.28,drive=vendor",
+            "-device","virtio-blk-pci,addr=0x2,drive=vendor",
             "-drive","if=none,file="+metadata.getName()+",format=raw,id=meta",
             "-device","virtio-blk-device,bus=virtio-mmio-bus.30,drive=meta",
             "-drive","if=none,file=userdata.raw,format=raw,id=data",
-            "-device","virtio-blk-device,bus=virtio-mmio-bus.29,drive=data")
+            "-device","virtio-blk-device,bus=virtio-mmio-bus.31,drive=data")
             .directory(dir).redirectErrorStream(true).start();
         Log.i(TAG,"AOSP_START");
         try (BufferedReader br = new BufferedReader(new InputStreamReader(vm.getInputStream()))) {

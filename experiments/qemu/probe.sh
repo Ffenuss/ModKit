@@ -55,6 +55,7 @@ grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.lo
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
 grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
 grep -Ei 'super|vbmeta|init:|mapped|dm-|EXT4|erofs|avb|verity|selinux|zygote|reboot:' serial.log | head -115 || true
+grep -Ei 'virtio_blk.*logical blocks|init_user0|mountFstab|encryptFstab|metadata_encryption|mount.* /data|keymaster|fscrypt|enforcing=1|start.*service .zygote' serial.log | head -90 || true
 grep -Ei 'vdc|vdd|init_user0|vold:|vold/|fscrypt|keymint|keymaster|keystore|zygote|artd|dex2oat|enforcing=|failed to read vbmeta' serial.log | tail -100 || true
 tail -35 serial.log
 if test "$(disk_hash)" != "$(cat userdata.sha)"; then echo "userdata changed"; fi
