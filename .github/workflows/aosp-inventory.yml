@@ -28,10 +28,23 @@ jobs:
           unzip -l arm64-v8a-35_r02.zip | grep -E 'img$|kernel|ramdisk|NOTICE|properties' | head -30
           sudo apt-get update -qq
           sudo apt-get install -y lz4 cpio
+          echo '1e6ae4fca6449c07278a333311f0ef29c5101d1e3e18ba48fbe9bd2dc5006926  arm64-v8a-35_r02.zip' | sha256sum -c -
           unzip -j arm64-v8a-35_r02.zip '*/ramdisk.img' '*/system.img' '*/vendor.img' '*/encryptionkey.img'
-          lz4 -dc ramdisk.img > init.cpio
-          cpio -it < init.cpio | grep -E 'fstab|first_stage|bootconfig'
-          cpio -i --to-stdout '*fstab*' < init.cpio | grep -v '^#'
           for image in system.img vendor.img encryptionkey.img; do
-            sfdisk -d "$image" | grep 'name=' | sed -E 's/.*name=//'
+              sfdisk -d "$image" | grep 'name=' | sed -E 's/.*name=//' || true
           done
+          # SDK ramdisk consists of concatenated legacy LZ4 archives.
+          python3 - <<'PY'
+          import subprocess, pathlib, re
+          data=pathlib.Path('ramdisk.img').read_bytes()
+          magic=bytes.fromhex('02214c18')
+          for chunk in data.split(magic)[1:]:
+              raw=subprocess.run(['lz4','-dc'],input=magic+chunk,stdout=subprocess.PIPE).stdout
+              for match in re.finditer(b'07070[12][0-9A-Fa-f]{104}',raw):
+                  hdr=match.group()
+                  start=match.end()
+                  name=raw[start:start+int(hdr[94:102],16)-1]
+                  if b'fstab' in name:
+                      off=(start+len(name)+4)&~3
+                      print(name,raw[off:off+int(hdr[54:62],16)].decode(errors='replace')[:3500])
+          PY
