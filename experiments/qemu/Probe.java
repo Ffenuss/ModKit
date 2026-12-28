@@ -164,7 +164,10 @@ public final class Probe extends Activity {
         Log.i(TAG,"AOSP_START");
         try (BufferedReader br = new BufferedReader(new InputStreamReader(vm.getInputStream()))) {
             int lines = 0;
-            while (!stopped && android.os.SystemClock.elapsedRealtime()-start < 140000) {
+            long firstSf = -1;
+            int launches = 0;
+            long deadline = start + 300000;
+            while (!stopped && android.os.SystemClock.elapsedRealtime() < deadline) {
                 if (!br.ready()) {
                     if (!vm.isAlive()) break;
                     Thread.sleep(20);
@@ -172,9 +175,21 @@ public final class Probe extends Activity {
                 }
                 String line = br.readLine();
                 if (line == null) break;
+                if (line.contains("started service 'surfaceflinger' has pid ")) {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (firstSf < 0) {
+                        firstSf = now;
+                        deadline = Math.min(deadline, now + 95000);
+                    }
+                    Log.i(TAG, "SF_START index="+(++launches)+" bootMs="+(now-start));
+                }
+                if (line.contains("Service 'surfaceflinger' (pid") || line.contains("Service 'zygote' (pid"))
+                    Log.i(TAG, "SF_EVENT "+line.substring(0, Math.min(240,line.length())));
                 if (++lines <= 1400 || (lines <= 9000 && line.matches("(?i).*(vdc|vold|zygote|artd|dex2oat|keymint|keystore|reboot|fatal|fscrypt|panic|oom|out of memory|kill|lmk|signal|onrestart|netd|surfaceflinger|composer|gralloc|egl|hwc|mapper|allocator|renderengine|gpu|vulkan|drm|gfxstream|goldfish|libgles|display|debug:|composer|system.server|systemserver|boot_completed|watchdog|pressure|memcg|lowmemory|restart|crash|abort|tombstone|exited with status).*"))) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
             }
-            Log.i(TAG,"AOSP_END lines="+lines+" alive="+vm.isAlive());
+            long duration = firstSf < 0 ? 0 : android.os.SystemClock.elapsedRealtime()-firstSf;
+            Log.i(TAG,"AOSP_END lines="+lines+" alive="+vm.isAlive()+" sfMs="+duration+" launches="+launches);
+            if (duration < 90000 || !vm.isAlive()) throw new IOException("incomplete SurfaceFlinger observation");
         } finally {
             vm.destroyForcibly();
             vm.waitFor(3,java.util.concurrent.TimeUnit.SECONDS);

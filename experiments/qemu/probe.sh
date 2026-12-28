@@ -22,7 +22,7 @@ verify_inputs() {
 }
 verify_inputs
 adb push blank.gz /data/local/tmp/modkit-blank.gz
-for ram in 1024 2048; do
+for ram in ${PROBE_RAM:-1024 2048}; do
 echo "BEGIN RAM=$ram"
 if [[ "$ram" = 2048 ]]; then
     adb shell am force-stop "$pkg"
@@ -40,14 +40,14 @@ stream=$!
 adb shell am start -W -n "$pkg/.Probe"
 parent=$(adb shell pidof "$pkg" | tr -d '\r')
 (
-    for n in {1..170}; do
+    for n in {1..330}; do
         [[ ! -f "end-$ram" ]] || break
         adb shell ps -A -o PID,PPID,RSS,NAME | awk -v p="$parent" -v n="$n" '$1==p || $2==p {print "rssSample",n,$0}'
         sleep 1
     done
 ) > memory.log &
 sampler=$!
-for i in {1..200}; do
+for i in {1..325}; do
     adb logcat -d -s ModKitQemu AndroidRuntime libc > probe.log
     if grep -qE 'ModKitQemu.*(PASS|FAIL)' probe.log; then break; fi
     if grep -q AOSP_START probe.log && (( i <= 9 || i % 10 == 0 )); then
@@ -65,6 +65,7 @@ wait "$sampler"
 kill "$stream" || true
 wait "$stream" || true
 awk '$2%5==0 && $6=="libqemu.so"' memory.log
+grep -E 'SF_START|SF_EVENT|AOSP_END' probe.log || true
 tail -80 probe.log
 awk '{if($5>max[$3])max[$3]=$5} END {for(pid in max)print "Max sampled RSS KiB",pid,max[pid]}' memory.log
 head -26 memory.log

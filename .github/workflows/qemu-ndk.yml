@@ -52,4 +52,4 @@ jobs:
           disk-size: 8G
           target: default
           disable-animations: true
-          script: bash experiments/qemu/probe.sh
+          script: PROBE_RAM=2048 timeout 420s bash experiments/qemu/probe.sh
