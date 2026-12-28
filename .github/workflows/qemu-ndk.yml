@@ -25,3 +25,21 @@ jobs:
           source "$RUNNER_TEMP/tools/bin/activate"
           pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
           bash build.sh "${{ matrix.cpu }}"
+      - name: Package private Android test
+        if: matrix.cpu == 'x86_64'
+        working-directory: experiments/qemu
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash package.sh
+      - name: Enable runner KVM for outer emulator
+        if: matrix.cpu == 'x86_64'
+        run: sudo chmod 666 /dev/kvm
+      - name: Guest commands and independent RAM
+        if: matrix.cpu == 'x86_64'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash experiments/qemu/probe.sh
