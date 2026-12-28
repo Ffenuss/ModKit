@@ -39,7 +39,12 @@ import subprocess, pathlib, re
 data=pathlib.Path('ramdisk.img').read_bytes()
 magic=bytes.fromhex('02214c18')
 for chunk in data.split(magic)[1:]:
-    raw=subprocess.run(['lz4','-dc'],input=magic+chunk,stdout=subprocess.PIPE).stdout
+    end=0
+    while end+4<=len(chunk):
+        size=int.from_bytes(chunk[end:end+4],'little')
+        if size==0 or end+4+size>len(chunk): break
+        end+=4+size
+    raw=subprocess.run(['lz4','-dc'],input=magic+chunk[:end],stdout=subprocess.PIPE,check=True).stdout
     for match in re.finditer(b'07070[12][0-9A-Fa-f]{104}',raw):
         hdr=match.group()
         start=match.end()

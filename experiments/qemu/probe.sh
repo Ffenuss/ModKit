@@ -48,6 +48,7 @@ adb logcat -d -s AospBoot > serial.log
 grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.log | head -45 || true
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
 grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
+grep -Ei 'super|vbmeta|init:|mapped|dm-|EXT4|erofs|avb|verity|selinux|zygote|reboot:' serial.log | head -115 || true
 tail -35 serial.log
 verify_inputs
 grep -q 'ModKitQemu.*PASS' probe.log
