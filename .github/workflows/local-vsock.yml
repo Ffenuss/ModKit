@@ -6,18 +6,62 @@ on:
 permissions:
   contents: read
 jobs:
-  backend:
+  cross:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        cpu: [aarch64, x86_64]
+        cpu: [x86_64]
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - working-directory: experiments/vsock
+      - name: Locked UDS backend
+        working-directory: experiments/vsock
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          bash build.sh x86_64
+      - name: Cross compile system emulator
+        working-directory: experiments/qemu
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
-          bash build.sh "${{ matrix.cpu }}"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path('build.sh').read_text().replace('linux-android29-clang','linux-android30-clang')
+          patch="""cd ../qemu-9.2.0/subprojects/libvhost-user
+          echo "add_project_arguments('-I$PWD/../../linux-headers', language: 'c')" > android-headers.tmp
+          sed -i '/^cc = meson.get_compiler/r android-headers.tmp' meson.build
+          cd -
+          """
+          Path("transport.sh").write_text(src.replace("../qemu-9.2.0/configure ",patch+"../qemu-9.2.0/configure --enable-vhost-user "))
+          PY
+          bash transport.sh "${{ matrix.cpu }}"
+          cd build-${{ matrix.cpu }}/qbuild
+          grep -E '^CONFIG_VHOST_USER_VSOCK(=y| 1)' aarch64-softmmu-config-devices.mak || grep '^#define CONFIG_VHOST_USER_VSOCK 1' aarch64-softmmu-config-devices.h
+          sha256sum qemu-system-aarch64
+          ninja -t commands qemu-system-aarch64 | grep 'vhost-user-vsock.c.o' | cut -c1-120
+      - name: Guest OS
+        working-directory: experiments/vsock
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross flex bison bc libssl-dev libelf-dev
+          sed -e 's/in ARCH_VIRT/in NET VSOCKETS VIRTIO_VSOCKETS ARCH_VIRT/' -e 's/in SERIAL_AMBA/in VIRTIO_VSOCKETS SERIAL_AMBA/' ../qemu/linux.sh > linux.sh
+          bash linux.sh
+      - name: Android gfxstream
+        working-directory: experiments/gfx
+        run: bash backend.sh x86_64
+      - name: Package private probe
+        working-directory: experiments/vsock
+        run: |
+          bash package.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          script: bash experiments/vsock/test.sh
