@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-adb install experiments/rutatest/probe.apk
+adb install experiments/rutabaga/probe.apk
 sleep 4
 adb logcat -c
 adb shell am start -W -n org.modkit.rutatest/.Probe
