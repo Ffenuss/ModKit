@@ -1,0 +1,47 @@
+name: Cuttlefish 17174557 read-only AVB audit
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/cf-avb/**','.github/workflows/cf-avb.yml']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and stage disposable guest and native tools
+        working-directory: experiments/cf-arm
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y android-sdk-libsparse-utils strace libwayland-server0 libwayland-client0 libegl1 libgbm1 libxkbcommon0 libgl1 libvulkan1 libasound2t64
+          curl -fsSL --retry 2 https://us-apt.pkg.dev/doc/repo-signing-key.gpg | gpg --dearmor > registry.gpg
+          sudo install -m 644 registry.gpg /usr/share/keyrings/cvd-registry.gpg
+          echo 'deb [arch=arm64 signed-by=/usr/share/keyrings/cvd-registry.gpg] https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main' | sudo tee /etc/apt/sources.list.d/cvd.list
+          sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/cvd.list -o Dir::Etc::sourceparts=- 
+          apt-cache policy cuttlefish-base
+          apt-get download cuttlefish-base=1.60.2
+          echo '1f3ad04e18f95370ba70afec32896d929c1a7b046e997f2eb41d73587a9116c5  cuttlefish-base_1.60.2_arm64.deb' | sha256sum -c -
+          sudo groupadd --system cvdnetwork
+          sudo usermod -aG cvdnetwork "$(id -un)"
+          dpkg-deb -x cuttlefish-base*.deb base
+          test ! -e /usr/lib/cuttlefish-common
+          sudo cp -a base/usr/lib/cuttlefish-common /usr/lib/
+          /usr/lib/cuttlefish-common/bin/capability_query.py qemu_cli
+          sha256sum /usr/lib/cuttlefish-common/bin/capability_query.py
+          uname -m
+          df -B1 .
+          grep MemTotal /proc/meminfo
+          python3 stage.py
+      - name: Assemble official disks
+        working-directory: experiments/cf-arm
+        run: sg cvdnetwork -c 'bash assemble.sh'
+      - name: Compare original AVB metadata with disk copies
+        working-directory: experiments/cf-arm
+        run: |
+          python3 -u ../cf-avb/audit.py
+          sha256sum -c original.sha
