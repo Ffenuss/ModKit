@@ -1,0 +1,24 @@
+name: Official AOSP inventory
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['.github/workflows/aosp-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          df -B1 .
+          free -m
+          uname -m
+          curl -fsSL https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml -o catalog.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          for p in ET.parse("catalog.xml").iter():
+              key=p.get("path","")
+              if key.endswith(";default;arm64-v8a"):
+                  print(key, [(x.tag,x.text.strip()) for x in p.iter() if x.tag in ("url","size","checksum","major")])
+          PY
