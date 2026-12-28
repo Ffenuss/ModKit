@@ -29,12 +29,18 @@ mkdir -p "$tpl"
 unzip -qj "$templates" templates/android_debug.apk templates/android_release.apk -d "$tpl"
 # Work on a temporary copy, including Godot's import cache and key settings.
 cp -r "$src" project
+if [[ "${ORBIT_LOCAL:-0}" == 1 ]]; then
+    unzip -qj "$templates" templates/android_source.zip -d "$tpl"
+    unzip -q "$tpl/android_source.zip" -d project/android/build
+    python3 "$src/../optin/install.py"
+fi
 "$bin" --headless --path project --import
 settings="$XDG_CONFIG_HOME/godot/editor_settings-4.4.tres"
 test -f "$settings"
 export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$tmp/debug.keystore"
 export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
 export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$(openssl rand -hex 20)
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then echo "::add-mask::$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD"; fi
 keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -alias androiddebugkey \
     -keyalg RSA -storepass:env GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD -keypass:env GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
     -validity 10 -dname CN=OrbitFixture

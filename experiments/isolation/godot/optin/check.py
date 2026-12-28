@@ -1,0 +1,66 @@
+import hashlib,re,subprocess,time,xml.etree.ElementTree as ET
+from pathlib import Path
+pkg="dev.modkit.orbitlocal"
+def adb(*args):
+    return subprocess.check_output(["adb",*map(str,args)],text=True).strip()
+def sh(*args):return adb("shell",*args)
+def logs():
+    return "\n".join(s for s in adb("logcat","-d").splitlines()
+                     if any(k in s for k in ["ORBIT_","godot","FATAL EXCEPTION","OrbitModes","SCRIPT ERROR"]))
+def event(pattern):
+    for _ in range(55):
+        s=logs()
+        found=re.search(pattern,s)
+        if found:return found
+        time.sleep(.35)
+    raise AssertionError(s[-2400:])
+def check_hash():
+    path=sh("pm","path",pkg)
+    assert path.startswith("package:") and "\n" not in path
+    assert sh("sha256sum",path[8:]).split()[0]==digest
+def choose(slot,hits):
+    sh("am","force-stop",pkg)
+    adb("logcat","-c")
+    sh("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg)
+    label={"original":"Оригинал · 27","A":"A · 40","B":"B · 20","cancel":"Отмена"}[slot]
+    for _ in range(12):
+        sh("uiautomator","dump","/data/local/tmp/choice.xml")
+        tree=ET.fromstring(sh("cat","/data/local/tmp/choice.xml"))
+        node=next((v for v in tree.iter("node") if v.get("text","").casefold()==label.casefold()),None)
+        if node is not None:break
+    assert node is not None,logs()[-2400:]
+    assert "ORBIT_READY" not in logs()
+    x,y,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
+    sh("input","tap",(x+r)//2,(y+b)//2)
+    if slot=="cancel":
+        time.sleep(1)
+        assert "ORBIT_READY" not in logs()
+        print("Choice cancelled",flush=True)
+        return
+    ready=event(r"ORBIT_READY (\w+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)")
+    print(ready.group(0),flush=True)
+    assert ready[1]==slot and int(ready[2])=={"original":27,"A":40,"B":20}[slot] and int(ready[3])==hits
+    check_hash()
+    return tuple(map(int,ready.groups()[3:]))
+def touch(point,slot,expected):
+    adb("logcat","-c")
+    sh("input","tap",*point)
+    result=event(r"ORBIT_RESULT (\w+) (\d+)")
+    print(result.group(0),flush=True)
+    assert result[1]==slot and int(result[2])==expected
+digest=hashlib.sha256(Path("orbit.apk").read_bytes()).hexdigest()
+assert "Success" in adb("install","-R","orbit.apk")
+check_hash()
+x,y,u,v=choose("original",0)
+touch((u,v),"original",0)
+touch((x,y),"original",1)
+choose("cancel",0)
+for start in [0,1]:
+    x,y,u,v=choose("A",start)
+    touch((u,v),"A",start+1)
+x,y,u,v=choose("B",0)
+touch((u,v),"B",0)
+for name,value in [("original",1),("A",2),("B",0)]:
+    choose(name,value)
+check_hash()
+print("ORBIT_SLOTS_OK original=1 A=2 B=0",digest,flush=True)

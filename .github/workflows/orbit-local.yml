@@ -1,0 +1,46 @@
+name: Orbit local opt-in
+on:
+  push:
+    branches: [experiment/orbit-optin-b29af0f]
+    paths: ['experiments/isolation/**', '.github/workflows/orbit-local.yml']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - working-directory: experiments/isolation
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
+          mkdir build
+          ORBIT_LOCAL=1 bash godot/export.sh
+          cd build
+          sha256sum orbit.apk > fixture.sha256
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print orbit.apk | grep -E 'OrbitModes|dev.modkit.orbit.local'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Orbit Tap, cold starts and radius API 29
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          avd-name: orbit29
+          arch: x86_64
+          disable-animations: true
+          script: cd experiments/isolation/build && sha256sum -c fixture.sha256 && python3 ../godot/optin/check.py
+      - name: Orbit Tap, cold starts and radius API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          avd-name: orbit35
+          arch: x86_64
+          disable-animations: true
+          script: cd experiments/isolation/build && sha256sum -c fixture.sha256 && python3 ../godot/optin/check.py
