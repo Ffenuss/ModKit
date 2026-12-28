@@ -57,15 +57,3 @@ for path,e in projects.items():
     if re.search('tpm|weaver|cuttlefish|keymint|gflags|android-base',path or ''):
         print('SOURCE',path,e.get('name'),e.get('revision'))
 url='https://android.googlesource.com/device/google/cuttlefish/+/'+rev+'/host/commands/secure_env/'
-for path in ['', 'Android.bp','secure_env_not_windows_main.cpp','oemlock_responder.cpp']:
-    try:
-        with urllib.request.urlopen(url+path+'?format='+('TEXT' if path else 'JSON'),timeout=25) as r:
-            raw=r.read()
-        if not path:
-            print('ENTRIES',','.join(e['name'] for e in json.loads(raw[4:])['entries']))
-        else:
-            data=base64.b64decode(raw)
-            print('UPSTREAM',path,hashlib.sha256(data).hexdigest())
-            print('\n'.join(l for l in data.decode().splitlines() if re.search('^#include|host_supported|cc_binary|target:|linux|android:|weaver|oemlock',l))[:2100])
-    except urllib.error.HTTPError as e:
-        print('SOURCE_HTTP',path,e.code)

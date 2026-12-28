@@ -16,4 +16,5 @@ jobs:
       - name: Inspect official host ABI and build manifest
         working-directory: experiments/cf-ndk
         run: |
-          python3 -u inventory.py
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          python3 -u compile.py
