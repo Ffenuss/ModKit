@@ -40,3 +40,6 @@ jobs:
       - name: Assemble official disks
         working-directory: experiments/cf-arm
         run: sg cvdnetwork -c 'bash assemble.sh'
+      - name: Observe ARM firmware under Linux TCG
+        working-directory: experiments/cf-arm
+        run: sg cvdnetwork -c 'bash boot.sh'
