@@ -40,7 +40,7 @@ def choose(slot,hits):
         tree=ET.fromstring(sh("cat","/data/local/tmp/choice.xml"))
         node=next((v for v in tree.iter("node") if v.get("text","").casefold()==label.casefold()),None)
         if node is not None:break
-    assert node is not None,logs()[-2400:]
+    assert node is not None, ([(e.get("text"),e.get("package")) for e in tree.iter("node")][-15:], logs()[-2000:])
     assert "ORBIT_READY" not in logs()
     x,y,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
     sh("input","tap",(x+r)//2,(y+b)//2)
@@ -54,7 +54,19 @@ def choose(slot,hits):
     assert ready[1]==slot and int(ready[2])=={"original":27,"A":40,"B":20}[slot] and int(ready[3])==hits
     check_hash()
     time.sleep(1.2)
-    return tuple(map(int,ready.groups()[3:]))
+    coords=tuple(map(int,ready.groups()[3:]))
+    # Verify that the game also drew its light target on the dark playing field.
+    import struct
+    img=subprocess.check_output(["adb","exec-out","screencap"])
+    width,height,fmt=struct.unpack_from("<III",img)
+    start=len(img)-width*height*4
+    assert start in (12,16) and fmt in (1,2),(width,height,fmt,start)
+    x,y=coords[:2]
+    center=start+4*(y*width+x)
+    rgb=list(img[center:center+3])
+    print("target RGB",rgb,flush=True)
+    assert min(rgb)>140 and rgb[0]>200,(coords,rgb)
+    return coords
 def touch(point,slot,expected,seq=1):
     sh("input","tap",*point)
     result=event(r"ORBIT_RESULT (\w+) "+str(seq)+r" (\d+) (\d+) (\d+) (\d+)")
