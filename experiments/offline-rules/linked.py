@@ -43,21 +43,40 @@ def state(w,h):
     locate(f"Волна {w} · здоровье {h}")
     print("WAVE",w,h,flush=True)
 
-def sliders():
+def scroll(back=False):
+    # Drag on the label margin inside the dialog, never on a slider.
     sh("uiautomator","dump","/data/local/tmp/link.xml")
     nodes=ET.fromstring(sh("cat","/data/local/tmp/link.xml")).iter("node")
-    bars=[v for v in nodes if v.get("class")=="android.widget.SeekBar"]
-    assert len(bars)==6,[v.get("content-desc") for v in bars]
-    return bars[1:]
+    views=[v for v in nodes if v.get("class")=="android.widget.ScrollView" and v.get("scrollable")=="true"]
+    if not views:return
+    x,y,r,b=map(int,re.findall(r"\d+",views[-1].get("bounds")))
+    start,end=y+(b-y)*3//4,y+(b-y)//4
+    if back:start,end=end,start
+    sh("input","swipe",x+8,start,x+8,end,550)
+    time.sleep(.6)
+
+def slider(title):
+    for _ in range(3):
+        sh("uiautomator","dump","/data/local/tmp/link.xml")
+        nodes=ET.fromstring(sh("cat","/data/local/tmp/link.xml")).iter("node")
+        for v in nodes:
+            if v.get("class")=="android.widget.SeekBar" and v.get("content-desc","").startswith(title+" · "):
+                x,y,r,b=map(int,re.findall(r"\d+",v.get("bounds")))
+                if b-y>=60:return v.get("content-desc").split(",")[0],(x,y,r,b)
+        scroll()
+    raise AssertionError("Missing slider "+title)
 
 def tune():
-    for bar,right in zip(sliders(),[False,True,True,False,True]):
-        x,y,r,b=map(int,re.findall(r"\d+",bar.get("bounds")))
-        sh("input","tap",r-4 if right else x+4,(y+b)//2)
-        time.sleep(.22)
-    assert [v.get("content-desc").split(",")[0] for v in sliders()]==[
-        "Входящий урон · 50%","Скорость атаки · 200%","Передвижение · 200%",
-        "Восстановление · 50%","Темп · 200%"]
+    for title,target in zip(["Входящий урон","Скорость атаки","Передвижение","Восстановление","Темп"],[50,200,200,50,200]):
+        current,(x,y,r,b)=slider(title)
+        assert current==title+" · 100%",current
+        sh("input","tap",r-4 if target==200 else x+4,(y+b)//2)
+        time.sleep(.3)
+        value,_=slider(title)
+        assert value==title+" · "+str(target)+"%",value
+        print("SLIDER",value,flush=True)
+    scroll(True)
+    scroll(True)
 
 def read_arena(fast):
     import struct,subprocess
@@ -130,7 +149,7 @@ open_game()
 form("B")
 tune()
 tap("Сбросить")
-assert all("100%" in v.get("content-desc").split(",")[0] for v in sliders())
+time.sleep(.6)  # tune checks every reset value before changing it again
 tune()
 enable("Автобой")
 tap("Сохранить")
