@@ -202,6 +202,10 @@ static uint64_t gas_read(void *opaque, hwaddr off, unsigned size)
 static void gas_write(void *opaque, hwaddr off, uint64_t val, unsigned size)
 {
     GasProbe *s = opaque;
+    if (s->events < 8) {
+        fprintf(stderr, "GoldfishRAM register=%u size=%u\n", (unsigned)off, size);
+        s->events++;
+    }
     if (off == 0) {
         s->r[1] = command(s, val);
         if (s->events++ < 64) {
@@ -222,6 +226,8 @@ static const MemoryRegionOps gas_ops = {
 static void gas_realize(PCIDevice *dev, Error **errp)
 {
     GasProbe *s = GAS_PROBE(dev);
+    pci_config_set_interrupt_pin(dev->config, 2);
+    pci_set_byte(dev->config + PCI_INTERRUPT_LINE, 2);
     s->r[2] = PAGE_BYTES;
     memory_region_init_ram(&s->ram, OBJECT(dev), "gas-arena", ARENA, &error_fatal);
     memory_region_init_io(&s->control, OBJECT(dev), &gas_ops, s, "gas-control", 4096);
@@ -234,6 +240,7 @@ static void gas_class(ObjectClass *klass, void *data)
     PCIDeviceClass *p = PCI_DEVICE_CLASS(klass);
     p->vendor_id = 0x607d;
     p->device_id = 0xf153;
+    p->revision = 1;
     p->class_id = PCI_CLASS_OTHERS;
     p->realize = gas_realize;
     DEVICE_CLASS(klass)->hotpluggable = false;
