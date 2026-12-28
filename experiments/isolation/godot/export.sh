@@ -31,6 +31,7 @@ unzip -qj "$templates" templates/android_debug.apk templates/android_release.apk
 cp -r "$src" project
 if [[ "${ORBIT_LOCAL:-0}" == 1 ]]; then
     unzip -qj "$templates" templates/android_source.zip -d "$tpl"
+    mkdir -p project/android/build
     unzip -q "$tpl/android_source.zip" -d project/android/build
     python3 "$src/../optin/install.py"
 fi
