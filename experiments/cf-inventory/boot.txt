@@ -1,0 +1,18 @@
+GPT size 17548967936
+0bd3db4fbd98cf607cde652016d53d4e9efcfa9a4a1f7eacf8fff9148512ece7  cf.raw
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  lib/x86_64/libgfxstream_backend.so
+346ecf247bc3dc5fc189e09ade7d105d7979b2c02ea0f326a4248a725cba819c  lib/x86_64/librutabaga_gfx_ffi.so
+2b61db2fb940d3d17364e9431d093273bdd841af3c1c3b6961b7b04386a7c4c7  lib/x86_64/libvm.so
+7a94af36a91766138ae73d74cc3236a1311bdd1c4a282b167af59160cf436ea8  probe.apk
+Sampled RSS KiB 66232
+12-28 16:47:24.514  2240  2262 I CFBoot  : 870ms                                                    virtio-blk#34:20
+12-28 16:47:24.547  2240  2262 I CFBoot  : 903ms No supplementary environment
+12-28 16:47:24.653  2240  2262 I CFBoot  : 1010ms 78Cannot persist EFI variables without system partition
+12-28 16:47:24.655  2240  2262 I CFBoot  : 1012ms Missing RNG device for EFI_RNG_PROTOCOL
+12-28 16:47:24.661  2240  2262 I CFBoot  : 1018ms Skipping GBL_EFI_AVF_PROTOCOL: U-Boot is not running at EL2
+12-28 16:47:24.661  2240  2262 I CFBoot  : 1018ms Loading Boot0000 'virtio 0' failed
+12-28 16:47:24.661  2240  2262 I CFBoot  : 1018ms EFI boot manager: Cannot load any image
+12-28 16:47:24.664  2240  2262 I CFBoot  : 1020ms Failed to get blk device with dev_num: 1
+12-28 16:47:24.664  2240  2262 I CFBoot  : 1021ms resetting ...
+12-28 16:47:24.857  2240  2259 I CFBoot  : END exited=true ms=1214
+cf.raw: OK
