@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd experiments/qemu
+# Reference only: the outer emulator is an x86_64 AOSP AVD.
+adb shell cat /proc/bootconfig | grep -E '^androidboot\.(hardware |boot_devices |console |fstab_suffix |qemu |slot_suffix )' || true
+adb shell 'ls -l /dev/block/by-name' | grep -E 'metadata|system |vendor |vbmeta|userdata|super ' || true
 adb install probe.apk
 pkg=org.modkit.qemuprobe
 adb shell run-as "$pkg" mkdir -p files/aosp
@@ -44,6 +47,7 @@ head -26 memory.log
 adb logcat -d -s AospBoot > serial.log
 grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.log | head -45 || true
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
+grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
 tail -35 serial.log
 verify_inputs
 grep -q 'ModKitQemu.*PASS' probe.log

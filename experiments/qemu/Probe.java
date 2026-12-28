@@ -150,7 +150,7 @@ public final class Probe extends Activity {
             "-m","1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
             "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
             "-kernel","kernel","-initrd","ramdisk.img",
-            "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00 panic=0",
+            "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00 panic=0",
             "-drive","if=none,file=system.img,format=raw,readonly=on,id=sys",
             "-device","virtio-blk-pci,drive=sys",
             "-drive","if=none,file=vendor.img,format=raw,readonly=on,id=vendor",

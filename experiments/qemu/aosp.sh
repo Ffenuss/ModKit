@@ -3,6 +3,8 @@ set -euo pipefail
 zip=arm64-v8a-35_r02.zip
 curl -fsSL --retry 2 "https://dl.google.com/android/repository/sys-img/android/$zip" -o "$zip"
 echo "1e6ae4fca6449c07278a333311f0ef29c5101d1e3e18ba48fbe9bd2dc5006926  $zip" | sha256sum -c -
+unzip -p "$zip" arm64-v8a/kernel_cmdline.txt
+echo
 mkdir aosp
 unzip -j "$zip" '*/kernel-ranchu' '*/ramdisk.img' '*/system.img' '*/vendor.img' '*/encryptionkey.img' -d aosp
 cd aosp
@@ -27,3 +29,22 @@ sha256sum * | tee ../inputs.sha256
 for disk in system.img vendor.img; do
     fdisk -l "$disk" || true
 done
+
+for image in system.img vendor.img encryptionkey.img; do
+    sfdisk -d "$image" | grep 'name=' | sed -E 's/.*name=//' || true
+done
+# SDK ramdisk consists of concatenated legacy LZ4 archives.
+python3 - <<'PY'
+import subprocess, pathlib, re
+data=pathlib.Path('ramdisk.img').read_bytes()
+magic=bytes.fromhex('02214c18')
+for chunk in data.split(magic)[1:]:
+    raw=subprocess.run(['lz4','-dc'],input=magic+chunk,stdout=subprocess.PIPE).stdout
+    for match in re.finditer(b'07070[12][0-9A-Fa-f]{104}',raw):
+        hdr=match.group()
+        start=match.end()
+        name=raw[start:start+int(hdr[94:102],16)-1]
+        if b'fstab' in name:
+            off=(start+len(name)+4)&~3
+            print(name,raw[off:off+int(hdr[54:62],16)].decode(errors='replace')[:3500])
+PY

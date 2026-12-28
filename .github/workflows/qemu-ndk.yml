@@ -30,7 +30,7 @@ jobs:
         working-directory: experiments/qemu
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross flex bison bc libssl-dev libelf-dev
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross flex bison bc lz4 libssl-dev libelf-dev
           bash linux.sh
       - name: Package private Android test
         if: matrix.cpu == 'x86_64'
