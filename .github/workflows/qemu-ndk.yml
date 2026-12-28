@@ -1,0 +1,27 @@
+name: QEMU Android NDK feasibility
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/qemu/**','.github/workflows/qemu-ndk.yml']
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [aarch64, x86_64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Cross compile system emulator
+        working-directory: experiments/qemu
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash build.sh "${{ matrix.cpu }}"
