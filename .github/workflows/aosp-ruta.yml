@@ -55,5 +55,6 @@ jobs:
         if: always()
         working-directory: experiments/qemu
         run: |
-          grep -Ei 'cap set|capset|rutabaga|drm|gfxstream|surfaceflinger|egl|gralloc|composer|systemserver|fatal|error|abort|AOSP_END' stream-2048.log | tail -125 || true
+          grep -Ei 'GoldfishRAM|cap set|capset|rutabaga|drm|gfxstream|surfaceflinger|egl|gralloc|composer|systemserver|fatal|error|abort|AOSP_END' stream-2048.log | tail -125 || true
+          grep -i 'GoldfishRAM' stream-2048.log | head -64 || true
           tail -20 probe.log || true
