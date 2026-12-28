@@ -10,4 +10,5 @@ for i in {1..25}; do
     sleep 1
 done
 grep -E 'CFNative|Fatal signal|Abort message|seccomp' observation | head -35 || true
+grep -q 'CFNative.*NDK_CONTROL_OK' observation
 grep -q 'CFNative.*HELP_OK' observation

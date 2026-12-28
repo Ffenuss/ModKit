@@ -3,6 +3,9 @@ set -euo pipefail
 ndk="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
 bt="$ANDROID_HOME/build-tools/35.0.0"
 jar="$ANDROID_HOME/platforms/android-35/android.jar"
+ndk="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+"$ndk/x86_64-linux-android35-clang" -Wall -Werror -fPIE -pie control.c -o lib/x86_64/libndkcontrol.so
+readelf -lW lib/x86_64/libndkcontrol.so | grep interpreter
 mkdir classes assets
 cp ../rutabaga/AndroidManifest.xml .
 javac -source 8 -target 8 -classpath "$jar" -d classes Probe.java

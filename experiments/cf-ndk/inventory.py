@@ -57,3 +57,12 @@ for path,e in projects.items():
     if re.search('tpm|weaver|cuttlefish|keymint|gflags|android-base',path or ''):
         print('SOURCE',path,e.get('name'),e.get('revision'))
 url='https://android.googlesource.com/device/google/cuttlefish/+/'+rev+'/host/commands/secure_env/'
+
+print('ARM PT_INTERP present',bool(re.search(r'^\s*INTERP\s',elf,re.M)))
+with tarfile.open(host,'r:gz') as t:
+    paths={e.name.removeprefix('./') for e in t}
+    for name in re.findall(r'Shared library: \[([^\]]+)\]',elf):
+        if not name.startswith('lib') or 'lib64/'+name not in paths:
+            print('ARM nonstandard APK dependency',name,'packaged by CVD', 'lib64/'+name in paths)
+    for e in t:
+        if '/libc_musl' in e.name or 'ld-musl' in e.name: print('MUSL',e.name)
