@@ -1,0 +1,25 @@
+12-28 10:35:02.356  2309  2327 I ModKitQemu: SF_START index=1 bootMs=157583
+12-28 10:35:26.751  2309  2327 I ModKitQemu: SF_EVENT [  181.533039][    T1] init: Service 'surfaceflinger' (pid 389) received signal 6
+12-28 10:35:28.976  2309  2327 I ModKitQemu: SF_EVENT [  183.743538][    T1] init: Service 'zygote' (pid 314) received signal 9
+12-28 10:35:40.403  2309  2327 I ModKitQemu: SF_START index=2 bootMs=195629
+12-28 10:36:03.386  2309  2327 I ModKitQemu: SF_EVENT [  218.156037][    T1] init: Service 'surfaceflinger' (pid 478) received signal 6
+12-28 10:36:04.701  2309  2327 I ModKitQemu: SF_EVENT [  219.484550][    T1] init: Service 'zygote' (pid 466) received signal 9
+12-28 10:36:10.128  2309  2327 I ModKitQemu: SF_START index=3 bootMs=225354
+12-28 10:36:34.973  2309  2327 I ModKitQemu: SF_EVENT [  249.755145][    T1] init: Service 'surfaceflinger' (pid 556) received signal 6
+12-28 10:36:36.548  2309  2327 I ModKitQemu: SF_EVENT [  251.320530][    T1] init: Service 'zygote' (pid 551) received signal 9
+12-28 10:36:37.359  2309  2327 I ModKitQemu: AOSP_END lines=2757 alive=true sfMs=95002 launches=3
+Max sampled RSS KiB 2309 150332
+Max sampled RSS KiB 2328 32704
+Max sampled RSS KiB 2343 18816
+Max sampled RSS KiB 2355 96236
+Max sampled RSS KiB 2380 1727220
+12-28 10:36:11.563  2309  2327 I AospBoot: 226790ms [  226.348983][    T1] init: Service 'goldfish-logcat' (pid 550) exited with status 1
+12-28 10:36:17.097  2309  2327 I AospBoot: 232323ms [  231.865683][    T1] init: Service 'goldfish-logcat' (pid 562) exited with status 1
+12-28 10:36:21.329  2309  2327 I AospBoot: 236556ms [  236.107121][    T1] init: Service 'goldfish-logcat' (pid 584) exited with status 1
+12-28 10:36:27.473  2309  2327 I AospBoot: 242699ms [  242.259208][    T1] init: Service 'goldfish-logcat' (pid 593) exited with status 1
+12-28 10:35:34.607  2309  2327 I AospBoot: 189833ms [  189.392329][    T1] init: Service 'goldfish-logcat' (pid 419) exited with status 1
+12-28 10:35:41.880  2309  2327 I AospBoot: 197106ms [  196.660579][    T1] init: Service 'goldfish-logcat' (pid 465) exited with status 1
+12-28 10:35:46.539  2309  2327 I AospBoot: 201765ms [  201.316751][    T1] init: Service 'goldfish-logcat' (pid 482) exited with status 1
+12-28 10:35:51.455  2309  2327 I AospBoot: 206681ms [  206.240679][    T1] init: Service 'goldfish-logcat' (pid 505) exited with status 1
+12-28 10:35:56.568  2309  2327 I AospBoot: 211794ms [  211.343092][    T1] init: Service 'goldfish-logcat' (pid 518) exited with status 1
+12-28 10:36:07.556  2309  2327 I AospBoot: 222782ms [  222.329241][    T1] init: Service 'goldfish-logcat' (pid 535) exited with status 1
