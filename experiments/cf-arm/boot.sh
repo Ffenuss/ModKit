@@ -3,6 +3,8 @@ set -euo pipefail
 ulimit -c 0
 export HOME="$PWD/home" ANDROID_HOST_OUT="$PWD/tools" ANDROID_PRODUCT_OUT="$PWD/work"
 export CUTTLEFISH_CONFIG_FILE="$HOME/cuttlefish/assembly/cuttlefish_config.json"
+export CUTTLEFISH_CONFIG_FILE="$(find "$HOME" -type f -name cuttlefish_config.json | head -1)"
+driver="$PWD/services.py"
 dir="$HOME/cuttlefish/instances/cvd-1"
 q="$ANDROID_HOST_OUT/bin/aarch64-linux-gnu/qemu/qemu-system-aarch64"
 bios="$ANDROID_HOST_OUT/etc/bootloader_aarch64/bootloader.qemu"
@@ -22,20 +24,21 @@ sha256sum os_composite.img persistent_composite.img > before.sha
 mkdir observation
 cd observation
 report() {
-    grep -ahiE 'U-Boot [0-9]|virtio-blk#|Loading Boot|Failed to get blk|bootconfig|[Aa][Vv][Bb]|no supplementary|missing rng|EFI boot|linux version|kernel panic|init first stage|init second stage|fs_mgr|init:.*failed|unknown option|error|failed|cannot|invalid|not found|resetting|could not|unsupported' serial hvc* | grep -viE 'password|secret|token|credential|private key' | tail -60 | cut -c1-240 || true
+    grep -ahiE 'fatal|failed|not found|unknown|error|invalid|Check failed' secure.log monitor.log | grep -viE 'password|secret|token|credential|private key|key material' | head -14 | cut -c1-210 || true
+    grep -ahiE 'U-Boot [0-9]|virtio-blk#|Loading Boot|Failed to get blk|bootconfig|[Aa][Vv][Bb]|no supplementary|missing rng|EFI boot|linux version|kernel panic|init first stage|init second stage|fs_mgr|init:.*failed|unknown option|error|failed|cannot|invalid|not found|resetting|could not|unsupported' serial hvc* kernel.log ../kernel.log monitor.log | grep -viE 'password|secret|token|credential|private key' | tail -60 | cut -c1-240 || true
     head -5 serial | cut -c1-180
     grep -E 'Maximum resident|Elapsed' time.log || true
     (cd ..; sha256sum -c before.sha)
 }
 trap report EXIT
-/usr/bin/time -v -o time.log timeout 100 "$q" -machine virt,gic-version=3 -accel tcg,split-wx=on -cpu max -m 2048 -smp 2 \
+/usr/bin/time -v -o time.log timeout 120 python3 "$driver" "$q" -machine virt,gic-version=3 -accel tcg,split-wx=on -cpu max -m 4096 -smp 4 \
     -nodefaults -no-reboot -nic none -monitor none -serial stdio -display none -bios "$bios" \
     -device virtio-gpu-pci -device virtio-serial-pci-non-transitional,id=logs,max_ports=32 \
-    -chardev file,id=klog,path=hvc0 -device virtconsole,bus=logs.0,nr=0,chardev=klog \
     -drive file=../os_composite.img,format=raw,if=none,snapshot=on,id=os \
     -device virtio-blk-pci-non-transitional,drive=os,bootindex=1 \
-    -drive file=../persistent_composite.img,format=raw,if=none,snapshot=on,id=persist \
+    -drive file=../persistent_composite_overlay.img,format=qcow2,if=none,snapshot=on,id=persist \
     -device virtio-blk-pci-non-transitional,drive=persist \
-    -object rng-random,id=objrng0,filename=/dev/urandom -device virtio-rng-pci-non-transitional,rng=objrng0 \
-    > serial 2>&1 || { code=$?; echo "qemu status $code"; test "$code" = 124; }
-grep -ahq 'Linux version ' serial hvc0
+    -drive file=../sdcard_overlay.img,format=qcow2,if=none,snapshot=on,id=sd \
+    -device virtio-blk-pci-non-transitional,drive=sd \
+    -object rng-random,id=objrng0,filename=/dev/urandom -device virtio-rng-pci-non-transitional,rng=objrng0
+grep -ah 'Linux version ' serial hvc* kernel.log ../kernel.log monitor.log 2>/dev/null | grep -m1 'Linux version ' || { grep -aq 'Linux version ' serial || grep -aq 'Linux version ' ../kernel.log; }
