@@ -1,0 +1,20 @@
+name: Cuttlefish ARM64 artifact preflight
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/cf-inventory/**','.github/workflows/cf-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          df -B1 .
+          grep MemTotal /proc/meminfo
+          nproc
+          python3 experiments/cf-inventory/check.py
