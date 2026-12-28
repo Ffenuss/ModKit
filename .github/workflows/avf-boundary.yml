@@ -1,0 +1,23 @@
+name: Public SDK AVF boundary
+on:
+  push:
+    branches: [experiment/avf-boundary-e1f3a14]
+    paths: ['experiments/avf-boundary/probe.py', '.github/workflows/avf-boundary.yml']
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Inspect Android SDK stubs only
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdk" --list > "$RUNNER_TEMP/platforms.txt"
+          apis=(29 34 35 36)
+          if grep -Eq '^ *platforms;android-37 *\|' "$RUNNER_TEMP/platforms.txt"; then apis+=(37); fi
+          "$sdk" "${apis[@]/#/platforms;android-}"
+          python3 experiments/avf-boundary/probe.py "${apis[@]}"
