@@ -1,4 +1,4 @@
-name: Cuttlefish ARM64 artifact preflight
+name: CF ARM64 firmware on Android
 on:
   push:
     branches: [experiment/qemu-ndk-8402844]
@@ -6,15 +6,47 @@ on:
 permissions:
   contents: read
 jobs:
-  inventory:
+  cross:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x86_64]
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: |
-          df -B1 .
-          grep MemTotal /proc/meminfo
-          nproc
-          python3 experiments/cf-inventory/firmware.py
+      - name: Prepare verified Cuttlefish OS disk
+        working-directory: experiments/cf-inventory
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y android-sdk-libsparse-utils fdisk
+          python3 disk.py
+          cat disk.sha
+      - name: Cross compile system emulator
+        working-directory: experiments/rutabaga
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash build.sh "${{ matrix.cpu }}"
+      - name: Package private probe
+        working-directory: experiments/cf-inventory
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          cp ../rutabaga/AndroidManifest.xml .
+          sed -i 's/<application /<application android:debuggable="true" /' AndroidManifest.xml
+          ln -s ../rutabaga/libs libs
+          bash ../rutabaga/package.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 20G
+          target: default
+          disable-animations: true
+          script: timeout 650s bash experiments/cf-inventory/test.sh
