@@ -50,12 +50,14 @@ def seek(label):
 def play(app,key,value,steps=0,upgrade=False):
     cold(control)
     if app=="Reader": tap("Открыть Reader")
+    tap("К вариантам C и D")
     if upgrade:
         seek("Обновить "+key)
         tap("Подтвердить обновление")
         quiet()
         cold(control)
         if app=="Reader": tap("Открыть Reader")
+        tap("К вариантам C и D")
     name="ThirdTwo" if key=="C" else "Fourth"
     seek("Запустить "+key+" · "+name)
     if app=="Reader":
@@ -77,7 +79,10 @@ def play(app,key,value,steps=0,upgrade=False):
 
 
 def exchange(app):
-    library()
+    def reopen():
+        library()
+        if app=="Reader": tap("Профили Reader")
+    reopen()
     source=app+" A · Morning"
     filename="ModKit-"+app+"-A.txt"
     seek(source)
@@ -92,7 +97,7 @@ def exchange(app):
     quiet()
     import_file(filename)
     find("Импорт · "+app+" C")
-    library()
+    reopen()
     quiet()
     import_file(filename)
     find("Импорт · "+app+" C")
@@ -110,20 +115,20 @@ def exchange(app):
     title=app+" C · ThirdTwo"
     first=1 if app=="Reader" else 0
     play(app,"C",first,1)
-    library()
+    reopen()
     seek(title)
     tap("В архив")
     tap("Отмена")
-    library()
+    reopen()
     seek(title)
     tap("В архив")
     tap("Архивировать")
     quiet()
-    library()
+    reopen()
     archived=app+" C · Архив · ThirdTwo"
     seek(archived)
     tap("Отмена")
-    library()
+    reopen()
     import_file(filename)
     find("Импорт · "+app+" D")
     tap("К сохранению")
@@ -131,7 +136,7 @@ def exchange(app):
     tap("Сохранить")
     find("Имя варианта D")
     tap("Отмена")
-    library()
+    reopen()
     import_file(filename)
     find("Импорт · "+app+" D")
     tap("К сохранению")
@@ -139,14 +144,14 @@ def exchange(app):
     tap("Сохранить")
     quiet()
     play(app,"D",first,2)
-    library()
+    reopen()
     import_file(filename)
     find("Нет свободных мест. Восстановите профиль из архива.")
     quiet()
     seek(archived)
     tap("Восстановить")
     quiet()
-    library()
+    reopen()
     import_file(filename)
     find("Все четыре места активны. Архивирование не освобождает место.")
     quiet()

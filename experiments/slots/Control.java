@@ -23,7 +23,7 @@ public final class Control extends Screen {
     private Editor editor;
     private String editing;
     private long editingVersion;
-    private boolean library, replacing;
+    private boolean library, replacing, more;
     private String expected;
     private Transfer outgoing;
     private String outgoingSlot;
@@ -38,6 +38,7 @@ public final class Control extends Screen {
         select(restored==null ? Catalog.ALL[0] : restored);
         if (state!=null) {
             library=state.getBoolean("library");
+            more=state.getBoolean("more");
             String id=state.getString("editing");
             long version=state.getLong("editingVersion");
             if (Arrays.asList(SLOTS).contains(id) && version>0 && version==verified()
@@ -52,6 +53,7 @@ public final class Control extends Screen {
 
     protected void onSaveInstanceState(Bundle out) {
         out.putBoolean("library",library);
+        out.putBoolean("more",more);
         out.putString("target",target);
         if (editor!=null && dialog!=null && dialog.isShowing()) {
             out.putString("editKey",key(editingVersion,editing));
@@ -126,7 +128,9 @@ public final class Control extends Screen {
             return;
         }
         label("Версия " + v + ". «Запустить» разрешает один запуск.",15);
+        button(more ? "К вариантам A и B" : "К вариантам C и D",()->{more=!more;render();});
         for (String id:SLOTS) {
+            if (more!=("C".equals(id)||"D".equals(id))) continue;
             if (archived(id)) {
                 button("Архив "+id+" · "+saved(id),()->restore(id));
                 continue;
@@ -192,6 +196,7 @@ public final class Control extends Screen {
             }
             String token=replace ? identity(id) : UUID.randomUUID().toString().replace("-","");
             if (!records.edit().putString(id+".identity",token).putString(id,name).putString(id+".values",wire).putString(id+".key",key(v,id)).commit()) { finish(); return; }
+            more="C".equals(id)||"D".equals(id);
             notice="Сохранено · "+name;
             render();
         });
@@ -288,7 +293,10 @@ public final class Control extends Screen {
         button("Импорт настроек",()->picker(null,null));
         if (!notice.isEmpty()) label(notice,15);
         Pin previous=pin;
+        for (Pin next:Catalog.ALL) if (next!=pin)
+            button("Профили "+next.title,()->{select(next);notice="";render();});
         for (Pin app:Catalog.ALL) {
+            if (app!=previous) continue;
             select(app);
             long v=verified();
             label(app.title+" · "+(v==0 ? "недоступно" : "версия "+v),18);
@@ -342,7 +350,7 @@ public final class Control extends Screen {
                 if (action.equals("Обновить профиль")) { renew(id,name,v); return; }
                 if (verified()!=v || !valid(id,v)) { message("Повторите проверку приложения"); return; }
                 switch (action) {
-                    case "К запуску": library=false; render(); break;
+                    case "К запуску": more="C".equals(id)||"D".equals(id); library=false; render(); break;
                     case "Изменить имя и настройки":
                         edit(id,v,name,schema.decode(saved(id+".values")),true); break;
                     case "Копировать":
