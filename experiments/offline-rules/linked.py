@@ -81,8 +81,8 @@ def tune():
 def read_arena(fast):
     import struct,subprocess
     time.sleep(1.2)
-    status=("Щит 90 · башня 30 · путь 400 м\\nВремя 2000 мс · навык 0 мс" if fast else
-            "Щит 80 · башня 60 · путь 100 м\\nВремя 1000 мс · навык 1000 мс")
+    status=("Щит 90 · башня 30 · путь 400 м\nВремя 2000 мс · навык 0 мс" if fast else
+            "Щит 80 · башня 60 · путь 100 м\nВремя 1000 мс · навык 1000 мс")
     locate(status)
     tree=ET.fromstring(sh("cat","/data/local/tmp/link.xml"))
     view,=[v for v in tree.iter("node") if v.get("content-desc")=="Арена"]
@@ -96,7 +96,7 @@ def read_arena(fast):
         return list(img[off:off+3])
     before,after=pixel(.26),pixel(.86)
     assert (after if fast else before)==[71,220,255] and (before if fast else after)!=[71,220,255],(before,after)
-    print("ARENA_RGB",before,after,status.replace("\\n"," "),flush=True)
+    print("ARENA_RGB",before,after,status.replace("\n"," "),flush=True)
 
 def original():
     sh("am","force-stop",game)
@@ -187,7 +187,7 @@ locate("Победа")
 open_game()
 tap("Запустить A · Wide")
 tap("Арена")
-locate("Щит 100 · башня 100 · путь 0 м\\nВремя 0 мс · навык 0 мс")
+locate("Щит 100 · башня 100 · путь 0 м\nВремя 0 мс · навык 0 мс")
 original()
 tap("Арена")
 read_arena(False)
