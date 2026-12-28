@@ -4,11 +4,14 @@ def adb(*args):
     return subprocess.check_output(["adb",*args],text=True).strip()
 def shell(*args):return adb("shell",*args)
 def find(label):
-    for _ in range(9):
+    for attempt in range(9):
         shell("uiautomator","dump","/data/local/tmp/iso.xml")
         root=ET.fromstring(shell("cat","/data/local/tmp/iso.xml"))
         for item in root.iter("node"):
             if item.get("text","").casefold()==label.casefold():return item
+        if attempt in (2,5) and label.endswith(".apk") and any("documentsui" in n.get("package","").lower() for n in root.iter("node")):
+            w,h=map(int,re.findall(r"\d+",root.find("node").get("bounds"))[-2:])
+            shell("input","swipe",str(w//2),str(int(h*.8)),str(w//2),str(int(h*.42)),"320")
         time.sleep(.4)
     raise AssertionError((label,[n.get("text") for n in root.iter("node")]))
 def tap(label):

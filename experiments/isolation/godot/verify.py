@@ -19,3 +19,8 @@ assert "Godot (libgodot_android и project.binary)" in xml,xml[:3500]
 assert not inventory()
 assert shell("sha256sum","/sdcard/Download/orbit.apk").split()[0]==digest
 print("GODOT_SAF_OK",digest,"Godot packaging, report only, never installed",flush=True)
+
+# Preserve the scanned bytes outside Downloads, leaving the other picker tests unchanged.
+shell("mkdir","-p","/sdcard/OrbitVerified")
+shell("mv","/sdcard/Download/orbit.apk","/sdcard/OrbitVerified/orbit.apk")
+assert shell("sha256sum","/sdcard/OrbitVerified/orbit.apk").split()[0]==digest
