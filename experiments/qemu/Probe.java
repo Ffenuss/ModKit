@@ -147,7 +147,7 @@ public final class Probe extends Activity {
         }
         long start = android.os.SystemClock.elapsedRealtime();
         Process vm = new ProcessBuilder(exe, "-M","virt,gic-version=3","-cpu","max",
-            "-m","1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
+            "-m",new File(dir,"large").exists() ? "2048M" : "1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
             "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
             "-kernel","kernel","-initrd","ramdisk.img",
             "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=a003a00.virtio_mmio,a003c00.virtio_mmio,pci0000:00/0000:00:02.0 panic=0",
@@ -171,7 +171,7 @@ public final class Probe extends Activity {
                 }
                 String line = br.readLine();
                 if (line == null) break;
-                if (++lines <= 1400 || (lines <= 9000 && line.matches("(?i).*(vdc|vold|zygote|artd|dex2oat|keymint|keystore|reboot|fatal|fscrypt|panic).*"))) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
+                if (++lines <= 1400 || (lines <= 9000 && line.matches("(?i).*(vdc|vold|zygote|artd|dex2oat|keymint|keystore|reboot|fatal|fscrypt|panic|oom|out of memory|kill|lmk|signal|onrestart|netd|surfaceflinger|composer|system.server|systemserver|boot_completed|watchdog|pressure|memcg|lowmemory|restart|crash|abort|tombstone|exited with status).*"))) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
             }
             Log.i(TAG,"AOSP_END lines="+lines+" alive="+vm.isAlive());
         } finally {

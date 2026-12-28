@@ -18,18 +18,28 @@ verify_inputs() {
 }
 verify_inputs
 adb push blank.gz /data/local/tmp/modkit-blank.gz
+for ram in 1024 2048; do
+echo "BEGIN RAM=$ram"
+if [[ "$ram" = 2048 ]]; then
+    adb shell am force-stop "$pkg"
+    adb shell run-as "$pkg" mv files/aosp/userdata.raw files/aosp/first.raw
+    adb shell run-as "$pkg" touch files/aosp/large
+fi
 adb shell "cat /data/local/tmp/modkit-blank.gz | run-as $pkg sh -c 'set -C; gzip -dc > files/aosp/userdata.raw'"
 disk_hash() {
     adb shell run-as "$pkg" sha256sum files/aosp/userdata.raw | cut -d' ' -f1
 }
 test "$(disk_hash)" = "$(cat userdata.sha)"
 adb logcat -c
+adb logcat -s AospBoot ModKitQemu > "stream-$ram.log" &
+stream=$!
 adb shell am start -W -n "$pkg/.Probe"
 parent=$(adb shell pidof "$pkg" | tr -d '\r')
 (
-    for n in {1..50}; do
+    for n in {1..170}; do
+        [[ ! -f "end-$ram" ]] || break
         adb shell ps -A -o PID,PPID,RSS,NAME | awk -v p="$parent" -v n="$n" '$1==p || $2==p {print "rssSample",n,$0}'
-        sleep 0.2
+        sleep 1
     done
 ) > memory.log &
 sampler=$!
@@ -46,11 +56,17 @@ for i in {1..200}; do
     fi
     sleep 1
 done
+touch "end-$ram"
 wait "$sampler"
+kill "$stream" || true
+wait "$stream" || true
+awk '$2%5==0 && $6=="libqemu.so"' memory.log
 tail -80 probe.log
 awk '{if($5>max[$3])max[$3]=$5} END {for(pid in max)print "Max sampled RSS KiB",pid,max[pid]}' memory.log
 head -26 memory.log
-adb logcat -d -s AospBoot > serial.log
+grep 'AospBoot' "stream-$ram.log" > serial.log
+grep -Ei 'oom.kill|out of memory|killed process|lmkd|lowmemorykiller|system_server|systemserver|boot_completed|oom_reaper|memory pressure|service .zygote. (has pid|.pid)|restart zygote|service .surfaceflinger. .pid' serial.log | head -100 || true
+grep -B10 -m1 "Service 'zygote' .*received signal 9" serial.log || true
 grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.log | head -45 || true
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
 grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
@@ -67,4 +83,7 @@ grep -q 'init first stage started' serial.log
 grep -q 'init second stage started' serial.log
 grep -q 'enforcing=1' serial.log
 grep -qE 'vdc.*(1073741824|2097152|1.07 GB|1.00 GiB)' serial.log
-# Observation does not assert that the framework booted.
+grep -q 'cryptfs init_user0.*exited with status 0' serial.log
+echo "END RAM=$ram"
+done
+# No boot_completed assertion. Outcomes are diagnostic.
