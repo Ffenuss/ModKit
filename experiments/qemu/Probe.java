@@ -156,12 +156,14 @@ public final class Probe extends Activity {
             "-drive","if=none,file=vendor.img,format=raw,readonly=on,id=vendor",
             "-device","virtio-blk-device,bus=virtio-mmio-bus.28,drive=vendor",
             "-drive","if=none,file="+metadata.getName()+",format=raw,id=meta",
-            "-device","virtio-blk-device,bus=virtio-mmio-bus.30,drive=meta")
+            "-device","virtio-blk-device,bus=virtio-mmio-bus.30,drive=meta",
+            "-drive","if=none,file=userdata.raw,format=raw,id=data",
+            "-device","virtio-blk-device,bus=virtio-mmio-bus.29,drive=data")
             .directory(dir).redirectErrorStream(true).start();
         Log.i(TAG,"AOSP_START");
         try (BufferedReader br = new BufferedReader(new InputStreamReader(vm.getInputStream()))) {
             int lines = 0;
-            while (!stopped && android.os.SystemClock.elapsedRealtime()-start < 90000) {
+            while (!stopped && android.os.SystemClock.elapsedRealtime()-start < 140000) {
                 if (!br.ready()) {
                     if (!vm.isAlive()) break;
                     Thread.sleep(20);
@@ -169,7 +171,7 @@ public final class Probe extends Activity {
                 }
                 String line = br.readLine();
                 if (line == null) break;
-                if (++lines <= 1800) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
+                if (++lines <= 1400 || (lines <= 9000 && line.matches("(?i).*(vdc|vold|zygote|artd|dex2oat|keymint|keystore|reboot|fatal|fscrypt|panic).*"))) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
             }
             Log.i(TAG,"AOSP_END lines="+lines+" alive="+vm.isAlive());
         } finally {

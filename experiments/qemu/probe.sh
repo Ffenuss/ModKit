@@ -17,6 +17,12 @@ verify_inputs() {
     diff -u expected actual
 }
 verify_inputs
+adb push blank.gz /data/local/tmp/modkit-blank.gz
+adb shell "cat /data/local/tmp/modkit-blank.gz | run-as $pkg sh -c 'set -C; gzip -dc > files/aosp/userdata.raw'"
+disk_hash() {
+    adb shell run-as "$pkg" sha256sum files/aosp/userdata.raw | cut -d' ' -f1
+}
+test "$(disk_hash)" = "$(cat userdata.sha)"
 adb logcat -c
 adb shell am start -W -n "$pkg/.Probe"
 parent=$(adb shell pidof "$pkg" | tr -d '\r')
@@ -49,10 +55,15 @@ grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.lo
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
 grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
 grep -Ei 'super|vbmeta|init:|mapped|dm-|EXT4|erofs|avb|verity|selinux|zygote|reboot:' serial.log | head -115 || true
+grep -Ei 'vdc|vdd|init_user0|vold:|vold/|fscrypt|keymint|keymaster|keystore|zygote|artd|dex2oat|enforcing=|failed to read vbmeta' serial.log | tail -100 || true
 tail -35 serial.log
+if test "$(disk_hash)" != "$(cat userdata.sha)"; then echo "userdata changed"; fi
 verify_inputs
 grep -q 'ModKitQemu.*PASS' probe.log
 grep -q 'AOSP_END' probe.log
 grep -q 'Linux version' serial.log
 grep -q 'init first stage started' serial.log
-# The observation can succeed without Android reaching userspace.
+grep -q 'init second stage started' serial.log
+grep -q 'enforcing=1' serial.log
+grep -qE 'vdc.*(1073741824|2097152|1.07 GB|1.00 GiB)' serial.log
+# Observation does not assert that the framework booted.
