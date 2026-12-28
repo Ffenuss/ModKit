@@ -82,8 +82,8 @@ int main(void) {
     struct stream_renderer_box box={0,0,0,64,64,1};
     uint8_t result[sizeof pixels]={0};
     struct iovec src={pixels,sizeof pixels},dst={result,sizeof result};
-    CHECK(stream_renderer_resource_create(&args,NULL,0)==0);
-    CHECK(stream_renderer_transfer_write_iov(1,0,0,256,0,&box,0,&src,1)==0);
+    CHECK(stream_renderer_resource_create(&args,&src,1)==0);
+    CHECK(stream_renderer_transfer_write_iov(1,0,0,256,0,&box,0,NULL,0)==0);
     CHECK(stream_renderer_transfer_read_iov(1,0,0,256,0,&box,0,&dst,1)==0);
     CHECK(memcmp(result,pixels,sizeof pixels)==0);
     fprintf(stderr,"gfxstream RGBA roundtrip=%zu bytes\n",sizeof pixels);
