@@ -69,8 +69,24 @@ test "$(git -C "$intl" rev-parse HEAD)" = c03e1a74b17fa7ec467e110130775409e4828a
 meson setup glib-build glib-2.82.5 --prefix="$prefix" --libdir=lib --cross-file android.ini --wrap-mode=nodownload --default-library=static -Dauto_features=disabled -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dintrospection=disabled
 ninja -j3 -C glib-build install > glib.log || { grep -A6 '^FAILED:' glib.log; exit 1; }
 pkg-config --static --modversion glib-2.0
+# Only build the named POSIX shared-memory backend if the target provides both APIs.
+python3 - <<'PY'
+from pathlib import Path
+p = Path('qemu-9.2.0/backends/meson.build')
+line = "  system_ss.add([files('hostmem-shm.c'), rt])"
+if p.read_text().count(line) != 1:
+    raise SystemExit('Unexpected QEMU backend list')
+p.write_text(p.read_text().replace(line, """  shm_deps = rt.found() ? [rt] : []
+  shm_open_ok = cc.has_function('shm_open', prefix: '#include <sys/mman.h>', dependencies: shm_deps)
+  shm_unlink_ok = cc.has_function('shm_unlink', prefix: '#include <sys/mman.h>', dependencies: shm_deps)
+  if shm_open_ok and shm_unlink_ok
+    system_ss.add(files('hostmem-shm.c') + shm_deps)
+  else
+    message('Skipping unavailable POSIX named shared-memory backend')
+  endif"""))
+PY
 mkdir qbuild
 cd qbuild
 ../qemu-9.2.0/configure --cross-prefix="$ndk/llvm-" --cc="$CC" --cxx="$CXX" --host-cc=gcc --cpu="$cpu" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-tcg --enable-fdt=system --disable-download --disable-werror --disable-docs --disable-tools --disable-user --disable-kvm --extra-cflags="-fPIC -I$prefix/include" --extra-ldflags="-L$prefix/lib -Wl,-z,max-page-size=16384"
-ninja -C . -j3 qemu-system-aarch64 > compile.log || { grep -A9 '^FAILED:' compile.log; exit 1; }
+ninja -C . -k 8 -j3 qemu-system-aarch64 > compile.log || { grep -A9 '^FAILED:' compile.log; exit 1; }
 "$ndk/llvm-readelf" -h -l -d qemu-system-aarch64 | grep -E 'Machine:|Requesting program interpreter|NEEDED'
