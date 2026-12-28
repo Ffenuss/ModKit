@@ -139,9 +139,15 @@ static void ping_client(GasProbe *s, uint32_t id)
     if (!c->live || !c->ping) {
         return;
     }
-    if (pci_dma_read(PCI_DEVICE(s), c->ping, msg, sizeof(msg)) != MEMTX_OK) {
+    PCIDevice *dev = PCI_DEVICE(s);
+    uint16_t command_reg = pci_get_word(dev->config + PCI_COMMAND);
+    MemTxResult tx = pci_dma_read(dev, c->ping, msg, sizeof(msg));
+    if (tx != MEMTX_OK) {
+        s->r[1] = EIO;
         if (s->events++ < 64) {
-            fprintf(stderr, "GoldfishRAM DMA read failed\n");
+            fprintf(stderr, "GoldfishRAM DMA read failed tx=%u master=%d mem=%d\n",
+                    (unsigned)tx, !!(command_reg & PCI_COMMAND_MASTER),
+                    !!(command_reg & PCI_COMMAND_MEMORY));
         }
         return;
     }
@@ -189,6 +195,7 @@ static void ping_client(GasProbe *s, uint32_t id)
     }
     msg[2] = cpu_to_le64(result);
     if (pci_dma_write(PCI_DEVICE(s), c->ping, msg, sizeof(msg)) != MEMTX_OK) {
+        s->r[1] = EIO;
         c->ping = 0;
     }
 }
