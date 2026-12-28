@@ -9,6 +9,8 @@ import java.io.*;
 import java.security.*;
 
 public abstract class Screen extends Activity {
+    // Only these four local save areas are exposed by the two bundled clients.
+    protected static final String[] SLOTS={"A","B","C","D"};
     protected String target;
     protected static final String CONTROL = "dev.modkit.slots.control";
     protected static final String CONTRACT = "v3";

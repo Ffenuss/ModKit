@@ -45,8 +45,8 @@ sed 's/package dev.modkit.slots.game;/package dev.modkit.slots.reader;/;s/extend
 build reader Reader.java "$out/Variant.java"
 build reader2 Reader.java "$out/Variant.java"
 python3 catalog.py "$out/Catalog.java"
-build control Control.java Editor.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
+build control Control.java Transfer.java Editor.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
 if [[ "${SLOT_CHECKS:-0}" == 1 ]]; then
-    build checks Checks.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
+    build checks Checks.java Transfer.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
 fi
 sha256sum game.apk game2.apk game3.apk control.apk

@@ -23,26 +23,40 @@ public final class Control extends Screen {
     private Editor editor;
     private String editing;
     private long editingVersion;
+    private boolean library, replacing;
+    private String expected;
+    private Transfer outgoing;
+    private String outgoingSlot;
+    private int pending;
+    private String notice="";
+    private boolean resumed;
+    private Runnable completion;
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Pin restored=state==null ? null : Pin.lookup(state.getString("target"));
         select(restored==null ? Catalog.ALL[0] : restored);
         if (state!=null) {
+            library=state.getBoolean("library");
             String id=state.getString("editing");
             long version=state.getLong("editingVersion");
-            if (("A".equals(id)||"B".equals(id)) && version>0 && version==verified()
-                    && !records.contains(id) && !records.contains(id+".key") && !records.contains(id+".values")) {
+            if (Arrays.asList(SLOTS).contains(id) && version>0 && version==verified()
+                    && state.getString("editKey","").equals(key(version,id))
+                    && state.getString("snapshot","").equals(snapshot(id))) {
                 try {
-                    create(id,version,state.getString("draftName",""),schema.decode(state.getString("draft")));
+                    edit(id,version,state.getString("draftName",""),schema.decode(state.getString("draft")),state.getBoolean("replace"));
                 } catch (IllegalArgumentException ignored) { /* Invalid drafts are discarded. */ }
             }
         }
     }
 
     protected void onSaveInstanceState(Bundle out) {
+        out.putBoolean("library",library);
         out.putString("target",target);
         if (editor!=null && dialog!=null && dialog.isShowing()) {
+            out.putString("editKey",key(editingVersion,editing));
+            out.putString("snapshot",expected);
+            out.putBoolean("replace",replacing);
             out.putString("editing",editing);
             out.putLong("editingVersion",editingVersion);
             out.putString("draftName",editor.name.getText().toString());
@@ -54,7 +68,14 @@ public final class Control extends Screen {
     protected void onResume() {
         super.onResume();
         launching=false;
+        resumed=true;
         render();
+        if (completion!=null) { Runnable done=completion; completion=null; done.run(); }
+    }
+
+    protected void onPause() {
+        resumed=false;
+        super.onPause();
     }
 
     protected void onStop() {
@@ -92,7 +113,9 @@ public final class Control extends Screen {
 
     private void render() {
         column.removeAllViews();
-        label(pin.title+" · Варианты",22);
+        if (library) { showLibrary(); return; }
+        button("Мои профили",()->{library=true;render();});
+        label(pin.title,17);
         for (Pin next:Catalog.ALL) if (next!=pin)
             button("Открыть "+next.title,()->{select(next);render();});
         button("Проверить APK",()->startActivityForResult(new Intent(this,ImportApk.class),10));
@@ -103,7 +126,8 @@ public final class Control extends Screen {
             return;
         }
         label("Версия " + v + ". «Запустить» разрешает один запуск.",15);
-        for (String id : new String[]{"A","B"}) {
+        for (String id:SLOTS) {
+            if (empty(id) && ("C".equals(id)||"D".equals(id))) continue;
             String name = saved(id);
             String summary=preview(id);
             label(id+" · "+(summary==null ? "Новый вариант" : summary),16);
@@ -121,10 +145,13 @@ public final class Control extends Screen {
     }
 
     private void create(String id, long v) {
-        create(id,v,"",Collections.emptyMap());
+        edit(id,v,"",Collections.emptyMap(),false);
     }
 
-    private void create(String id,long v,String draftName,Map<String,String> draft) {
+    private void edit(String id,long v,String draftName,Map<String,String> draft,boolean replace) {
+        String before=snapshot(id);
+        expected=before;
+        replacing=replace;
         EditText field = new EditText(this);
         field.setSingleLine(true);
         field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -152,19 +179,23 @@ public final class Control extends Screen {
         d.getButton(-1).setOnClickListener(view -> {
             String name = field.getText().toString().trim();
             if (!allowedName(name)) { field.setError("Начните с буквы или цифры. До 20 символов."); return; }
-            if (name.equalsIgnoreCase(saved("A")) || name.equalsIgnoreCase(saved("B"))) {
+            if (duplicate(id,name)) {
                 field.setError("Это имя уже занято"); return;
             }
             String wire=form.wire();
             d.dismiss();
-            if (verified() != v || records.contains(id) || records.contains(id+".key")) { render(); return; }
+            if (verified()!=v || !before.equals(snapshot(id)) || (replace ? !valid(id,v) : !empty(id))) {
+                message("Профиль или приложение изменились"); return;
+            }
             if (!records.edit().putString(id,name).putString(id+".values",wire).putString(id+".key",key(v,id)).commit()) { finish(); return; }
+            notice="Сохранено · "+name;
             render();
         });
     }
 
     protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if (request==21 || request==22) { transferResult(request,result,data); return; }
         if (request!=10 || result!=RESULT_OK || data==null) return;
         Pin incoming=Pin.lookup(data.getStringExtra("target"));
         if (incoming==null) return;
@@ -205,5 +236,197 @@ public final class Control extends Screen {
             launching=false;
             label("Запуск отклонён",18);
         }
+    }
+    private boolean empty(String id) {
+        return !records.contains(id) && !records.contains(id+".key") && !records.contains(id+".values");
+    }
+
+    private String snapshot(String id) {
+        return saved(id)+"\n"+saved(id+".key")+"\n"+saved(id+".values");
+    }
+
+    private boolean valid(String id,long v) {
+        return v>0 && key(v,id).equals(saved(id+".key")) && allowedName(saved(id)) && preview(id)!=null;
+    }
+
+    private String free() {
+        for (String id:SLOTS) if (empty(id)) return id;
+        return null;
+    }
+
+    private boolean duplicate(String id,String name) {
+        for (String other:SLOTS) if (!id.equals(other) && name.equalsIgnoreCase(saved(other))) return true;
+        return false;
+    }
+
+    private void message(String text) {
+        notice=text;
+        render();
+        if (!library) Toast.makeText(this,text,Toast.LENGTH_LONG).show();
+    }
+
+    public void onBackPressed() {
+        if (library) { library=false; render(); }
+        else super.onBackPressed();
+    }
+
+    private void showLibrary() {
+        label("Мои профили",22);
+        if (pending==-1) { label("Проверка файла…",16); return; }
+        button("К приложениям",()->{library=false;render();});
+        button("Импорт настроек",()->picker(null,null));
+        if (!notice.isEmpty()) label(notice,15);
+        Pin previous=pin;
+        for (Pin app:Catalog.ALL) {
+            select(app);
+            long v=verified();
+            label(app.title+" · "+(v==0 ? "недоступно" : "версия "+v),18);
+            boolean any=false;
+            for (String id:SLOTS) {
+                if (empty(id)) continue;
+                any=true;
+                String name=allowedName(saved(id)) ? saved(id) : "Повреждён";
+                String state=valid(id,v) ? "" : " · проверить";
+                String before=snapshot(id);
+                button(app.title+" "+id+" · "+name+state,()->{
+                    select(app);
+                    if (!before.equals(snapshot(id))) { message("Запись изменилась"); return; }
+                    actions(id,name);
+                });
+            }
+            if (!any) label("Нет сохранённых профилей",15);
+        }
+        select(previous);
+    }
+
+    private void actions(String id,String name) {
+        long v=verified();
+        String before=snapshot(id);
+        List<String> choices=new ArrayList<>();
+        if (valid(id,v)) {
+            Collections.addAll(choices,"Изменить имя и настройки","Копировать","Экспорт настроек","К запуску");
+        } else if (v==2 && key(1,id).equals(saved(id+".key")) && preview(id)!=null && allowedName(name)) {
+            choices.add("Обновить профиль");
+        }
+        choices.add("Удалить профиль");
+        dialog=new AlertDialog.Builder(this).setTitle(pin.title+" "+id+" · "+name)
+            .setItems(choices.toArray(new String[0]),(d,i)->{
+                String action=choices.get(i);
+                if (!snapshot(id).equals(before)) { message("Запись изменилась"); return; }
+                if (action.equals("Удалить профиль")) {
+                    remove(id,name,before);
+                    return;
+                }
+                if (action.equals("Обновить профиль")) { renew(id,name,v); return; }
+                if (verified()!=v || !valid(id,v)) { message("Повторите проверку приложения"); return; }
+                switch (action) {
+                    case "К запуску": library=false; render(); break;
+                    case "Изменить имя и настройки":
+                        edit(id,v,name,schema.decode(saved(id+".values")),true); break;
+                    case "Копировать":
+                        String dest=free();
+                        if (dest==null) { message("Все четыре места заняты"); return; }
+                        edit(dest,v,"",schema.decode(saved(id+".values")),false); break;
+                    case "Экспорт настроек":
+                        picker(new Transfer(pin,v,name,saved(id+".values")),id); break;
+                }
+            }).setNegativeButton("Отмена",null).show();
+    }
+
+    private void remove(String id,String name,String before) {
+        dialog=new AlertDialog.Builder(this).setTitle("Удалить "+pin.title+" "+id+" · "+name+"?")
+            .setMessage("Удалятся только имя и настройки. Прогресс в приложении останется в "+id+" и будет доступен при повторном выборе этого места.")
+            .setNegativeButton("Отмена",null)
+            .setPositiveButton("Удалить",(d,w)->{
+                if (!before.equals(snapshot(id))) { message("Запись изменилась"); return; }
+                boolean ok=records.edit().remove(id).remove(id+".key").remove(id+".values").commit();
+                message(ok ? "Профиль удалён" : "Ошибка записи");
+            }).show();
+        dialog.getButton(-1).setFilterTouchesWhenObscured(true);
+    }
+
+    private void picker(Transfer export,String id) {
+        if (pending!=0) return;
+        outgoing=export;
+        outgoingSlot=id;
+        pending=export==null ? 21 : 22;
+        Intent intent=new Intent(export==null ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+            .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Download"));
+        if (export!=null) intent.putExtra(Intent.EXTRA_TITLE,"ModKit-"+pin.title+"-"+id+".txt");
+        try { startActivityForResult(intent,pending); }
+        catch (ActivityNotFoundException e) { pending=0; outgoing=null; message("Нет системного выбора файла"); }
+    }
+
+    private void transferResult(int request,int result,Intent data) {
+        Transfer export=outgoing;
+        String slot=outgoingSlot;
+        outgoing=null;
+        outgoingSlot=null;
+        if (pending!=request) { message("Операция прервана. Повторите выбор файла."); return; }
+        pending=0;
+        android.net.Uri uri=data==null ? null : data.getData();
+        if (result!=RESULT_OK || uri==null || !"content".equals(uri.getScheme())) { message("Отменено"); return; }
+        if (request==22 && (export==null || pin!=export.pin || verified()!=export.version ||
+                !valid(slot,export.version) || !saved(slot).equals(export.name) || !saved(slot+".values").equals(export.wire))) {
+            message("Экспорт устаревшего профиля отменён"); return;
+        }
+        notice="Проверка файла…";
+        pending=-1;
+        new Thread(()->{
+            try {
+                if (request==22) {
+                    try (java.io.OutputStream stream=getContentResolver().openOutputStream(uri,"wt")) {
+                        stream.write(export.bytes());
+                    }
+                    complete(()->message("Настройки экспортированы"));
+                } else {
+                    Transfer t;
+                    try (java.io.InputStream stream=getContentResolver().openInputStream(uri)) {
+                        t=Transfer.parse(stream);
+                    }
+                    complete(()->review(t));
+                }
+            } catch (Transfer.Rejected e) { complete(()->message(e.getMessage())); }
+            catch (Exception e) { complete(()->message(request==21 ? "Повреждённый или несовместимый файл" : "Ошибка записи файла")); }
+        }).start();
+    }
+
+    private void complete(Runnable done) {
+        runOnUiThread(()->{
+            if (isDestroyed() || isFinishing()) return;
+            pending=0;
+            if (!library) return;
+            if (resumed) done.run(); else completion=done;
+        });
+    }
+
+    private void review(Transfer t) {
+        select(t.pin);
+        if (verified()!=t.version) { message("Профиль не соответствует установленной версии"); return; }
+        String id=free();
+        if (id==null) { message("Все четыре места заняты"); return; }
+        if (!allowedName(t.name)) { message("Недопустимое имя"); return; }
+        Map<String,String> values;
+        try { values=schema.decode(t.wire); }
+        catch (IllegalArgumentException e) { message("Недопустимые настройки"); return; }
+        StringBuilder info=new StringBuilder(t.name+" · версия "+t.version+"\n");
+        for (Schema.Field field:schema.fields) {
+            String v=values.get(field.id);
+            info.append(field.title).append(" — ").append(field.type.equals("bool") ?
+                ("true".equals(v) ? "да" : "нет") : v).append("\n");
+        }
+        if (duplicate(id,t.name)) info.append("Имя занято. Выберите другое.\n");
+        info.append("Только настройки. Сохранения слота "+id+" останутся прежними. Запуска не будет.");
+        notice="";
+        render();
+        dialog=new AlertDialog.Builder(this).setTitle("Импорт · "+pin.title+" "+id)
+            .setMessage(info).setNegativeButton("Отмена",null)
+            .setPositiveButton("К сохранению",(d,w)->{
+                if (pin!=t.pin || verified()!=t.version || !empty(id)) { message("Приложение или запись изменились"); return; }
+                edit(id,t.version,duplicate(id,t.name) ? "" : t.name,values,false);
+            }).show();
+        dialog.getButton(-1).setFilterTouchesWhenObscured(true);
     }
 }

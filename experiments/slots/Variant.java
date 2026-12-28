@@ -10,8 +10,7 @@ public final class Variant extends Original {
                 || !digest().equals(getIntent().getStringExtra("sha256"))) return null;
             settings=schema.decode(getIntent().getStringExtra("settings"));
             String action = getIntent().getAction();
-            if ((target+".v3.A").equals(action)) return "A";
-            if ((target+".v3.B").equals(action)) return "B";
+            for (String id:SLOTS) if ((target+".v3."+id).equals(action)) return id;
         } catch (Exception ignored) {}
         return null;
     }

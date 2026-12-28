@@ -45,6 +45,15 @@ public final class Checks extends Instrumentation {
             try { new dev.modkit.slots.Schema(other).decode(valid); throw new AssertionError("cross-app profile"); }
             catch (IllegalArgumentException expected) {}
             b.putString("catalog","PIN_OK foreign schema, cross-app profile, signer, version and APK denied");
+            Transfer sample=new Transfer(g,1,"Sample",valid);
+            Transfer parsed=Transfer.parse(new ByteArrayInputStream(sample.bytes()));
+            require(parsed.pin==g && parsed.version==1 && parsed.name.equals("Sample") && parsed.wire.equals(valid));
+            for (byte[] bad:new byte[][]{new byte[2049],new byte[]{(byte)255},new byte[0],
+                    new byte[]{1,2,3}}) {
+                try { Transfer.parse(new ByteArrayInputStream(bad)); throw new AssertionError("invalid file"); }
+                catch (IOException expected) {}
+            }
+            b.putString("transfer","BOUNDED_OK size, encoding, empty, malformed");
             String game = c.getPackageManager().getApplicationInfo("dev.modkit.slots.game",0).sourceDir;
             try (InputStream src = new FileInputStream(game)) {
                 ImportApk.Report r = ImportApk.inspect(c,src,-1);

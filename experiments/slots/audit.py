@@ -79,7 +79,7 @@ game=verify("game",{"Original":"true","Variant":"true"},
             base|{"dev/modkit/slots/game/"+n for n in ("Original","Variant")})
 reader=verify("reader",{"Reader":"true","Variant":"true"},base|{"dev/modkit/slots/reader/"+n for n in ("Reader","Variant")})
 control=verify("control",{"Control":"true","ImportApk":"false"},
-               base|{"dev/modkit/slots/control/"+n for n in ("Archive","Control","Editor","ImportApk","Pin","Catalog")})
+               base|{"dev/modkit/slots/control/"+n for n in ("Archive","Control","Editor","ImportApk","Pin","Catalog","Transfer")})
 assert game[0]==control[0]==reader[0]
 assert reader[3].encode() in control[2] and sha(reader[1].encode()).encode() in control[2]
 assert game[0].encode() in control[2]
