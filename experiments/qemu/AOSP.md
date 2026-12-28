@@ -1,4 +1,32 @@
-# Android 15 AOSP на QEMU virt — граница first-stage init
+# Android 15 AOSP — вторая стадия init
+
+[Код 6978102](https://github.com/Ffenuss/ModKit/commit/6978102348787a66bccbab3cc682ffb5ac1c5333) · [CI 52251103545](https://github.com/Ffenuss/ModKit/actions/runs/52251103545). Матрица проверяет сборку двух ABI и наблюдение первого init на Android Emulator x86_64. Более поздние события проверены по журналу. Успех workflow не требует полной загрузки гостя.
+
+## Почему первый запуск перезагружался
+
+[Контроль с PCI](https://github.com/Ffenuss/ModKit/actions/runs/52249369179) с printk.devkmsg=on для сообщений init показал в 4500 мс: realpath failed: /dev/block/by-name/super: No such file or directory, затем Failed to create devices required for first stage mount и InitFatalReboot. GPT-раздел super физически присутствовал. PCI-корень pci0000:00 не совпадал с путями контроллеров. [DeviceHandler](https://github.com/aosp-mirror/platform_system_core/blob/android-15.0.0_r1/init/devices.cpp) проверяет точное совпадение для глобальной ссылки by-name. [GetBootDevices](https://github.com/aosp-mirror/platform_system_core/blob/android-15.0.0_r1/fs_mgr/libfstab/fstab.cpp) разбирает список из bootconfig по пробелам, из kernel cmdline по запятым. Внешний x86_64 AVD в журнале лаунчера указывает полные PCI-пути с 03.0 и 06.0. Чтение его /proc/bootconfig было запрещено, ограничение сохранено. Это ориентир, не эталон ARM64.
+
+[Инвентаризация](https://github.com/Ffenuss/ModKit/actions/runs/52249394131) и повтор в основном CI: ARM64 first_stage_ramdisk/fstab.ranchu задаёт /dev/block/platform/a003c00.virtio_mmio/by-name/metadata, /dev/block/vdc для /data и логические system, vendor, product, system_dlkm, system_ext. GPT — vbmeta и super в system.img, vendor в vendor.img, metadata в encryptionkey.img. У [virt](https://github.com/qemu/qemu/blob/v9.2.0/hw/arm/virt.c) базовый адрес 0xa000000, шаг 0x200. Подключены virtio-blk-device на шинах 31 (system), 30 (копия metadata), 28 (vendor), имена платформ перечислены в androidboot.boot_devices. Индексы Linux vd* нельзя гарантировать по порядку аргументов. Исходные SDK-файлы проверены до и после по SHA-256.
+
+## Наблюдения, миллисекунды от запуска QEMU
+
+| мс | Событие |
+|---:|---|
+| 3785 | init first stage started |
+| 4338 | vdb1 EXT4 r/w, рабочая копия metadata |
+| 4557–4701 | dm-0,4,3,2 EXT4 ro и dm-1 EROFS смонтированы |
+| 6708 | SELinux enforcing=1 |
+| 7094 | init second stage started |
+| 45858 | apexd смонтировал com.android.runtime, это не доказательство исполнения ART |
+| 46368 | mkdir /data/cache: Read-only file system |
+| 49884–49905 | vold не подготовил /data/misc/vold/user_keys, vdc --wait cryptfs init_user0 вернул 25 |
+| 49986–50193 | InitFatalReboot, стек ExecVdcRebootOnFailure и SecondStageMain, reboot bootloader |
+
+Отдельный userdata не подключён. Исправление — выделить каждому тестовому гостю собственный чистый ext4 с поддержкой штатного FBE на ожидаемом /dev/vdc, подтвердить адреса по журналу и сохранить vendor только для чтения. Не форматировать существующие диски. Настройки SELinux, AVB, подписи и шифрования не отключались. В обоих запусках осталось Failed to read vbmeta partitions. Сверка SHA-256 не заменяет AVB. Прямой -kernel не доказывает доверенную загрузку. До утверждений о защищённом Android нужен штатный проверяющий загрузчик с ключом доверия, согласованными vbmeta и bootconfig. Не копировать состояние верификации с другой машины. При отсутствии готовой цепочки собрать собственный AOSP target с согласованным vendor, fstab, DT, ключами тестовой сборки и штатной проверкой libavb на достаточном runner. [AVB](https://android.googlesource.com/platform/external/avb/+/master/README.md).
+
+Zygote, ART, boot_completed и запуск APK не доказаны. ARM64 телефона не проверялся. См. ниже условия воспроизведения. Точный эксперимент — checkout 6978102, workflow qemu-ndk.yml, просмотр строк AospBoot в задании x86_64. В текущем workflow нужен также lz4.
+
+## Предыдущий эксперимент Android 15 AOSP на QEMU virt — граница first-stage init
 
 [Код b9caea9](https://github.com/Ffenuss/ModKit/commit/b9caea9273bd7be68747edecf9b3bd53f464b998) · [CI 52247437991](https://github.com/Ffenuss/ModKit/actions/runs/52247437991). Зелёный тест проверяет старт Android init, неизменность файлов и прежние Linux/PL011 сценарии. Гость самостоятельно запросил перезагрузку до подтверждения монтирования. Полной загрузки нет.
 
