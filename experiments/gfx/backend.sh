@@ -17,3 +17,8 @@ ndk=$ANDROID_HOME/ndk/27.2.12479018
 cmake -S gfxstream -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$1" -DANDROID_PLATFORM=android-29 -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DBUILD_STANDALONE=ON
 ninja -C build -j3 -k 4 gfxstream_backend > backend.log || { grep -E 'FAILED:|error:|undefined reference|undefined symbol|unable to find library' backend.log | head -40; exit 1; }
 find build -name '*backend*.so' -exec sha256sum {} \;
+
+so=build/libgfxstream_backend.so
+test -s "$so"
+"$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "$so" | grep NEEDED
+"$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -D --defined-only "$so" | grep -E 'stream_renderer_|gfxstream_backend_'

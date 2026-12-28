@@ -4,10 +4,17 @@
 #include <vulkan/vulkan.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <dlfcn.h>
 #include <sys/resource.h>
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr,"FAIL %d EGL=%x GL=%x\n",__LINE__,eglGetError(),glGetError()); return 1; } } while (0)
 int main(void) {
+#ifdef TEST_BACKEND
+    void* backend=dlopen("libgfxstream_backend.so",RTLD_NOW|RTLD_LOCAL);
+    if(!backend){fprintf(stderr,"backend error %s\n",dlerror());return 1;}
+    CHECK(dlsym(backend,"stream_renderer_init")!=NULL);
+    fprintf(stderr,"backend loaded with stream_renderer_init\n");
+#endif
     VkInstanceCreateInfo info = { .sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
     VkInstance instance;
     VkResult status=vkCreateInstance(&info,NULL,&instance);
