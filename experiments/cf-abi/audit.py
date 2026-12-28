@@ -41,10 +41,16 @@ with tarfile.open(host,'r:gz') as tar:
         print('OBJECT',path,len(data),align,hashlib.sha256(data).hexdigest())
         print('NEEDS',path,','.join(needed))
         if path in ('bin/secure_env','lib64/libc_musl.so'):
+            print('SEGMENTS',path,[(hex(p[0]),p[2],p[5]) for p in headers])
+            print('ELF markers',path,[m.start() for m in re.finditer(bytes([127,69,76,70,2,1,1]),data)][:10])
+            sections=subprocess.check_output(['readelf','-WS',temp],text=True)
+            print('loader sections', [x.split()[1:3] for x in sections.splitlines() if re.search(r'musl|linker|interp|[.]note[.]android',x)])
             print('LOADER',path,'PT_INTERP',interp,'entry',hex(entry))
             symbols=subprocess.check_output(['readelf','-Ws',temp],text=True)
             for line in symbols.splitlines():
                 fields=line.split()
+                if len(fields)>=8 and fields[1].lower()==f'{entry:016x}':
+                    print('ENTRY_SYMBOL',path,fields[-1])
                 if len(fields)>=8 and fields[-1] in ('_start','__dls2','__dls3','_dlstart','__libc_start_main','__linker_init'):
                     print('SYMBOL',path,fields[-1],fields[6])
         pending.extend('lib64/'+n for n in needed)
@@ -71,3 +77,26 @@ for project,folder in [('device/google/cuttlefish','host/commands/secure_env/'),
     for block in re.split(r'(?m)^}',data.decode()):
         if re.search(r'name: "(secure_env|libweaver_cf_ffi|libkmr_cf_ffi|libweaver_ta|libkmr_ta|tpm2-tss2-esys)"',block):
             print('MODULE',block[block.rfind('// END')+1 if '// END' in block else 0:][-3600:])
+
+import json
+from inventory import rev
+for project,folder in [('device/google/cuttlefish','host/commands/secure_env/weaver/'),('system/weaver','')]:
+    p=projects[project]
+    root='https://android.googlesource.com/'+p.get('name')+'/+/'+p.get('revision')+'/'
+    def read(path,fmt):
+        with urllib.request.urlopen(root+path+'?format='+fmt,timeout=25) as r:
+            return r.read()
+    todo=[folder]
+    for i in range(25):
+        if not todo: break
+        d=todo.pop(0)
+        items=json.loads(read(d,'JSON')[4:])['entries']
+        print('DIR',project,d,','.join(x['name'] for x in items)[:300])
+        for e in items:
+            if e['type']=='tree' and not any(t in e['name'] for t in ['test','fuzz','.git','doc']):
+                todo.append(d+e['name']+'/')
+            if e['name']=='Android.bp':
+                bp=base64.b64decode(read(d+'Android.bp','TEXT'))
+                for section in re.split(r'(?m)^}',bp.decode()):
+                    if 'name: "libweaver_cf_ffi"' in section:
+                        print('WEAVER_BP',project,d,hashlib.sha256(bp).hexdigest(),section[-1500:])
