@@ -1,0 +1,33 @@
+8928c7c4a2f4516684035cda2644b3fac89f7f2f48b8e8ec02f4876b628beb3a  Cargo.lock
+5ebd9e7b22517ef4af737e4cffd8e7d500e6338b6a7473df79c5a7973f17fe24  target/x86_64-linux-android/release/vhost-device-vsock
+5a1b4a8e6ef83180a089ba20f54eaca1e5fafda2f7095ce2b4b291b974149073  qemu-system-aarch64
+dae8e09eea3515d54a843ef7a81bc743dbdf7a71d5dff506c7d3698ec9ca8010  assets/Image
+633478fda9529fe3ebfa85df438cd5637403497ce465a55c5e90741636e83c60  assets/init.cpio
+a0c703397fcf86e6208ec027c7ed091379c667ba8bfc31dfa879487ec32df370  init
+497cee2744c85a769242c6d8dddb52fd0e38b782d7843a333dbda3756f65c242  linux-6.12.19/.config
+58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd  gfxstream/LICENSE
+9ff5e828f77b98f721353c05a533abc7e4eed70aa0f869fdcf6dcfdec5789667  gfxstream/CMakeLists.txt
+af0277ffd3756c4c1047071742c362ef1b3f036552eefad98980266fc4660e9c  headers/cutils/native_handle.h
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  build/libgfxstream_backend.so
+ba7e0ef4c4e49931e28b38e6a178c3688fb36fe2d193851c6e2ab5f85c8cd684  lib/x86_64/libbridge.so
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  lib/x86_64/libgfxstream_backend.so
+c20b8dec37f31f8ed453e08c5273da1d5b3657bcdc86dec3e41c0d45d76ce14a  lib/x86_64/libvm.so
+b4d98966c9f1c3e3c2bb4cd98efd6fb9af83b357f94fd35a948c13132a34c856  lib/x86_64/libvsock.so
+d78a2c00046756fff8a8e975be6724f732cc354a4600fa755242c14a211972cf  probe.apk
+12-28 12:46:14.624  2159  2201 I LocalVsock: 3/vm GUEST_START 3
+12-28 12:46:14.633  2159  2201 I LocalVsock: 3/vm REJECT 3 224
+12-28 12:46:14.637  2159  2201 I LocalVsock: 3/vm REJECT 3 225
+12-28 12:46:14.649  2159  2207 I LocalVsock: 4/vm GUEST_START 4
+12-28 12:46:14.658  2159  2207 I LocalVsock: 4/vm REJECT 4 224
+12-28 12:46:14.664  2159  2207 I LocalVsock: 4/vm REJECT 4 225
+12-28 12:46:14.813  2159  2185 I LocalVsock: 3/bridge GFX_OK cid=3 blue=150 maxRSSKiB=135240
+12-28 12:46:14.818  2159  2201 I LocalVsock: 3/vm PIXELS 3 blue=150 bytes=1024
+12-28 12:46:14.818  2159  2201 I LocalVsock: 3/vm GUEST_PASS 3
+12-28 12:46:14.818  2159  2201 I LocalVsock: 3/vm reboot: Power down
+12-28 12:46:14.842  2159  2188 I LocalVsock: 4/bridge GFX_OK cid=4 blue=200 maxRSSKiB=135880
+12-28 12:46:14.845  2159  2207 I LocalVsock: 4/vm PIXELS 4 blue=200 bytes=1024
+12-28 12:46:14.849  2159  2207 I LocalVsock: 4/vm GUEST_PASS 4
+12-28 12:46:14.851  2159  2207 I LocalVsock: 4/vm reboot: Power down
+12-28 12:46:14.876  2159  2177 I LocalVsock: CLOSED 3
+12-28 12:46:14.994  2159  2178 I LocalVsock: CLOSED 4
+12-28 12:46:14.994  2159  2176 I LocalVsock: PASS elapsedMs=1171

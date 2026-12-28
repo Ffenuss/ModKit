@@ -1,0 +1,25 @@
+# Локальный virtio-vsock и gfxstream
+
+[Код df58f7d](https://github.com/Ffenuss/ModKit/commit/df58f7db8159d6a5a10a5acfed9a28f358db920a) · [CI 52296229366](https://github.com/Ffenuss/ModKit/actions/runs/52296229366/job/161731594921) · [измерения и SHA-256](evidence.txt).
+
+## Проверенный маршрут
+
+Одноразовый Android Emulator API 35 x86_64 → APK org.modkit.vsock без запрошенных разрешений → две QEMU TCG virt AArch64 по 128 МиБ с собственным Linux 6.12.19 и [PID 1](init.c). Два разных каталога внутри sandbox Android, процессы rust-vmm, QEMU и gfxstream на каждый каталог. CID 3 и 4 назначены отдельно. Только локальные Unix-сокеты, нет TCP, внешнего слушателя, перенаправления в хостовый AF_VSOCK или сетевой карты гостя. Настоящий vhost-user-vsock-device использует локальный канал control и отдельный файл разделяемой RAM. Гость соединяется с CID 2, порт 4050. Rust UDS адаптер подключается к host_4050 в своём каталоге.
+
+Протокол упражнения поверх SOCK_STREAM — версия 1, метка CID, длина big endian 1024, затем фиксированное RGBA 16×16. [Обработчик](bridge.c) проверяет UID локального процесса, принимает ровно три соединения в тесте, ограничивает время и не выделяет память по недоверенной длине. Неверная длина 1025 и неверная метка отклонены до чтения тела с кодами 224 и 225 у обеих VM. Метка не аутентифицирует процесс. Разделение опирается на отдельные частные пути и независимые процессы UDS. Все дочерние процессы имеют один UID APK. Компрометация соседа с таким же UID и изоляция недоверенных VM не тестировались.
+
+Изображение программно создаёт Linux-гость. Хост инициализирует gfxstream через EGL/GLES, пишет пиксели в графический ресурс, читает в отдельный нулевой буфер и сравнивает. После ответа гость независимо сверяет все байты и EOF. Значение синего 150 у A, 200 у B. Оба завершились штатным poweroff. Обработчик закрывает сокет, менеджер останавливает оставшийся служебный процесс, дожидается выхода и удаляет только временные каталоги теста. Два CLOSED и итоговый PASS за 1171 мс. Максимальный RSS bridge 135240 и 135880 КиБ. Это не суммарная память VM или время загрузки Android. ARM64 телефона не проверен.
+
+## Почему нельзя подключить этот канал к EGL ranchu
+
+Уточнение к прежнему плану. В закреплённом [Google gfxstream, qemu_pipe_guest.cpp, строки 46–50 и 116–135](https://github.com/google/gfxstream/blob/f2a035a1d2cbc05f77c235b4ea6654f0c2610ae5/guest/qemupipe/qemu_pipe_guest.cpp#L116-L135) функция is_graphics_pipe выделяет opengles, GLProcessPipe и refcount. Для них open_verbose не вызывает open_verbose_vsock по соображениям безопасности. В этой ветке после неудачи открытия goldfish_pipe возможна общая ошибка о двух транспортах. Прежнее предположение, что лог сам доказывает попытку подключения EGL через vsock, снимается. Исходники не доказывают побайтовую идентичность бинарной сборке SDK r02. Нет основания отменять ограничение или направлять в наш формат произвольные потоки рендеринга.
+
+Штатный следующий путь — [VirtioGpuPipeStream](https://github.com/google/gfxstream/blob/f2a035a1d2cbc05f77c235b4ea6654f0c2610ae5/guest/OpenglSystemCommon/VirtioGpuPipeStream.cpp). Сначала проверить сборку Rutabaga gfxstream для NDK и реальный DRM GET_CAPS для GLES на собственном госте. [Базовый GPU](../qemu/DISPLAY.md) показал ноль cap sets. Не объявлять возможности без обработчика. Только после согласования поддерживаемого транспорта проверять гостевой EGLConfig, меняющиеся кадры scanout, стабильные SurfaceFlinger, Zygote и SystemServer и boot_completed. Здесь гостевой AOSP не запускался. AVB, SELinux и FBE не изменялись.
+
+## Повторение и лицензии
+
+[Workflow](../../.github/workflows/local-vsock.yml) содержит полные команды. Чистый checkout на Ubuntu x86_64 с Android SDK, NDK 27.2.12479018 API 30, Build Tools 35.0.0, Rust 1.94.0, Meson 1.5.2, Ninja 1.11.1.1, CMake и GCC for AArch64. Из experiments/vsock выполнить bash build.sh x86_64. Далее сгенерировать transport.sh в experiments/qemu как в workflow, собрать QEMU, запустить модифицированный для VIRTIO_VSOCKETS сценарий linux.sh в experiments/vsock, собрать backend.sh x86_64 в experiments/gfx и bash package.sh в experiments/vsock. Из корня запустить bash experiments/vsock/test.sh только на выделенном пустом AVD. Тестовый ключ эфемерный, версии ОС и инструментов runner могут менять хэши. APK не распространяется.
+
+* [rust-vmm vhost-device-vsock 0.4.0](https://github.com/rust-vmm/vhost-device/tree/fdeda5eeff62ae38ffd548a5de150cba5e86ed08/vhost-device-vsock) Apache-2.0 OR BSD-3-Clause, Cargo.lock и --locked --no-default-features, [обе кросс-сборки](https://github.com/Ffenuss/ModKit/actions/runs/52295691249).
+* [QEMU 9.2.0 и Linux](../qemu/README.md) GPL с условиями компонентов, [gfxstream](../gfx/README.md) Apache 2.0 и лицензии third_party. Исходные деревья, лицензии, зависимости и изменения сохранять при любой последующей подготовке к распространению.
+* [Vhost-user](https://www.qemu.org/docs/master/interop/vhost-user.html) и [VIRTIO 1.2, раздел 5.10](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html).
