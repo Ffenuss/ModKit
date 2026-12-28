@@ -43,7 +43,11 @@ def verify(name, screens, allowed):
     if name=="game":
         assert len(root.findall("permission"))==1
         perm=root.find("permission")
-        assert perm.get(android+"name")==permission and perm.get(android+"protectionLevel")=="signature"
+        level=perm.get(android+"protectionLevel","")
+        print("Permission",perm.attrib)
+        # apkanalyzer may print the compiled ProtectionLevel as decimal or hex.
+        assert perm.get(android+"name")==permission
+        assert level=="signature" or int(level,0)==2,level
         target=next(node for node in app if node.get(android+"name").endswith(".Variant"))
         assert target.get(android+"permission")==permission
         meta=target.find("meta-data")
