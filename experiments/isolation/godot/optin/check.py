@@ -4,8 +4,9 @@ pkg="dev.modkit.orbitlocal"
 def adb(*args):
     return subprocess.check_output(["adb",*map(str,args)],text=True).strip()
 def sh(*args):return adb("shell",*args)
+pid=None
 def logs():
-    return "\n".join(s for s in adb("logcat","-d").splitlines()
+    return "\n".join(s for s in adb("logcat","-d","--pid="+pid).splitlines()
                      if any(k in s for k in ["ORBIT_","godot","FATAL EXCEPTION","OrbitModes","SCRIPT ERROR"]))
 def event(pattern):
     for _ in range(55):
@@ -19,9 +20,13 @@ def check_hash():
     assert path.startswith("package:") and "\n" not in path
     assert sh("sha256sum",path[8:]).split()[0]==digest
 def choose(slot,hits):
+    global pid
     sh("am","force-stop",pkg)
-    adb("logcat","-c")
+    last=pid
     sh("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg)
+    pid=sh("pidof",pkg)
+    assert pid.isdigit() and pid!=last,(pid,last)
+    print("cold PID",pid,flush=True)
     label={"original":"Оригинал · 27","A":"A · 40","B":"B · 20","cancel":"Отмена"}[slot]
     for _ in range(12):
         sh("uiautomator","dump","/data/local/tmp/choice.xml")
