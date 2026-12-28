@@ -37,7 +37,7 @@ jobs:
           java-version: '17'
       - working-directory: experiments/offline-rules
         run: |
-          sdkmanager 'build-tools;35.0.0' 'platforms;android-35'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35'
           bash build.sh
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
