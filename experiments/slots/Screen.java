@@ -12,6 +12,10 @@ public abstract class Screen extends Activity {
     // Only these four local save areas are exposed by the two bundled clients.
     protected static final String[] SLOTS={"A","B","C","D"};
     protected String target;
+    protected String storageSuffix="";
+    protected static boolean validIdentity(String token) {
+        return token!=null && (token.equals("legacy") || token.matches("[0-9a-f]{32}"));
+    }
     protected static final String CONTROL = "dev.modkit.slots.control";
     protected static final String CONTRACT = "v3";
     protected Schema schema;

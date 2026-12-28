@@ -26,7 +26,7 @@ public class Original extends Screen {
         super.onCreate(state);
         String id=slot();
         if (id==null) { finish(); return; }
-        data=getSharedPreferences("race_"+id,MODE_PRIVATE);
+        data=getSharedPreferences("race_"+id+storageSuffix,MODE_PRIVATE);
         goal=selected("route","Длинный") ? 7 : 5;
         practice=selected("practice","true");
         duration=selected("pace","Медленно") ? 900 : 300;

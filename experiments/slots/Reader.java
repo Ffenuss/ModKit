@@ -25,7 +25,7 @@ public class Reader extends Screen {
         super.onCreate(state);
         String id=slot();
         if (id==null) { finish(); return; }
-        bookmark=getSharedPreferences("book_"+id,MODE_PRIVATE);
+        bookmark=getSharedPreferences("book_"+id+storageSuffix,MODE_PRIVATE);
         step=1;
         if (settings!=null) {
             label("Reader "+id+" · "+getIntent().getStringExtra("name"),22);
