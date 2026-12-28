@@ -146,10 +146,16 @@ public final class Probe extends Activity {
             while ((n=src.read(block))>0) dst.write(block,0,n);
         }
         long start = android.os.SystemClock.elapsedRealtime();
+        File errors = File.createTempFile("ranchu-", ".log", dir);
         Process vm = new ProcessBuilder(exe, "-M","virt,gic-version=3","-cpu","max",
             "-m",new File(dir,"large").exists() ? "2048M" : "1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
             "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
             "-trace","enable=virtio_gpu_cmd_set_scanout","-trace","enable=virtio_gpu_cmd_res_flush",
+            "-device","virtio-serial-pci,id=logs,addr=0x5",
+            "-chardev","null,id=unused",
+            "-device","virtconsole,bus=logs.0,nr=0,chardev=unused",
+            "-chardev","file,id=errors,path="+errors.getName(),
+            "-device","virtconsole,bus=logs.0,nr=1,chardev=errors",
             "-device","virtio-gpu-pci,addr=0x4,xres=720,yres=1280,max_outputs=1",
             "-kernel","kernel","-initrd","ramdisk.img",
             "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.logcat=*:E androidboot.console=ttyAMA0 androidboot.boot_devices=a003a00.virtio_mmio,a003c00.virtio_mmio,pci0000:00/0000:00:02.0 panic=0",
@@ -195,6 +201,20 @@ public final class Probe extends Activity {
             vm.destroyForcibly();
             vm.waitFor(3,java.util.concurrent.TimeUnit.SECONDS);
             metadata.delete();
+            Log.i(TAG,"HVC1 bytes="+errors.length());
+            try (BufferedReader in = new BufferedReader(new FileReader(errors))) {
+                int emitted=0;
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
+                for (String line; emitted<100 && (line=in.readLine())!=null;) {
+                    if (!line.matches("(?i).*(abort message|surfaceflinger|renderengine|hwcomposer|libegl|gralloc|egl_emulation|gfxstream|goldfish_pipe|systemserver|composer3|openglrenderer|eglcontext|eglinit|vulkan).*")) continue;
+                    if (line.matches("(?i).*(token|account|password|private key|secret|credential).*")) continue;
+                    String msg=line.replaceFirst("^.*? [EF] +","");
+                    if (seen.add(msg)) {
+                        Log.i("GuestDisplay",msg.substring(0,Math.min(460,msg.length())));
+                        emitted++;
+                    }
+                }
+            } finally { errors.delete(); }
         }
     }
 

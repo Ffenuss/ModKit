@@ -41,7 +41,7 @@ disk_hash() {
 }
 test "$(disk_hash)" = "$(cat userdata.sha)"
 adb logcat -c
-adb logcat -s AospBoot ModKitQemu > "stream-$ram.log" &
+adb logcat -s AospBoot ModKitQemu GuestDisplay > "stream-$ram.log" &
 stream=$!
 adb shell am start -W -n "$pkg/.Probe"
 parent=$(adb shell pidof "$pkg" | tr -d '\r')
@@ -72,6 +72,7 @@ kill "$stream" || true
 wait "$stream" || true
 awk '$2%5==0 && $6=="libqemu.so"' memory.log
 grep -E 'SF_START|SF_EVENT|AOSP_END' probe.log || true
+grep -E 'GuestDisplay|HVC1 bytes=' "stream-$ram.log" || true
 tail -80 probe.log
 awk '{if($5>max[$3])max[$3]=$5} END {for(pid in max)print "Max sampled RSS KiB",pid,max[pid]}' memory.log
 head -26 memory.log
