@@ -1,0 +1,46 @@
+https://github.com/Ffenuss/ModKit/actions/runs/52305971522
+fcc76de1cd6c78b81b50de232394a010ef9807d4
+ARM64 job 161764285373
+0fc4bdcfde77da140a55a68268f55a8cd045d7b9fbf86c5fd8b2bc5cf233e959  source/LICENSE
+3d4e95649c31ebc0884144c2abfb8c908384bd2bd9e01855a7c9f055a0e1a4d0  source/ffi/src/include/rutabaga_gfx_ffi.h
+58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd  gfxstream/LICENSE
+9ff5e828f77b98f721353c05a533abc7e4eed70aa0f869fdcf6dcfdec5789667  gfxstream/CMakeLists.txt
+2cf92854dbba2b8e8fe4e11a72708c9cc2fab4a875e6cc8058c1d38c19b89b33  libs/libgfxstream_backend.so
+c3e77711515827fb7f3dc48bd32f240c2cc9549a267a25edc94a5723abafac51  libs/librutabaga_gfx_ffi.so
+    Rutabaga support                : YES 0.1.90
+31d3ece941e9d76528a900e96b3bacf56482a09051c8597fa442cc4c80f866da  build-aarch64/qbuild/qemu-system-aarch64
+x86_64 job 161764285889
+0fc4bdcfde77da140a55a68268f55a8cd045d7b9fbf86c5fd8b2bc5cf233e959  source/LICENSE
+3d4e95649c31ebc0884144c2abfb8c908384bd2bd9e01855a7c9f055a0e1a4d0  source/ffi/src/include/rutabaga_gfx_ffi.h
+58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd  gfxstream/LICENSE
+9ff5e828f77b98f721353c05a533abc7e4eed70aa0f869fdcf6dcfdec5789667  gfxstream/CMakeLists.txt
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  libs/libgfxstream_backend.so
+346ecf247bc3dc5fc189e09ade7d105d7979b2c02ea0f326a4248a725cba819c  libs/librutabaga_gfx_ffi.so
+    Rutabaga support                : YES 0.1.90
+01d1e255d3afaa6e816df9276dfe8ab3a4027828238a980866204833e9417e76  build-x86_64/qbuild/qemu-system-aarch64
+e545a187fb91db4f88e81470c15a31c56117bc3862dee4f4b287b037ec983ddd  assets/Image
+a68a3ed13fefa3cbe2c686cade45f780a88bb42cacf21339a83d8d313b3937df  assets/init.cpio
+eff37124a9e55e5c96810293d1fdd6f3c0959f45aeaacc8a581bec00b1ba2fa0  init
+4c5b7712f08cbc0489e488dfeae0a10f3344fe80916a5c8f5110ea573b428937  linux-6.12.19/.config
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  lib/x86_64/libgfxstream_backend.so
+346ecf247bc3dc5fc189e09ade7d105d7979b2c02ea0f326a4248a725cba819c  lib/x86_64/librutabaga_gfx_ffi.so
+506ee3a3688d1baa5b7424e10311b559855bd492244a1dcbf73d7a498ee1cd83  lib/x86_64/libvm.so
+28738371 probe.apk
+7316170544fb9a01232a1e620d0067607aa8d9772a319858b184121365299809  probe.apk
+12-28 13:47:35.944  2186  2208 I RutaDRM : [drm] pci: virtio-gpu-pci detected at 0000:00:01.0
+12-28 13:47:35.945  2186  2208 I RutaDRM : [drm] Host memory window: 0x8000000000 +0x4000000
+12-28 13:47:35.946  2186  2208 I RutaDRM : [drm] features: +virgl +edid +resource_blob +host_visible
+12-28 13:47:35.946  2186  2208 I RutaDRM : [drm] features: +context_init
+12-28 13:47:35.962  2186  2208 I RutaDRM : [drm] number of scanouts: 1
+12-28 13:47:35.963  2186  2208 I RutaDRM : [drm] number of cap sets: 1
+12-28 13:47:35.970  2186  2208 I RutaDRM : [drm] cap set 0: id 8, max-version 0, max-size 16
+12-28 13:47:35.978  2186  2208 I RutaDRM : [drm] Initialized virtio_gpu 0.1.0 for 0000:00:01.0 on minor 0
+12-28 13:47:36.060  2186  2208 I RutaDRM : DRM capsets=0x100
+12-28 13:47:36.062  2186  2208 I RutaDRM : DRM GLES words=1,3000,100000,1000
+12-28 13:47:36.072  2186  2208 I RutaDRM : DRM resource=2 bo=1
+12-28 13:47:36.088  2186  2208 I RutaDRM : DRM roundtrip=1 bytes=4096
+12-28 13:47:36.094  2186  2208 I RutaDRM : DRM roundtrip=2 bytes=4096
+12-28 13:47:36.102  2186  2208 I RutaDRM : DRM PASS
+12-28 13:47:36.209  2186  2202 I RutaDRM : exit=0 ms=1467
+12-28 13:47:36.209  2186  2202 I RutaDRM : PASS
+sampled RSS KiB 77396
