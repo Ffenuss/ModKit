@@ -42,20 +42,30 @@ with tarfile.open(host,'r:gz') as t:
             print('HOST',entry.name)
 elf=subprocess.check_output(['readelf','-W','-h','-l','-d','-V','secure_env.elf'],text=True)
 for line in elf.splitlines():
-    if re.search('Machine:|interpreter:|NEEDED|Name: GLIBC_',line): print(line.strip())
+    if re.search('Machine:|interpreter|INTERP|Type:|Entry point|RPATH|RUNPATH|NEEDED|Name: GLIBC_',line): print(line.strip())
 
-info=Path('BUILD_INFO').read_text()
-print('BUILD_INFO keys',re.findall(r'"([a-zA-Z_0-9]+)"\s*:',info)[:16])
-for match in list(re.finditer(r'device/google/cuttlefish',info))[:2]:
-    print('CF nearby revisions', re.findall('[0-9a-f]{40}',info[match.start()-145:match.end()+200]))
-for filename in ['manifest_'+build+'.xml','manifest.xml']:
+
+import base64
+import json
+rev='2258630a0f683a875b0d84c387e9c4cddd69c406'
+with urllib.request.urlopen(base+'/raw/manifest_'+build+'.xml',timeout=45) as response:
+    xml=response.read(5000000)
+assert hashlib.sha256(xml).hexdigest()=='7517f70efaad9ec5c712d70ee8754df3496a9f46fc71843295128c8c2c310c62'
+projects={e.get('path'):e for e in ET.fromstring(xml).iter('project')}
+assert projects['device/google/cuttlefish'].get('revision')==rev
+for path,e in projects.items():
+    if re.search('tpm|weaver|cuttlefish|keymint|gflags|android-base',path or ''):
+        print('SOURCE',path,e.get('name'),e.get('revision'))
+url='https://android.googlesource.com/device/google/cuttlefish/+/'+rev+'/host/commands/secure_env/'
+for path in ['', 'Android.bp','secure_env_not_windows_main.cpp','oemlock_responder.cpp']:
     try:
-        with urllib.request.urlopen(base+'/raw/'+filename,timeout=30) as response:
-            xml=response.read(5000000)
-        print('MANIFEST',filename,hashlib.sha256(xml).hexdigest())
-        for entry in ET.fromstring(xml).iter('project'):
-            path=entry.get('path','')
-            if path in ('device/google/cuttlefish','system/core','external/tpm2','hardware/interfaces','external/boringssl','system/keymaster','system/libbase','external/jsoncpp','external/protobuf'):
-                print('PROJECT',path,entry.get('name'),entry.get('revision'))
-    except urllib.error.HTTPError as exc:
-        print(filename,exc.code)
+        with urllib.request.urlopen(url+path+'?format='+('TEXT' if path else 'JSON'),timeout=25) as r:
+            raw=r.read()
+        if not path:
+            print('ENTRIES',','.join(e['name'] for e in json.loads(raw[4:])['entries']))
+        else:
+            data=base64.b64decode(raw)
+            print('UPSTREAM',path,hashlib.sha256(data).hexdigest())
+            print('\n'.join(l for l in data.decode().splitlines() if re.search('^#include|host_supported|cc_binary|target:|linux|android:|weaver|oemlock',l))[:2100])
+    except urllib.error.HTTPError as e:
+        print('SOURCE_HTTP',path,e.code)
