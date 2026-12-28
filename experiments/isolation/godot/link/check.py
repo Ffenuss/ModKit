@@ -26,7 +26,7 @@ def locate(label):
         sh("uiautomator","dump","/data/local/tmp/link.xml")
         nodes=list(ET.fromstring(sh("cat","/data/local/tmp/link.xml")).iter("node"))
         for v in nodes:
-            if label in (v.get("text"),v.get("class")):
+            if label.casefold()==v.get("text","").casefold() or label==v.get("class"):
                 return list(map(int,re.findall(r"\d+",v.get("bounds"))))
     raise AssertionError((label,[v.get("text") for v in nodes]))
 def tap(label):
@@ -59,7 +59,9 @@ def choose(slot,hits):
         pid=sh("pidof",pkg,"||","true")
         if pid.isdigit():break
         time.sleep(.3)
-    assert pid.isdigit(),sh("cat","/data/local/tmp/link.xml")[:400]
+    if not pid.isdigit():
+        print(adb("logcat","-d","-s","AndroidRuntime:E")[-1600:])
+        raise AssertionError("Game not running "+slot)
     time.sleep(3)
     sh("uiautomator","dump","/data/local/tmp/link.xml","||","true")
     if "Viewing full screen" in sh("cat","/data/local/tmp/link.xml","||","true"):tap("Got it")
