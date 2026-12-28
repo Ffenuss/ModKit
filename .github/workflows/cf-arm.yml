@@ -19,5 +19,22 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y strace libwayland-server0 libwayland-client0 libegl1 libgbm1 libxkbcommon0 libgl1 libvulkan1 libasound2t64
-          curl -fsSL --retry 2 https://api.github.com/repos/google/android-cuttlefish/releases/latest > release.json
-          jq -r '.tag_name, (.assets[]|[.name,.digest]|@tsv)' release.json | head -50
+          curl -fsSL --retry 2 https://us-apt.pkg.dev/doc/repo-signing-key.gpg | gpg --dearmor > registry.gpg
+          sudo install -m 644 registry.gpg /usr/share/keyrings/cvd-registry.gpg
+          echo 'deb [arch=arm64 signed-by=/usr/share/keyrings/cvd-registry.gpg] https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main' | sudo tee /etc/apt/sources.list.d/cvd.list
+          sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/cvd.list -o Dir::Etc::sourceparts=- 
+          apt-cache policy cuttlefish-base
+          apt-get download cuttlefish-base
+          sha256sum cuttlefish-base*.deb
+          dpkg-deb -x cuttlefish-base*.deb base
+          test ! -e /usr/lib/cuttlefish-common
+          sudo cp -a base/usr/lib/cuttlefish-common /usr/lib/
+          /usr/lib/cuttlefish-common/bin/capability_query.py qemu_cli
+          sha256sum /usr/lib/cuttlefish-common/bin/capability_query.py
+          uname -m
+          df -B1 .
+          grep MemTotal /proc/meminfo
+          python3 stage.py
+      - name: Assemble official disks
+        working-directory: experiments/cf-arm
+        run: bash assemble.sh
