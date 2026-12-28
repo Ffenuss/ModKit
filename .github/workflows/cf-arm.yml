@@ -1,0 +1,26 @@
+name: Cuttlefish 17174557 native ARM64 assembly
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/cf-arm/**','.github/workflows/cf-arm.yml']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and stage disposable guest and native tools
+        working-directory: experiments/cf-arm
+        run: |
+          uname -m
+          df -B1 .
+          grep MemTotal /proc/meminfo
+          python3 stage.py
+      - name: Assemble official disks
+        working-directory: experiments/cf-arm
+        run: bash assemble.sh
