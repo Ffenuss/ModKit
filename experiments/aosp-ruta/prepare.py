@@ -28,7 +28,7 @@ s = change(s, '"-device","virtio-gpu-rutabaga-pci', '"-device","goldfish-ram-pro
 java.write_text(s)
 
 build = base / "build.sh"
-build.write_text(change(build.read_text(), "mkdir qbuild", """cp ../aosp-ruta/gas.c qemu-9.2.0/hw/pci/gas.c
+build.write_text(change(build.read_text(), "mkdir qbuild", """cp ../../aosp-ruta/gas.c qemu-9.2.0/hw/pci/gas.c
 sed -i "/^  'pci.c',/a\\  'gas.c'," qemu-9.2.0/hw/pci/meson.build
 mkdir qbuild"""))
 
