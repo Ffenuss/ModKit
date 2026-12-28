@@ -1,0 +1,23 @@
+name: Graphics NDK
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/gfx/**','.github/workflows/gfx-ndk.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - working-directory: experiments/gfx
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          bash backend.sh "${{ matrix.abi }}"

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+rev=f2a035a1d2cbc05f77c235b4ea6654f0c2610ae5
+git init -q gfxstream
+git -C gfxstream fetch --depth=1 https://github.com/google/gfxstream.git "$rev"
+git -C gfxstream checkout --detach FETCH_HEAD
+test "$(git -C gfxstream rev-parse HEAD)" = "$rev"
+sha256sum gfxstream/LICENSE gfxstream/CMakeLists.txt
+ndk=$ANDROID_HOME/ndk/27.2.12479018
+cmake -S gfxstream -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$1" -DANDROID_PLATFORM=android-29 -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DBUILD_STANDALONE=ON
+ninja -C build -j3 -k 4 gfxstream_backend_static > backend.log || { grep -E 'FAILED:|error:|undefined reference' backend.log | head -40; exit 1; }
+find build -name '*backend*.a' -exec sha256sum {} \;
