@@ -24,8 +24,10 @@ jobs:
           echo 'deb [arch=arm64 signed-by=/usr/share/keyrings/cvd-registry.gpg] https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main' | sudo tee /etc/apt/sources.list.d/cvd.list
           sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/cvd.list -o Dir::Etc::sourceparts=- 
           apt-cache policy cuttlefish-base
-          apt-get download cuttlefish-base
-          sha256sum cuttlefish-base*.deb
+          apt-get download cuttlefish-base=1.60.2
+          echo '1f3ad04e18f95370ba70afec32896d929c1a7b046e997f2eb41d73587a9116c5  cuttlefish-base_1.60.2_arm64.deb' | sha256sum -c -
+          sudo groupadd --system cvdnetwork
+          sudo usermod -aG cvdnetwork "$(id -un)"
           dpkg-deb -x cuttlefish-base*.deb base
           test ! -e /usr/lib/cuttlefish-common
           sudo cp -a base/usr/lib/cuttlefish-common /usr/lib/
@@ -37,4 +39,4 @@ jobs:
           python3 stage.py
       - name: Assemble official disks
         working-directory: experiments/cf-arm
-        run: bash assemble.sh
+        run: sg cvdnetwork -c 'bash assemble.sh'
