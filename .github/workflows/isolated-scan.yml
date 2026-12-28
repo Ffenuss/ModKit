@@ -25,6 +25,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           python3 stage.py
+          python3 stage.py --ci
           cd build
           bash build.sh
           python3 ../verify.py

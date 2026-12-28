@@ -14,6 +14,7 @@ final class Index {
     static final long MAX=512L<<20;
     final FileDescriptor fd;
     final long size;
+    ManifestInfo info;
     int dex,engine,abis,resources,count;
     static void require(boolean b) throws IOException { if(!b) throw new IOException(); }
     Index(FileDescriptor fd) throws Exception {
@@ -48,6 +49,7 @@ final class Index {
         boolean manifest=false;
         long expanded=0;
         Set<String> seen=new HashSet<>();
+        TreeMap<Long,Long> ranges=new TreeMap<>();
         for(int i=0;i<count;i++){
             require(p+46<=bytes && dir.getInt(p)==0x02014b50 && (u16(dir,p+8)&1)==0 && u16(dir,p+34)==0);
             int len=u16(dir,p+28),extra=u16(dir,p+30),comment=u16(dir,p+32);
@@ -59,13 +61,20 @@ final class Index {
             String name=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(dir.array(),p+46,len)).toString();
             require(seen.add(name) && !name.startsWith("/") && !name.contains("\\") &&
                 !name.contains("\0") && !("/"+name+"/").contains("/../"));
-            if(name.equals("AndroidManifest.xml")){
-                require(raw>=8 && raw<=2097152 && packed>0 && packed<=2097152);
+            {
+                require(raw<=512L<<20 && packed<=512L<<20);
                 ByteBuffer h=read(offset,30);
                 int method=u16(dir,p+10);
-                require(h.getInt(0)==0x04034b50 && u16(h,26)==len && u16(h,8)==method && (u16(h,6)&1)==0);
+                require(h.getInt(0)==0x04034b50 && u16(h,26)==len && u16(h,8)==method && u16(h,6)==u16(dir,p+8) && (method==0 || method==8));
                 long data=offset+30+len+u16(h,28);
                 require(data+packed<=start && Arrays.equals(name.getBytes(StandardCharsets.UTF_8),read(offset+30,len).array()));
+                if((u16(h,6)&8)==0)require(u32(h,14)==u32(dir,p+16) && u32(h,18)==packed && u32(h,22)==raw);
+                if(method==0)require(raw==packed);
+                Long left=ranges.floorKey(offset),right=ranges.ceilingKey(offset);
+                require((left==null || ranges.get(left)<=offset) && (right==null || data+packed<=right));
+                ranges.put(offset,data+packed);
+                if(name.equals("AndroidManifest.xml")){
+                require(raw>=8 && raw<=2097152 && packed>0 && packed<=2097152);
                 byte[] compressed=read(data,(int)packed).array(), xml;
                 if(method==0) { require(raw==packed); xml=compressed; }
                 else {
@@ -85,7 +94,9 @@ final class Index {
                 CRC32 crc=new CRC32(); crc.update(xml);
                 ByteBuffer x=ByteBuffer.wrap(xml).order(ByteOrder.LITTLE_ENDIAN);
                 require(crc.getValue()==u32(dir,p+16) && x.getInt()==0x00080003 && x.getInt()==raw);
+                info=new ManifestInfo(xml);
                 manifest=true;
+                }
             }
             if(name.endsWith(".dex")) dex++;
             if(name.startsWith("lib/") && name.endsWith(".so")){

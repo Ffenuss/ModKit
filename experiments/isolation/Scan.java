@@ -15,7 +15,30 @@ final class Scan implements ServiceConnection {
     volatile IBinder remote;
     volatile InputStream source;
     int uid,count,dex,engine,abis,resources;
-    long size;
+    long size,versionCode;
+    String packageName,versionName;
+    private static String field(Parcel p,int size)throws IOException{
+        byte[] data=new byte[size];
+        p.readByteArray(data);
+        int n=0;
+        while(n<size && data[n]!=0)n++;
+        for(int j=n;j<size;j++)if(data[j]!=0)throw new IOException(BAD);
+        return new String(data,0,n,java.nio.charset.StandardCharsets.US_ASCII);
+    }
+    void decode(Parcel reply)throws IOException{
+        if(reply.dataSize()!=360 || reply.hasFileDescriptors())throw new IOException(BAD);
+        uid=reply.readInt();count=reply.readInt();dex=reply.readInt();
+        engine=reply.readInt();abis=reply.readInt();resources=reply.readInt();
+        if(uid<=0 || uid==android.os.Process.myUid() || count<1 || count>30000 ||
+            dex<0 || dex>count || engine<0 || engine>3 || abis<0 || abis>31 ||
+            resources<0 || resources>7)throw new IOException(BAD);
+        versionCode=reply.readLong();
+        packageName=field(reply,256);
+        versionName=field(reply,64);
+        if(reply.dataAvail()!=0 || versionCode<0 || packageName.length()>255 ||
+           !packageName.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*") ||
+           !versionName.matches("[A-Za-z0-9._+ ?-]{1,64}"))throw new IOException(BAD);
+    }
     String hash;
     public void onServiceConnected(ComponentName n,IBinder b){remote=b;connected.countDown();}
     public void onServiceDisconnected(ComponentName n){connected.countDown();}
@@ -69,12 +92,7 @@ final class Scan implements ServiceConnection {
                 input.writeFileDescriptor(ro.getFileDescriptor());
                 if(!remote.transact(Sandbox.SCAN,input,reply,0))throw new IOException();
                 signal.throwIfCanceled();
-                if(reply.dataSize()!=24)throw new IOException(BAD);
-                uid=reply.readInt();count=reply.readInt();dex=reply.readInt();
-                engine=reply.readInt();abis=reply.readInt();resources=reply.readInt();
-                if(uid<=0 || uid==android.os.Process.myUid() || count<1 || count>30000 ||
-                    dex<0 || dex>count || engine<0 || engine>3 || abis<0 || abis>31 ||
-                    resources<0 || resources>7)throw new IOException(BAD);
+                decode(reply);
             }finally{
                 input.recycle();reply.recycle();stop();c.unbindService(this);
             }

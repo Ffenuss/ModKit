@@ -27,6 +27,9 @@ public class Probe extends Sandbox {
         }
         android.util.Log.i("SlotProof","UID="+android.os.Process.myUid()+" private="+denial+" fd=EBADF");
     }
+    public static final class Crash extends Sandbox {
+        @Override void before(FileDescriptor fd){android.os.Process.killProcess(android.os.Process.myPid());}
+    }
     public static final class Slow extends Sandbox {
         @Override void before(FileDescriptor fd){ SystemClock.sleep(20000); }
     }

@@ -15,6 +15,11 @@ public final class ImportApk extends Screen {
     private Future<?> task;
     private Scan scan;
     private int generation;
+    private Runnable timeout;
+    private void clearTimer(){
+        if(timeout!=null)column.removeCallbacks(timeout);
+        timeout=null;
+    }
 
 
     protected void onCreate(Bundle state) {
@@ -47,12 +52,13 @@ public final class ImportApk extends Screen {
         int token=++generation;
         Scan job=new Scan();
         scan=job;
-        column.postDelayed(()->{
+        timeout=()->{
             if(token==generation && scan==job){
                 cancelScan();
                 retry("Время проверки истекло");
             }
-        },60000);
+        };
+        column.postDelayed(timeout,60000);
         task=WORKER.submit(()->{
             String error="Не удалось завершить изолированную проверку";
             try(AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(uri,"r",job.signal)){
@@ -61,7 +67,7 @@ public final class ImportApk extends Screen {
                     job.run(getApplicationContext(),in,fd.getLength(),Sandbox.class);
                 }
                 runOnUiThread(()->{
-                    if(token==generation && !isFinishing() && !isDestroyed()){scan=null;display(job);}
+                    if(token==generation && !isFinishing() && !isDestroyed()){clearTimer();scan=null;display(job);}
                 });
                 return;
             }catch(Exception e){
@@ -69,11 +75,12 @@ public final class ImportApk extends Screen {
             }
             String reason=error;
             runOnUiThread(()->{
-                if(token==generation && !isFinishing() && !isDestroyed()){scan=null;retry(reason);}
+                if(token==generation && !isFinishing() && !isDestroyed()){clearTimer();scan=null;retry(reason);}
             });
         });
     }
     private void cancelScan(){
+        clearTimer();
         ++generation;
         Scan old=scan;scan=null;
         if(task!=null)task.cancel(true);
@@ -117,9 +124,13 @@ public final class ImportApk extends Screen {
                     finish();
                 });
             }
-            label(pin.pkg+" · версия "+version+"\nСертификат SHA-256 "+pin.cert,14);
+            label(pin.pkg+" · версия "+version+"\nПроверенная установленная копия · сертификат SHA-256 "+pin.cert,14);
         }
-        if(!known)label("Только структура. Подпись и версия неизвестного APK не проверены. Запуск недоступен.",17);
+        if(!known){
+            label("Запуск недоступен. Подпись не проверена.",17);
+            label("Заявлено в манифесте: "+r.packageName+" · "+r.versionName+" ("+r.versionCode+")",15);
+            label("Сертификат не извлекался. Данные файла не подтверждают его происхождение.",14);
+        }
         label("Изолированный анализ · "+r.count+" записей · DEX "+r.dex,16);
         label("Признаки движка по именам библиотек: "+flags(r.engine,"Unity","Unreal")
             +"\nABI: "+flags(r.abis,"arm64-v8a","armeabi-v7a","x86","x86_64","другой")

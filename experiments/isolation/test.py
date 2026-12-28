@@ -34,7 +34,7 @@ for name in ("game","control"):
 Path("broken.apk").write_bytes(b"PK"+bytes(80))
 adb("push","broken.apk","/sdcard/Download/broken.apk")
 for name,label in [("broken","Повреждённый или неподдерживаемый APK"),
-                   ("control","Только структура. Подпись и версия неизвестного APK не проверены. Запуск недоступен."),
+                   ("control","Запуск недоступен. Подпись не проверена."),
                    ("game","Testgame · совместимо")]:
     shell("am","force-stop",pkg)
     shell("am","start","-W","-n",pkg+"/.Control")
@@ -42,5 +42,32 @@ for name,label in [("broken","Повреждённый или неподдерж
     assert "documentsui" in find(name+".apk").get("package","").lower()
     tap(name+".apk")
     find(label)
+    if name=="control":
+        find("Заявлено в манифесте: "+pkg+" · 1.0 (1)")
     assert not shell("pidof",game,"||","true")
     print("SAF",name,label,flush=True)
+
+Path("delay.apk").write_bytes(bytes(12345))
+adb("push","delay.apk","/sdcard/Download/delay.apk")
+shell("settings","put","system","accelerometer_rotation","0")
+def delayed():
+    shell("am","force-stop",pkg)
+    shell("am","start","-W","-n",pkg+"/.Control")
+    tap("Проверить APK")
+    tap("delay.apk")
+    find("Отменить анализ")
+delayed()
+shell("settings","put","system","user_rotation","1")
+find("Проверка прервана")
+shell("settings","put","system","user_rotation","0")
+time.sleep(1)
+find("Проверка прервана")
+print("rotation interrupted without replay",flush=True)
+delayed()
+tap("Отменить анализ")
+find("Проверить APK")
+assert not shell("pidof",game,"||","true")
+tap("Проверить APK")
+tap("game.apk")
+find("Testgame · совместимо")
+print("screen close and fresh import OK",flush=True)

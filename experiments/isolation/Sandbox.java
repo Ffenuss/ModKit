@@ -14,6 +14,11 @@ public class Sandbox extends Service {
             android.os.Process.killProcess(android.os.Process.myPid());
     }
     void before(FileDescriptor fd) throws Exception {}
+    private static void field(Parcel out,String value,int limit){
+        byte[] ascii=value.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        if(ascii.length>limit)throw new IllegalArgumentException();
+        out.writeByteArray(java.util.Arrays.copyOf(ascii,limit));
+    }
     public IBinder onBind(Intent intent){
         return new Binder(){
             protected boolean onTransact(int code,Parcel input,Parcel out,int flags) throws RemoteException {
@@ -33,8 +38,11 @@ public class Sandbox extends Service {
                     out.writeInt(index.engine);
                     out.writeInt(index.abis);
                     out.writeInt(index.resources);
+                    out.writeLong(index.info.code);
+                    field(out,index.info.pkg,256);
+                    field(out,index.info.version,64);
                 } catch(Exception bad){
-                    if(Sandbox.this.getClass()!=Sandbox.class) android.util.Log.e("SlotProof","CI probe failure",bad);
+                    out.setDataSize(0);out.setDataPosition(0);
                     out.writeInt(-1);
                 }
                 finally {Binder.restoreCallingIdentity(token);}
