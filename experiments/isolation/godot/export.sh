@@ -33,7 +33,7 @@ if [[ "${ORBIT_LOCAL:-0}" == 1 ]]; then
     unzip -qj "$templates" templates/android_source.zip -d "$tpl"
     mkdir -p project/android/build
     unzip -q "$tpl/android_source.zip" -d project/android/build
-    python3 "$src/../optin/install.py"
+    python3 "$src/../${ORBIT_SCRIPT:-optin}/install.py"
 fi
 "$bin" --headless --path project --import
 settings="$XDG_CONFIG_HOME/godot/editor_settings-4.4.tres"
@@ -73,3 +73,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         print(p,z.getinfo(p).file_size)
         assert z.getinfo(p).file_size>0
 PY
+
+if [[ "${ORBIT_SCRIPT:-}" == link ]]; then
+    cd "$src/../../demo"
+    python3 ../godot/link/catalog.py
+    bash manager.sh
+    cp control.apk ../build/
+fi
