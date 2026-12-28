@@ -34,7 +34,7 @@ public class Original extends Screen {
         if (settings!=null) {
             label(getIntent().getStringExtra("name"),18);
             if (selected("theme","Сепия")) column.setBackgroundColor(0xffffebc5);
-            label(size+" sp · "+settings.get("theme")+" · "+(selected("tips","true") ? "с подсказкой" : "без подсказки")
+            label(settings.get("size")+" sp · "+settings.get("theme")+" · "+(selected("tips","true") ? "с подсказкой" : "без подсказки")
                 +"\n"+settings.get("route")+" · "+settings.get("pace")+(practice ? " · тренировка" : " · зачёт"),15);
         }
         label("Попадите точно на финиш. "+(practice ?
