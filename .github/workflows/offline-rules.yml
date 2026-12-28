@@ -2,7 +2,7 @@ name: Offline rules v1 JVM and game
 on:
   push:
     branches: [experiment/offline-rules-e1f3a14-v1]
-    paths: ['experiments/offline-rules/**','.github/workflows/offline-rules.yml']
+    paths: ['experiments/isolation/**','experiments/slots/**','experiments/offline-rules/**','.github/workflows/offline-rules.yml']
 permissions:
   contents: read
 jobs:
@@ -46,3 +46,38 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: python3 experiments/offline-rules/ui.py
+  linked:
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - working-directory: experiments/isolation
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
+          mkdir build
+          python3 stage.py
+          WAVES=1 ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
+          cd build
+          sha256sum orbit.apk control.apk game.apk game2.apk reader.apk waves.apk > fixture.sha256
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd experiments/isolation/build && sha256sum -c fixture.sha256 && python3 ../../offline-rules/linked.py
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd experiments/isolation/build && sha256sum -c fixture.sha256 && python3 ../../offline-rules/linked.py

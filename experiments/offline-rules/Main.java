@@ -11,7 +11,7 @@ import java.io.FileInputStream;
 import java.util.*;
 import static dev.modkit.offline.Rules.*;
 
-public final class Main extends Activity {
+public class Main extends Activity {
     private SharedPreferences db;
     private LinearLayout panel;
     private Identity installed;
@@ -32,11 +32,13 @@ public final class Main extends Activity {
                 for(int n;(n=in.read(buf))!=-1;) hash.update(buf,0,n);
             }
             installed=new Identity(info.packageName,1,Pin.CERT,hex(hash.digest()),1,contractHash());
-            menu();
+            enter(installed);
         } catch(Exception invalid) {
             page("Ошибка проверки игры или данных");
         }
     }
+
+    protected void enter(Identity identity) { menu(); }
 
     @Override protected void onStop(){
         if(dialog!=null) dialog.dismiss();
@@ -67,11 +69,13 @@ public final class Main extends Activity {
     }
     private void button(String s,Runnable run){
         Button b=new Button(this);
+        b.setFilterTouchesWhenObscured(true);
         b.setAllCaps(false);
         b.setText(s);
         b.setOnClickListener(v->run.run());
         panel.addView(b);
     }
+    protected void leave(){ menu(); }
     private void menu(){
         page("Волны · офлайн");
         label("У каждой цели 30 здоровья. У каждого профиля свой прогресс.");
@@ -162,7 +166,7 @@ public final class Main extends Activity {
         });
         button("Назад",this::menu);
     }
-    private void play(Profile p,boolean original){
+    protected final void play(Profile p,boolean original){
         page(p.name());
         String key=original?"base":p.id().toString();
         int wave=db.getInt(key+":wave",1), hp=db.getInt(key+":hp",30);
@@ -194,7 +198,8 @@ public final class Main extends Activity {
                 }).create();
             dialog.setOnDismissListener(d->session.confirm(token,false,installed));
             dialog.show();
+            dialog.getButton(-1).setFilterTouchesWhenObscured(true);
         });
-        button("К профилям",this::menu);
+        button("К профилям",this::leave);
     }
 }

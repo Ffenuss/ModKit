@@ -16,7 +16,10 @@ public final class Schema {
             List<String> options = new ArrayList<>();
             String[] args=p[2].split(",",-1);
             require(id.matches("[a-z][a-z0-9_]{0,15}"));
-            if (type.equals("int")) {
+            if (type.equals("percent")) {
+                require(p[2].equals("100,200,10") && initial.equals("100"));
+                for(int i=100;i<=200;i+=10) options.add(Integer.toString(i));
+            } else if (type.equals("int")) {
                 require(args.length==3 && initial.matches("[0-9]{2}"));
                 for (String arg:args) require(arg.matches("[1-9][0-9]?"));
                 int min=Integer.parseInt(args[0]), max=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
@@ -39,16 +42,26 @@ public final class Schema {
         if (!ok) throw new IllegalArgumentException("Несовместимые настройки");
     }
 
+    public static final String WAVES="offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once";
+    public final boolean waves;
     public final List<Field> fields;
     public Schema(String spec) {
         require(spec!=null && spec.length()<=768);
+        waves=WAVES.equals(spec);
+        if (waves) {
+            // Only the exact v1 policy is adapted. Actions never become fields.
+            String[] damage=spec.split(";")[1].split(":");
+            spec="v3;enabled:bool:false,true:false:Усиление:Только для ручного удара:Бой;"
+                +"percent:percent:"+damage[2]+","+damage[3]+","+damage[4]+":"+damage[5]+":Урон:Процент базового урона:Бой;"
+                +"auto:bool:false,true:false:Автобой:Удар при пропуске хода:Бой";
+        }
         String[] parts=spec.split(";",-1);
         require(parts.length>=2 && parts.length<=7 && parts[0].equals("v3"));
         Set<String> unique=new HashSet<>();
         List<Field> parsed=new ArrayList<>();
         for (int i=1;i<parts.length;i++) {
             Field f=new Field(parts[i]);
-            require(unique.add(f.id));
+            require((waves || !f.type.equals("percent")) && unique.add(f.id));
             parsed.add(f);
         }
         fields=Collections.unmodifiableList(parsed);
@@ -56,7 +69,11 @@ public final class Schema {
 
     public String encode(Map<String,String> values) {
         require(values.size()==fields.size());
-        StringBuilder out=new StringBuilder("v3");
+        if(waves) {
+            boolean boost="true".equals(values.get("enabled"));
+            require(boost ? "false".equals(values.get("auto")) : "100".equals(values.get("percent")));
+        }
+        StringBuilder out=new StringBuilder(waves?"offline/1":"v3");
         for (Field f:fields) {
             String v=values.get(f.id);
             require(f.choices.contains(v));
@@ -85,7 +102,7 @@ public final class Schema {
             String value=values.get(f.id);
             if (f.type.equals("bool")) {
                 if ("true".equals(value)) labels.add(f.title);
-            } else labels.add(value+(f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
+            } else labels.add(value+(f.type.equals("percent")?"%":f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
         }
         return labels.isEmpty() ? "Все переключатели выключены" : String.join(" · ",labels);
     }

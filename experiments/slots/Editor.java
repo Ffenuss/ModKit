@@ -46,11 +46,12 @@ final class Editor extends LinearLayout {
             heading.setPadding(0,pad,0,0);
             heading.setTextColor(0xff17594c);
             for (Schema.Field f:group.getValue()) {
-                if (f.type.equals("int")) slider(f);
+                if (f.type.equals("int") || f.type.equals("percent")) slider(f);
                 else if (f.type.equals("bool")) toggle(f);
                 else choices(f);
             }
         }
+        if(schema.waves) text("Завершить волну можно только в игре после отдельного подтверждения.",15);
         Button reset=new Button(context);
         reset.setAllCaps(false);
         reset.setFilterTouchesWhenObscured(true);
@@ -86,7 +87,7 @@ final class Editor extends LinearLayout {
     }
 
     private void slider(Schema.Field f) {
-        String unit=f.id.equals("radius")?" px":" sp";
+        String unit=f.type.equals("percent")?"%":f.id.equals("radius")?" px":" sp";
         int last=f.choices.size()-1;
         String range=f.choices.get(0)+"–"+f.choices.get(last)+unit;
         TextView note=text(f.help+" · "+range,15);

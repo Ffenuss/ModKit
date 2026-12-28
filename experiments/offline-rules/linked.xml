@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.offline.exercise" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <permission android:name="dev.modkit.offline.exercise.SELECT" android:protectionLevel="signature"/>
+  <queries><package android:name="dev.modkit.scanpreview.control"/></queries>
+  <application android:allowBackup="false" android:label="Волны" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name="dev.modkit.offline.Main" android:exported="true" android:launchMode="singleTask">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".Variant" android:exported="true" android:permission="dev.modkit.offline.exercise.SELECT">
+      <meta-data android:name="dev.modkit.slots.contract" android:value="offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once"/>
+    </activity>
+  </application>
+</manifest>

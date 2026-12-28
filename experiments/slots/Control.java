@@ -62,7 +62,7 @@ public final class Control extends Screen {
             out.putString("editing",editing);
             out.putLong("editingVersion",editingVersion);
             out.putString("draftName",editor.name.getText().toString());
-            out.putString("draft",editor.wire());
+            try { out.putString("draft",editor.wire()); } catch(IllegalArgumentException invalid) { out.remove("editing"); }
         }
         super.onSaveInstanceState(out);
     }
@@ -189,7 +189,12 @@ public final class Control extends Screen {
             if (duplicate(id,name)) {
                 field.setError("Это имя уже занято"); return;
             }
-            String wire=form.wire();
+            String wire;
+            try { wire=form.wire(); }
+            catch(IllegalArgumentException invalid) {
+                field.setError("Для урона выше ста процентов включите усиление и выключите автобой");
+                return;
+            }
             d.dismiss();
             if (verified()!=v || !before.equals(snapshot(id)) || (replace ? !valid(id,v) : !empty(id))) {
                 message("Профиль или приложение изменились"); return;
