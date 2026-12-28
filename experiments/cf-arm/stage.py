@@ -3,11 +3,6 @@ from pathlib import Path
 import subprocess
 import zipfile
 import hashlib
-import os
-
-import hashlib
-import json
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,10 +12,7 @@ target = 'aosp_cf_arm64_only_phone-userdebug'
 root = 'https://ci.android.com/builds'
 build = '17174557'
 base = f'{root}/submitted/{build}/{target}/latest'
-import os
-import tarfile
-import zipfile
-from pathlib import Path
+
 
 image = f'aosp_cf_arm64_only_phone-img-{build}.zip'
 host = 'cvd-host_package.tar.gz'

@@ -17,6 +17,7 @@ jobs:
       - name: Verify and stage disposable guest and native tools
         working-directory: experiments/cf-arm
         run: |
+          if ! command -v strace; then sudo apt-get update -qq && sudo apt-get install -y strace; fi
           uname -m
           df -B1 .
           grep MemTotal /proc/meminfo
