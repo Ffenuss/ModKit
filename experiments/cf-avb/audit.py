@@ -97,7 +97,7 @@ with raw.open('rb') as src:
     assert ps==52 and es==24 and po+pc*ps<=n and eo+ec*es<=n
     for i in range(pc):
         label,flags,first,count,group=struct.unpack_from('<36sIIII',tables,po+i*ps)
-        name=label.split(b'\\0')[0].decode()
+        name=label.split(bytes(1),1)[0].decode()
         print('LP',name,first,count)
         if not name.endswith('_a'): continue
         assert re.fullmatch('[a-z0-9_]+',name) and first+count<=ec
@@ -109,6 +109,9 @@ with raw.open('rb') as src:
                 for j in range(0,sectors,2048):
                     dst.write(read_at(512*(start+j),512*min(2048,sectors-j)))
         info(path)
+
+for required in ('system','system_dlkm','vendor_dlkm','product'):
+    assert (out/(required+'.img')).stat().st_size > 0
 
 persist=out/'persistent'
 persist.mkdir()
