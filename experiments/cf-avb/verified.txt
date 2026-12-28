@@ -1,0 +1,215 @@
+INFO original/vbmeta.img 8b1337b6e03d4821e4c7a0de2cb5e6b5c3c9ce1f162cddd2be9aa402ea16ee9e 0
+Public key (sha1):        2597c218aae470a130f61162feaae70afd97f011
+Algorithm:                SHA256_RSA4096
+Flags:                    0
+Chain Partition descriptor:
+Partition Name:          boot
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Chain Partition descriptor:
+Partition Name:          init_boot
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Chain Partition descriptor:
+Partition Name:          vbmeta_system
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Chain Partition descriptor:
+Partition Name:          vbmeta_system_dlkm
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Chain Partition descriptor:
+Partition Name:          vbmeta_vendor_dlkm
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Partition Name:        pvmfw
+Flags:                 0
+Partition Name:        vendor_boot
+Flags:                 0
+Partition Name:        odm
+Root Digest:           c09769f455c3a845a23c6318e8ae6abe7303c3298355163e31648a0e4c1f2359
+Flags:                 0
+Partition Name:        odm_dlkm
+Root Digest:           e3e928fdf7dc74c2b4c40b046ccca374ae7e9de9f59bb0cabae68d89754d6538
+Flags:                 0
+Partition Name:        vendor
+Root Digest:           1b02ee1b81eabe12a3e10e5fd926f953ab998014190e14be04cadc87e2a812b5
+Flags:                 0
+INFO original/vbmeta_system.img 8d469bf5121f3d0f4ed781ec55afe5c86407c049fa64b84b2b92acdd80e10807 0
+Public key (sha1):        2597c218aae470a130f61162feaae70afd97f011
+Algorithm:                SHA256_RSA4096
+Flags:                    0
+Partition Name:        product
+Root Digest:           b6654ae0aaf5cbacee62d9c28d550a9bf881132c8be43b3fd0a013985ad6c07a
+Flags:                 0
+Partition Name:        system
+Root Digest:           f3ab2158fe6457eb4845879163ef40cd500d81283be0a11409b5a40b95c8a9e9
+Flags:                 0
+Partition Name:        system_ext
+Root Digest:           56e7e6230524b86de6c517a95a9b911d7ff70e534519fc235ad5a528869a12e1
+Flags:                 0
+INFO original/vbmeta_system_dlkm.img cf87ab67cb8bd18297ce2f63d4e9ca9035f47cd30982ffb4efd877fe6c92533a 0
+Public key (sha1):        2597c218aae470a130f61162feaae70afd97f011
+Algorithm:                SHA256_RSA4096
+Flags:                    0
+Partition Name:        system_dlkm
+Root Digest:           76bb93e550d39b707ac5fe5f819d5f95ae67465bea289b01e15a3c9d74161fbf
+Flags:                 0
+INFO original/vbmeta_vendor_dlkm.img 86e950ee1ae66546f58cc28f3e0a770fbcb1f34ab42e16c83a6ea6328402d123 0
+Public key (sha1):        2597c218aae470a130f61162feaae70afd97f011
+Algorithm:                SHA256_RSA4096
+Flags:                    0
+Partition Name:        vendor_dlkm
+Root Digest:           fb69a66d63c03ab846c36dac45b15ccdccd1619b40230c23256e5845a08df357
+Flags:                 0
+GPT PMBR size mismatch (695424 != 34249855) will be corrected by write.
+GPT boot_a 67108864 a4fd57d105dbcb918210906f7004ca5034261d8ddf5c4056985bf674b0e40dac
+MATCH boot_a True zero_tail True
+GPT boot_b 67108864 a4fd57d105dbcb918210906f7004ca5034261d8ddf5c4056985bf674b0e40dac
+MATCH boot_b True zero_tail True
+GPT init_boot_a 8388608 7b27cfbf448d6d4f8c8f823521abdcf5e613877f4d02f7b2c327502a87f11382
+MATCH init_boot_a True zero_tail True
+GPT init_boot_b 8388608 7b27cfbf448d6d4f8c8f823521abdcf5e613877f4d02f7b2c327502a87f11382
+MATCH init_boot_b True zero_tail True
+GPT pvmfw_a 1048576 1243ff082f634b3d59fb9514c88cb00c41c1de4df6f479ff56ae4f45fcb45870
+MATCH pvmfw_a True zero_tail True
+GPT pvmfw_b 1048576 1243ff082f634b3d59fb9514c88cb00c41c1de4df6f479ff56ae4f45fcb45870
+MATCH pvmfw_b True zero_tail True
+GPT vendor_boot_a 67108864 7830b72f14e3f035bce209f5dc7518ed7a5d533fcb803b546ca830ce527dd69a
+MATCH vendor_boot_a True zero_tail True
+GPT vendor_boot_b 67108864 7830b72f14e3f035bce209f5dc7518ed7a5d533fcb803b546ca830ce527dd69a
+MATCH vendor_boot_b True zero_tail True
+GPT vbmeta_a 65536 abf116a34d85e7d57939c8ec5361634acc9a4cad1aac7b453260f5a18fe8ffa2
+MATCH vbmeta_a True zero_tail True
+GPT vbmeta_b 65536 abf116a34d85e7d57939c8ec5361634acc9a4cad1aac7b453260f5a18fe8ffa2
+MATCH vbmeta_b True zero_tail True
+GPT vbmeta_system_a 65536 89d9b6c60202d8e314f1d795559877c7a4bc0713e8fc2548e9351ee3e7aeb071
+MATCH vbmeta_system_a True zero_tail True
+GPT vbmeta_system_b 65536 89d9b6c60202d8e314f1d795559877c7a4bc0713e8fc2548e9351ee3e7aeb071
+MATCH vbmeta_system_b True zero_tail True
+GPT vbmeta_vendor_dlkm_a 65536 baa5568bc6aaf88e8e0669c85a44ac88ed0f8f63963b10541e90cfda7c1c2535
+MATCH vbmeta_vendor_dlkm_a True zero_tail True
+GPT vbmeta_vendor_dlkm_b 65536 baa5568bc6aaf88e8e0669c85a44ac88ed0f8f63963b10541e90cfda7c1c2535
+MATCH vbmeta_vendor_dlkm_b True zero_tail True
+GPT vbmeta_system_dlkm_a 65536 e933acdf7a47f743bcb429c8c2d1b80c312e9978b8f15d14a94ff15f70a5a73d
+MATCH vbmeta_system_dlkm_a True zero_tail True
+GPT vbmeta_system_dlkm_b 65536 e933acdf7a47f743bcb429c8c2d1b80c312e9978b8f15d14a94ff15f70a5a73d
+MATCH vbmeta_system_dlkm_b True zero_tail True
+SUPER exact raw payload 8589934592 1528c9509b30054778d190f19d9c250765eae570aafb82fffaf7e118c2bbf270
+GPT PMBR size mismatch (2560 != 2559) will be corrected by write.
+GPT uboot_env 73728 7e8749761ebf4b2414ae77a89f295c17af8f5e7708862116351a9406863791a5
+GPT vbmeta 65536 007267b79a9b6eed1275f5eecf8f9e58e911e2e4768430b8b366711f7e6f5726
+INFO audit/vbmeta.bin 007267b79a9b6eed1275f5eecf8f9e58e911e2e4768430b8b366711f7e6f5726 0
+Public key (sha1):        2597c218aae470a130f61162feaae70afd97f011
+Algorithm:                SHA256_RSA4096
+Flags:                    0
+Chain Partition descriptor:
+Partition Name:          bootconfig
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+Chain Partition descriptor:
+Partition Name:          uboot_env
+Public key (sha1):       2597c218aae470a130f61162feaae70afd97f011
+Flags:                   0
+GPT bootconfig 73728 e5672132e698893203574929a941163f9b89955f96004a30a03d67a5aeeadbb2
+BOOTCONFIG verifiedbootstate not set here
+BOOTCONFIG vbmeta.device_state not set here
+BOOTCONFIG veritymode not set here
+BOOTCONFIG force_normal_boot not set here
+BOOTCONFIG selinux not set here
+BOOTCONFIG hardware not set here
+FIRMWARE d813f62aa0fe5f4ce0c560f56de8c5ed0a271719945efd8bb191820e3ddda0dd
+INFO audit/product.img 661bc38fa36703c5a94f8556e5f3ae3c29f27591562daf8be60dba9bf2dba3a9 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        product
+Root Digest:           b6654ae0aaf5cbacee62d9c28d550a9bf881132c8be43b3fd0a013985ad6c07a
+Flags:                 0
+INFO audit/system.img 7b909724e8b6e2d95ff239bebdf309d1c3641561bf3ab712ce62ac31eac91652 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        system
+Root Digest:           f3ab2158fe6457eb4845879163ef40cd500d81283be0a11409b5a40b95c8a9e9
+Flags:                 0
+INFO audit/system_ext.img 40cff8a44c24c7f1c343c807e11576df4c3657a2309e5d1b20e3eed6187f83d1 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        system_ext
+Root Digest:           56e7e6230524b86de6c517a95a9b911d7ff70e534519fc235ad5a528869a12e1
+Flags:                 0
+INFO audit/system_dlkm.img 84abadc9b4cf8d036280a774af3fb4f3e086ebda5b02fe52562960d85b2167cc 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        system_dlkm
+Root Digest:           76bb93e550d39b707ac5fe5f819d5f95ae67465bea289b01e15a3c9d74161fbf
+Flags:                 0
+INFO audit/odm.img 70327d9972ea752f90747c34dd6ddf83307cd233c1352207918bab883215e182 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        odm
+Root Digest:           c09769f455c3a845a23c6318e8ae6abe7303c3298355163e31648a0e4c1f2359
+Flags:                 0
+INFO audit/vendor.img f0599eeb6308a43dd2524a3e9075fdfc170779d56ddd796ee134cc30197d4a8e 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        vendor
+Root Digest:           1b02ee1b81eabe12a3e10e5fd926f953ab998014190e14be04cadc87e2a812b5
+Flags:                 0
+INFO audit/vendor_dlkm.img 232c8febb27e7e33612cead595d522ef864462ba83ffebf78e851d54a62a4aff 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        vendor_dlkm
+Root Digest:           fb69a66d63c03ab846c36dac45b15ccdccd1619b40230c23256e5845a08df357
+Flags:                 0
+INFO audit/odm_dlkm.img 187673631f25206a71e35b935be303aefacf1d67c668cfb2cf5c0a8d1c225094 0
+Algorithm:                NONE
+Flags:                    0
+Partition Name:        odm_dlkm
+Root Digest:           e3e928fdf7dc74c2b4c40b046ccca374ae7e9de9f59bb0cabae68d89754d6538
+Flags:                 0
+VERIFY audit/vbmeta.img 0
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in audit/init_boot.img
+init_boot: Successfully verified sha256 hash of audit/init_boot.img for image of 3305472 bytes
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_system.img
+product: Successfully verified sha256 hashtree of audit/product.img for image of 221851648 bytes
+system: Successfully verified sha256 hashtree of audit/system.img for image of 1180057600 bytes
+system_ext: Successfully verified blake2b-256 hashtree of audit/system_ext.img for image of 228999168 bytes
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_system_dlkm.img
+system_dlkm: Successfully verified sha256 hashtree of audit/system_dlkm.img for image of 8683520 bytes
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_vendor_dlkm.img
+vendor_dlkm: Successfully verified sha256 hashtree of audit/vendor_dlkm.img for image of 1540096 bytes
+pvmfw: Successfully verified sha256 hash of audit/pvmfw.img for image of 733184 bytes
+vendor_boot: Successfully verified sha256 hash of audit/vendor_boot.img for image of 19886080 bytes
+odm: Successfully verified sha256 hashtree of audit/odm.img for image of 430080 bytes
+odm_dlkm: Successfully verified sha256 hashtree of audit/odm_dlkm.img for image of 8192 bytes
+vendor: Successfully verified sha256 hashtree of audit/vendor.img for image of 281550848 bytes
+VERIFY audit/vbmeta_system.img 0
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_system.img
+product: Successfully verified sha256 hashtree of audit/product.img for image of 221851648 bytes
+system: Successfully verified sha256 hashtree of audit/system.img for image of 1180057600 bytes
+system_ext: Successfully verified blake2b-256 hashtree of audit/system_ext.img for image of 228999168 bytes
+VERIFY audit/vbmeta_system_dlkm.img 0
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_system_dlkm.img
+system_dlkm: Successfully verified sha256 hashtree of audit/system_dlkm.img for image of 8683520 bytes
+VERIFY audit/vbmeta_vendor_dlkm.img 0
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/vbmeta_vendor_dlkm.img
+vendor_dlkm: Successfully verified sha256 hashtree of audit/vendor_dlkm.img for image of 1540096 bytes
+VERIFY audit/persistent/vbmeta.img 0
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in audit/persistent/vbmeta.img
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in audit/persistent/bootconfig.img
+bootconfig: Successfully verified sha256 hash of audit/persistent/bootconfig.img for image of 1898 bytes
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in audit/persistent/uboot_env.img
+uboot_env: Successfully verified sha256 hash of audit/persistent/uboot_env.img for image of 4096 bytes
+original/android-info.txt: OK
+original/boot.img: OK
+original/cuttlefish_example_custom.img: OK
+original/fastboot-info.txt: OK
+original/init_boot.img: OK
+original/pvmfw.img: OK
+original/super.img: OK
+original/userdata.img: OK
+original/vbmeta.img: OK
+original/vbmeta_system.img: OK
+original/vbmeta_system_dlkm.img: OK
+original/vbmeta_vendor_dlkm.img: OK
+original/vendor_boot.img: OK
