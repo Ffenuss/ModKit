@@ -149,6 +149,7 @@ public final class Probe extends Activity {
         Process vm = new ProcessBuilder(exe, "-M","virt,gic-version=3","-cpu","max",
             "-m",new File(dir,"large").exists() ? "2048M" : "1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
             "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
+            "-trace","enable=virtio_gpu_cmd_set_scanout","-trace","enable=virtio_gpu_cmd_res_flush",
             "-device","virtio-gpu-pci,addr=0x4,xres=720,yres=1280,max_outputs=1",
             "-kernel","kernel","-initrd","ramdisk.img",
             "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 ignore_loglevel printk.devkmsg=on androidboot.hardware=ranchu androidboot.qemu=1 androidboot.logcat=*:E androidboot.console=ttyAMA0 androidboot.boot_devices=a003a00.virtio_mmio,a003c00.virtio_mmio,pci0000:00/0000:00:02.0 panic=0",

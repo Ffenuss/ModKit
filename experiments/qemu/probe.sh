@@ -22,11 +22,17 @@ verify_inputs() {
 }
 verify_inputs
 adb push blank.gz /data/local/tmp/modkit-blank.gz
-for ram in ${PROBE_RAM:-1024 2048}; do
+modes=${PROBE_RAM:-1024 2048}
+case "$modes" in 1024|2048|"1024 2048") ;; *) exit 2 ;; esac
+previous=""
+for ram in $modes; do
 echo "BEGIN RAM=$ram"
-if [[ "$ram" = 2048 ]]; then
+if [[ "$previous" = 1024 ]]; then
     adb shell am force-stop "$pkg"
     adb shell run-as "$pkg" mv files/aosp/userdata.raw files/aosp/first.raw
+fi
+previous=$ram
+if [[ "$ram" = 2048 ]]; then
     adb shell run-as "$pkg" touch files/aosp/large
 fi
 adb shell "cat /data/local/tmp/modkit-blank.gz | run-as $pkg sh -c 'set -C; gzip -dc > files/aosp/userdata.raw'"
@@ -80,6 +86,7 @@ grep -Ei 'virtio_blk.*logical blocks|init_user0|mountFstab|encryptFstab|metadata
 grep -Ei 'vdc|vdd|init_user0|vold:|vold/|fscrypt|keymint|keymaster|keystore|zygote|artd|dex2oat|enforcing=|failed to read vbmeta' serial.log | tail -100 || true
 grep -Ei 'virtio.gpu|drm|gralloc|composer|surfaceflinger|abort message|libEGL|hwcomposer|renderengine|gfxstream|goldfish|vulkan|libGLES|mapper|allocator|hwc|display' serial.log | head -140 || true
 grep -Ei 'abort message|EGL|HWC|FATAL|composer|gralloc|surfaceflinger.*signal 6' serial.log | tail -55 || true
+grep -Ei 'virtio_gpu_cmd|system.server|systemserver|boot_completed|zygote.*signal|surfaceflinger.*signal|abort message|fatal signal|crash_dump|egl.*fail' serial.log | tail -85 || true
 tail -35 serial.log
 if test "$(disk_hash)" != "$(cat userdata.sha)"; then echo "userdata changed"; fi
 verify_inputs
