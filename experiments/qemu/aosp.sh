@@ -16,7 +16,7 @@ with open("encryptionkey.img","rb") as src:
     lba,count,size=struct.unpack_from("<QII",header,72)
     assert 1<=count<=256 and size==128
     src.seek(lba*512)
-    names=[src.read(size)[56:128].decode("utf-16le").rstrip("\\0") for _ in range(count)]
+    names=[src.read(size)[56:128].decode("utf-16le").rstrip(chr(0)) for _ in range(count)]
     print("metadata GPT match:", "metadata" in names)
     assert "metadata" in names
 PY
