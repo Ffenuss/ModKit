@@ -33,7 +33,10 @@ public class Sandbox extends Service {
                     out.writeInt(index.engine);
                     out.writeInt(index.abis);
                     out.writeInt(index.resources);
-                } catch(Exception bad){out.writeInt(-1);}
+                } catch(Exception bad){
+                    if(Sandbox.this.getClass()!=Sandbox.class) android.util.Log.e("SlotProof","CI probe failure",bad);
+                    out.writeInt(-1);
+                }
                 finally {Binder.restoreCallingIdentity(token);}
                 return true;
             }

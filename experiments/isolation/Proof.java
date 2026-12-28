@@ -31,6 +31,7 @@ public final class Proof extends Activity {
         File canary=new File(getFilesDir(),"deny-canary");
         try{
             try(FileOutputStream f=new FileOutputStream(canary)){f.write(42);}
+            LogPath.record(canary);
             Scan a=new Scan();
             try(InputStream in=new FileInputStream(getApplicationInfo().sourceDir)){
                 a.run(this,in,-1,Probe.class);

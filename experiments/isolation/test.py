@@ -26,7 +26,9 @@ for _ in range(60):
     if "PROOF_" in log or "FATAL EXCEPTION" in log:break
     time.sleep(1)
 print(log,flush=True)
-assert "PROOF_OK" in log and "private=EACCES fd=EBADF" in log
+paths=re.findall(r"canary-path-digest=([0-9a-f]{64})",log)
+assert len(paths)==2 and paths[0]==paths[1]
+assert "PROOF_OK" in log and re.search(r"private=(EACCES|ENOENT) fd=EBADF",log) and "host_read=OK" in log
 for name in ("game","control"):
     adb("push",name+".apk","/sdcard/Download/"+name+".apk")
 Path("broken.apk").write_bytes(b"PK"+bytes(80))
