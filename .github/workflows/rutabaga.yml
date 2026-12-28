@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: bash -n experiments/rutabaga/test.sh
       - name: Cross compile system emulator
         working-directory: experiments/rutabaga
         run: |

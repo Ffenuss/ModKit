@@ -15,5 +15,4 @@ awk '$1>m{m=$1} END{print "sampled RSS KiB",m}' samples
 grep -Fq 'DRM capsets=0x100' test.log
 grep -Fq 'DRM roundtrip=1 bytes=4096' test.log
 grep -q 'DRM roundtrip=2 bytes=4096' test.log
-grep -Eq 'RutaDRM *: PASS test.log
- test.log
+grep -Eq 'RutaDRM *: PASS[[:space:]]*$' test.log
