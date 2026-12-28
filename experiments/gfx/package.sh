@@ -7,13 +7,13 @@ mkdir -p classes lib/{arm64-v8a,x86_64}
 extra=()
 if [[ -f build/libgfxstream_backend.so ]]; then
     cp build/libgfxstream_backend.so lib/x86_64/
-    extra+=(-DTEST_BACKEND=1)
+    extra+=(-DTEST_BACKEND=1 -Igfxstream/host/include -Lbuild -lgfxstream_backend)
 fi
 for abi in arm64-v8a x86_64; do
     cpu=x86_64
     if [[ $abi == arm64-v8a ]]; then cpu=aarch64; fi
     if [[ "$abi" == arm64-v8a && -f build/libgfxstream_backend.so ]]; then continue; fi
-    "$ndk/$cpu-linux-android29-clang" -Wall -Werror -O2 -fPIE -pie -Wl,-z,max-page-size=16384 "${extra[@]}" render.c -ldl -Wl,-rpath,\$ORIGIN -lEGL -lGLESv2 -lvulkan -o "lib/$abi/librender.so"
+    "$ndk/$cpu-linux-android29-clang" -Wall -Werror -O2 -fPIE -pie -Wl,-z,max-page-size=16384 render.c "${extra[@]}" -ldl -Wl,-rpath,\$ORIGIN -lEGL -lGLESv2 -lvulkan -o "lib/$abi/librender.so"
     "$ndk/llvm-readelf" -d "lib/$abi/librender.so" | grep NEEDED
 done
 sha256sum lib/*/*

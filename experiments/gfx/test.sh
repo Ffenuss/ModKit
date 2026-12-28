@@ -9,5 +9,6 @@ for i in {1..35}; do
     if grep -Eq 'HostEGL.*(PASS|FAIL)' egl.log; then break; fi
     sleep 1
 done
+adb logcat -d | grep -Ei 'gfxstream|libEGL|Fatal signal|Abort message|librender.so' | tail -55 || true
 cat egl.log
 grep -q 'HostEGL.*PASS' egl.log
