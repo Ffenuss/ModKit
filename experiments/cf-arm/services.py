@@ -64,10 +64,21 @@ try:
         raise SystemExit('service startup failed')
     vm=launch(sys.argv[1:]+ports,'serial')
     start=time.monotonic()
+    rss=[0]*3
     while time.monotonic()-start<100 and vm.poll() is None:
         if sec.poll() is not None or mon.poll() is not None:
             raise SystemExit('service exited during boot')
+        for index,p in enumerate(procs):
+            try:
+                for line in Path(f'/proc/{p.pid}/status').read_text().splitlines():
+                    if line.startswith('VmHWM:'):
+                        rss[index]=max(rss[index],int(line.split()[1]))
+            except (FileNotFoundError, ProcessLookupError):
+                pass
         time.sleep(.25)
+    print('Sampled VmHWM KiB monitor secure_env QEMU',*rss)
+    if any(p.poll() is not None for p in procs):
+        raise SystemExit('early exit before observation deadline')
     print('QEMU elapsed %.2f status %s secure_env %s monitor %s' % (time.monotonic()-start,vm.poll(),sec.poll(),mon.poll()))
 finally:
     for p in reversed(procs):

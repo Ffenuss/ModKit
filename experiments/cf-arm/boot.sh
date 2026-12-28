@@ -20,10 +20,13 @@ cd "$dir"
 for img in os_composite.img persistent_composite.img; do
     sfdisk -d "$img" | grep 'name=' | sed 's/.*name=//;s/,.*//'
 done
-sha256sum os_composite.img persistent_composite.img > before.sha
+sha256sum os_composite.img persistent_composite.img persistent_composite_overlay.img sdcard_overlay.img sdcard.img internal/bootconfig > before.sha
 mkdir observation
 cd observation
 report() {
+    grep -ahiE 'U-Boot [0-9]|Linux version |init (first|second) stage|enforcing=1|cryptfs init_user0|avb.*(fail|error)|vbmeta.*(fail|error)|oemlock|Starting kernel|Verified Boot|Booting kernel|zygote.*received signal|surfaceflinger.*received signal|hwcomposer.*received signal|EGL_NOT_INITIALIZED|hostMalloc failed' serial hvc* monitor.log ../kernel.log kernel.log 2>/dev/null | grep -viE 'password|secret|token|credential|private key|key material' | head -32 | cut -c1-220 || true
+    df -B1 .
+    du -B1 -s .
     grep -ahiE 'fatal|failed|not found|unknown|error|invalid|Check failed' secure.log monitor.log | grep -viE 'password|secret|token|credential|private key|key material' | head -14 | cut -c1-210 || true
     grep -ahiE 'U-Boot [0-9]|virtio.*(console|serial)|oemlock|booting|starting kernel|android boot|secure boot|verified|GBL|Loading Boot|Failed to get blk|bootconfig|[Aa][Vv][Bb]|no supplementary|missing rng|EFI boot|linux version|kernel panic|init first stage|init second stage|fs_mgr|init:.*failed|unknown option|error|failed|cannot|invalid|not found|resetting|could not|unsupported' serial hvc* kernel.log ../kernel.log monitor.log | grep -viE 'password|secret|token|credential|private key' | tail -60 | cut -c1-240 || true
     find .. -iname '*kernel*.log' -type f -exec grep -ahEi 'Linux version|init first stage|init second stage|kernel panic' {} + | head -10 || true
@@ -42,5 +45,6 @@ trap report EXIT
     -drive file=../sdcard_overlay.img,format=qcow2,if=none,snapshot=on,id=sd \
     -device virtio-blk-pci-non-transitional,drive=sd \
     -object rng-random,id=objrng0,filename=/dev/urandom -device virtio-rng-pci-non-transitional,rng=objrng0
-find .. -type f \( -name serial -o -iname '*kernel*.log' -o -name monitor.log \) -exec grep -ah 'Linux version ' {} + > linux-lines
-test -s linux-lines
+find .. -type f \( -name serial -o -iname '*kernel*.log' -o -name monitor.log \) -exec grep -ahE 'Linux version |init second stage started' {} + > linux-lines || true
+grep -q 'Linux version ' linux-lines
+grep -q 'init second stage started' linux-lines
