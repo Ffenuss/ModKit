@@ -1,0 +1,35 @@
+https://github.com/Ffenuss/ModKit/actions/runs/52334579294/job/161861999593
+cd42f386e395195f8a809ddef4b00c6e8e84fa88
+Selected CI lines in report order, HVC1 collected at shutdown.
+3226eb09ec1d770c1d44e34493b95966c94d0312c0eb54f90acc893197c572a6  kernel
+4fc822b7d5367835bbfa7115fe0b6bed44e2630b3f0612645d2069f415462235  ramdisk.img
+794b4c44ed71c18399fdc20027212e2cdbb2cb9c8616daf2996983d79bccf1ff  system.img
+43a41517c15237e7cefc58ec02012d531feb9aa825c731bcb23ed915485daeb8  vendor.img
+1bb36795cf18fbce33e491ade8b56cb67c8da7dd51d0a7b5d612fce45ccc30bf  lib/x86_64/libqemu.so
+da2f919bab02df736bf610b4f38604cc286a737e4da9e0fb0c10fc4b653c515c  lib/x86_64/libgfxstream_backend.so
+346ecf247bc3dc5fc189e09ade7d105d7979b2c02ea0f326a4248a725cba819c  lib/x86_64/librutabaga_gfx_ffi.so
+12-28 16:24:37.680  2252  2271 I ModKitQemu: SF_START index=1 bootMs=90523
+12-28 16:24:58.719  2252  2271 I ModKitQemu: SF_EVENT [  110.737029][    T1] init: Service 'surfaceflinger' (pid 390) received signal 9
+12-28 16:24:59.873  2252  2271 I ModKitQemu: SF_EVENT [  111.897542][    T1] init: Service 'zygote' (pid 315) received signal 9
+12-28 16:25:18.343  2252  2271 I ModKitQemu: SF_EVENT [  130.363253][    T1] init: Service 'surfaceflinger' (pid 496) received signal 9
+12-28 16:25:19.154  2252  2271 I ModKitQemu: SF_EVENT [  131.173547][    T1] init: Service 'zygote' (pid 491) received signal 9
+12-28 16:25:37.673  2252  2271 I ModKitQemu: SF_EVENT [  149.694413][    T1] init: Service 'surfaceflinger' (pid 585) received signal 9
+12-28 16:25:39.711  2252  2271 I ModKitQemu: SF_EVENT [  151.733727][    T1] init: Service 'zygote' (pid 580) received signal 9
+12-28 16:25:57.176  2252  2271 I ModKitQemu: SF_EVENT [  169.201517][    T1] init: Service 'surfaceflinger' (pid 692) received signal 9
+12-28 16:25:59.402  2252  2271 I ModKitQemu: SF_EVENT [  171.424785][    T1] init: Service 'zygote' (pid 687) received signal 9
+12-28 16:26:12.696  2252  2271 I ModKitQemu: AOSP_END lines=3226 alive=true sfMs=95016 launches=5
+12-28 16:26:12.803  2252  2271 I GuestDisplay: platform: DRM_IOCTL_VIRTGPU_GET_CAPS failed with Invalid argument
+12-28 16:26:12.805  2252  2271 I GuestDisplay: DEBUG   : Abort message: 'MultihalSensors:64: sensors transport is not opened'
+12-28 16:26:12.812  2252  2271 I GuestDisplay: android.hardware.graphics.composer3-service.ranchu: GoldfishMapper:106 crashed on 'host_memory_allocator.hostMalloc(&bufferBits, 256)' with 'hostMalloc failed'
+Max sampled RSS KiB 2252 149556
+Max sampled RSS KiB 2272 1982432
+12-28 16:24:57.595  2252  2271 I AospBoot: 110438ms [  109.630940][    T1] init: Service 'vendor.hwcomposer-3' (pid 359) received signal 6
+12-28 16:26:11.828  2252  2271 I AospBoot: 184671ms GoldfishRAM DMA read failed tx=2 master=0 mem=1
+12-28 16:23:59.202  2252  2271 I AospBoot: 52045ms [   51.231376][    T1] init: Service 'exec 10 (/system/bin/vdc --wait cryptfs init_user0)' (pid 291) exited with status 0 waiting took 0.999000 seconds
+12-28 16:23:19.636  2252  2271 I AospBoot: 12479ms [   11.671517][  T114] goldfish_address_space 0000:00:0b.0: enabling device (0000 -> 0002)
+12-28 16:23:19.656  2252  2271 I AospBoot: 12499ms GoldfishRAM register=8 size=4
+12-28 16:23:21.706  2252  2271 I AospBoot: 14550ms [   13.728553][  T114] [drm] cap set 0: id 8, max-version 0, max-size 16
+12-28 16:23:21.707  2252  2271 I AospBoot: 14550ms [   13.731182][  T114] [drm] cap set 1: id 9, max-version 0, max-size 16
+12-28 16:25:17.796  2252  2271 I AospBoot: 130640ms [  129.818815][    T1] init: Service 'vendor.hwcomposer-3' (pid 501) received signal 6
+12-28 16:25:36.799  2252  2271 I AospBoot: 149643ms [  148.824927][    T1] init: Service 'vendor.hwcomposer-3' (pid 589) received signal 6
+12-28 16:25:56.648  2252  2271 I AospBoot: 169491ms [  168.669037][    T1] init: Service 'vendor.hwcomposer-3' (pid 696) received signal 6
