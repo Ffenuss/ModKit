@@ -62,6 +62,13 @@ cpu_family = '$cpu'
 cpu = '$cpu'
 endian = 'little'
 EOF
+# Pixman 0.44.2, upstream release SHA-512 recorded in Buildroot 2025.02.
+curl --retry 2 -fsSLO https://cairographics.org/releases/pixman-0.44.2.tar.xz
+echo 'b24907f9a0bf6a9aa3278d31986c562c5f2d68f8c178021497c8648aca9f91e4c6f1ecfacf93eb01ba4f03ce4cfc5970fc40bb0fe6724bac9210fc57da09cba4  pixman-0.44.2.tar.xz' | sha512sum -c -
+tar xf pixman-0.44.2.tar.xz
+echo 'fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793  pixman-0.44.2/COPYING' | sha256sum -c -
+meson setup pix-build pixman-0.44.2 --prefix="$prefix" --libdir=lib --cross-file android.ini --wrap-mode=nodownload --default-library=static -Dtests=disabled -Ddemos=disabled -Dlibpng=disabled
+ninja -C pix-build -j3 install
 # GLib 2.82.5's upstream subprojects/proxy-libintl.wrap
 intl=glib-2.82.5/subprojects/proxy-libintl
 git clone -q --branch 0.4 --depth=1 https://github.com/frida/proxy-libintl.git "$intl"
@@ -87,6 +94,6 @@ p.write_text(p.read_text().replace(line, """  shm_deps = rt.found() ? [rt] : []
 PY
 mkdir qbuild
 cd qbuild
-../qemu-9.2.0/configure --cross-prefix="$ndk/llvm-" --cc="$CC" --cxx="$CXX" --host-cc=gcc --cpu="$cpu" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-tcg --enable-fdt=system --disable-download --disable-werror --disable-docs --disable-tools --disable-user --disable-kvm --extra-cflags="-fPIC -I$prefix/include" --extra-ldflags="-L$prefix/lib -Wl,-z,max-page-size=16384"
+../qemu-9.2.0/configure --cross-prefix="$ndk/llvm-" --cc="$CC" --cxx="$CXX" --host-cc=gcc --cpu="$cpu" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-pixman --enable-tcg --enable-fdt=system --disable-download --disable-werror --disable-docs --disable-tools --disable-user --disable-kvm --extra-cflags="-fPIC -I$prefix/include" --extra-ldflags="-L$prefix/lib -Wl,-z,max-page-size=16384"
 ninja -C . -k 8 -j3 qemu-system-aarch64 > compile.log || { grep -A9 '^FAILED:' compile.log; exit 1; }
 "$ndk/llvm-readelf" -h -l -d qemu-system-aarch64 | grep -E 'Machine:|Requesting program interpreter|NEEDED'

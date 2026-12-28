@@ -4,6 +4,10 @@ cd experiments/qemu
 # Reference only: the outer emulator is an x86_64 AOSP AVD.
 adb shell cat /proc/bootconfig | grep -E '^androidboot\.(hardware |boot_devices |console |fstab_suffix |qemu |slot_suffix )' || true
 adb shell 'ls -l /dev/block/by-name' | grep -E 'metadata|system |vendor |vbmeta|userdata|super ' || true
+for prop in ro.hardware.egl ro.hardware.vulkan ro.hardware.gralloc ro.hardware.hwcomposer ro.boot.hardware.gltransport ro.opengles.version; do
+    echo "AVD $prop=$(adb shell getprop "$prop")"
+done
+adb shell dumpsys SurfaceFlinger | grep -m1 'GLES:' || true
 adb install probe.apk
 pkg=org.modkit.qemuprobe
 adb shell run-as "$pkg" mkdir -p files/aosp
@@ -73,6 +77,8 @@ grep -E 'init:|fs_mgr|avb|verity|EXT4|reboot:' serial.log | tail -85 || true
 grep -Ei 'super|vbmeta|init:|mapped|dm-|EXT4|erofs|avb|verity|selinux|zygote|reboot:' serial.log | head -115 || true
 grep -Ei 'virtio_blk.*logical blocks|init_user0|mountFstab|encryptFstab|metadata_encryption|mount.* /data|keymaster|fscrypt|enforcing=1|start.*service .zygote' serial.log | head -90 || true
 grep -Ei 'vdc|vdd|init_user0|vold:|vold/|fscrypt|keymint|keymaster|keystore|zygote|artd|dex2oat|enforcing=|failed to read vbmeta' serial.log | tail -100 || true
+grep -Ei 'virtio.gpu|drm|gralloc|composer|surfaceflinger|abort message|libEGL|hwcomposer|renderengine|gfxstream|goldfish|vulkan|libGLES|mapper|allocator|hwc|display' serial.log | head -140 || true
+grep -Ei 'abort message|EGL|HWC|FATAL|composer|gralloc|surfaceflinger.*signal 6' serial.log | tail -55 || true
 tail -35 serial.log
 if test "$(disk_hash)" != "$(cat userdata.sha)"; then echo "userdata changed"; fi
 verify_inputs
