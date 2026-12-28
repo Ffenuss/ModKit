@@ -1,0 +1,63 @@
+/dev/root      154894188544 41955307520 112922103808  28% /
+MemTotal:       16324084 kB
+/dev/root      154894188544 49864290304 105013121024  33% /
+2099314688	original
+2154708992	work
+1609617408	tools
+17679892480	home
+2099293055	original
+17324835151	work
+1608775340	tools
+19903682948	home
+os_composite.img 17535926272 34249864
+uboot_env.img 73728 24
+factory_reset_protected.img 1048576 0
+bootconfig 73728 24
+persistent_composite.img 1310720 2560
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:03.37
+007267b79a9b6eed1275f5eecf8f9e58e911e2e4768430b8b366711f7e6f5726  home/cuttlefish/instances/cvd-1/persistent_vbmeta.img
+809f81e5ba219979cab49f30709bb474db854ea259a57785fce4a00a5595e08a  home/cuttlefish/instances/cvd-1/uboot_env.img
+f89e16d5f121ec8d78a4b52decbf4d26009d5c57d6842a86366d923325cb9995  home/cuttlefish/instances/cvd-1/persistent_composite.img
+original/android-info.txt: OK
+original/boot.img: OK
+original/cuttlefish_example_custom.img: OK
+original/fastboot-info.txt: OK
+original/init_boot.img: OK
+original/pvmfw.img: OK
+original/super.img: OK
+original/userdata.img: OK
+original/vbmeta.img: OK
+original/vbmeta_system.img: OK
+original/vbmeta_system_dlkm.img: OK
+original/vbmeta_vendor_dlkm.img: OK
+original/vendor_boot.img: OK
+  "android_efi_loader": "",
+  "bootconfig_supported": true,
+  "guest_enforce_security": true,
+522b481ca0e682fd217ca35e73b090303fe60f1ff2224fcf27d9b9a372cce576  home/cuttlefish/instances/cvd-1/internal/bootconfig
+Sampled VmHWM KiB monitor secure_env QEMU 5044 12344 2186764
+QEMU elapsed 100.21 status None secure_env None monitor None
+U-Boot 2025.01-g9d63f7b17f69-ab16106771 (Aug 17 2026 - 23:48:28 +0000)
+## Android Verified Boot 2.0 version 1.2.0
+## Android Verified Boot 2.0 version 1.2.0
+## Android Verified Boot 2.0 version 1.2.0
+[    0.000000][    T0] Linux version 6.18.32-android17-5-g7db742ad9d16-ab16041044-4k (kleaf@build-host) (Android (15323222, +pgo, +bolt, +lto, +mlgo, based on r584948c) clang version 22.0.1 (https://android.googlesource.
+[    2.292769][    T1] init: init first stage started!
+12-28 17:19:21.424     1     1 E init    : [libfs_avb] : Error verifying vbmeta image: OK_NOT_SIGNED
+12-28 17:19:21.430     1     1 I init    : [libfs_avb] Returning avb_handle for '/system' with status: VerificationError
+12-28 17:19:21.652     1     1 E init    : [libfs_avb] : Error verifying vbmeta image: OK_NOT_SIGNED
+12-28 17:19:21.656     1     1 I init    : [libfs_avb] Returning avb_handle for '/system_dlkm' with status: VerificationError
+12-28 17:19:22.656   411   411 I auditd  : type=1404 audit(0.0:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 17:19:22.656   411   429 I auditd  : type=1404 audit(0.0:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 17:19:48.182     1     1 I init    : Service 'exec 7 (/system/bin/vdc --wait cryptfs init_user0)' (pid 591) exited with status 0 waiting took 0.830000 seconds
+/dev/root      154894188544 67601686528 87275724800  44% /
+[   73.736904][    T1] init: Command 'write /sys/power/state on' action=onrestart (<Service 'zygote' onrestart>:2) took 7ms and failed: Unable to write to file '/sys/power/state': Unable to write file contents: Invalid argument
+[    4.862110][    T1] init: init second stage started!
+U-Boot 2025.01-g9d63f7b17f69-ab16106771 (Aug 17 2026 - 23:48:28 +0000)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:41.38
+os_composite.img: OK
+persistent_composite.img: OK
+persistent_composite_overlay.img: OK
+sdcard_overlay.img: OK
+sdcard.img: OK
+internal/bootconfig: OK
