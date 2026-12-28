@@ -12,7 +12,10 @@ release=4.4.1-stable
 base="https://github.com/godotengine/godot/releases/download/$release"
 editor="Godot_v${release}_linux.x86_64"
 templates="Godot_v${release}_export_templates.tpz"
-curl -fsSL --retry 2 "$base/SHA512-SUMS.txt" -o sums
+cat > sums <<'SUMS'
+ef4e76880a514257175544952c61191106fdef3095b909bafed9fcbeb230c3e5533920a0f3012882dd4bbde83028a67549825794e2d2c3cf76eba7918b71370e  Godot_v4.4.1-stable_linux.x86_64.zip
+8f461c7d6e91a0fbabfc95b1e4ca70ff1732c6f2920956a16b086ec2a85b5f7e238baf4dbce60dcc5630fae3bcb9a1fa2ae2027b92cb495c02d082705715e441  Godot_v4.4.1-stable_export_templates.tpz
+SUMS
 for file in "$editor.zip" "$templates"; do
     curl -fsSL --retry 2 "$base/$file" -o "$file"
     awk -v f="$file" '$2==f || $2=="*"f {print $1 "  " f}' sums | sha512sum -c -
