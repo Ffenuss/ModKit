@@ -26,14 +26,24 @@ def import_file(filename):
 
 
 def seek(label):
-    w,h=map(int,re.findall(r"\d+",shell("wm","size"))[-2:])
-    for _ in range(3):
+    # Use actual visible bounds, including system bars and rotation. A partially
+    # clipped button may have an empty accessibility label on Android 15.
+    w,h=shot("slot-viewport")
+    for attempt in range(5):
         shell("uiautomator","dump","/data/local/tmp/slots.xml")
         root=ET.fromstring(shell("cat","/data/local/tmp/slots.xml"))
-        if any(n.get("text","").casefold()==label.casefold() for n in root.iter("node")):
-            break
-        shell("input","swipe",str(w//2),str(int(.77*h)),str(w//2),str(int(.34*h)),"320")
-        time.sleep(.5)
+        for n in root.iter("node"):
+            if n.get("text","").casefold()!=label.casefold() or n.get("package")!=control:
+                continue
+            x,y,r,b=map(int,re.findall(r"\d+",n.get("bounds")))
+            if b-y>h*.018 and b<h*.98:
+                shell("input","tap",str((x+r)//2),str((y+b)//2))
+                time.sleep(.45)
+                return
+        print("Scrolling for",label,w,h,attempt,flush=True)
+        shell("input","swipe",str(w//2),str(int(.69*h)),str(w//2),str(int(.28*h)),"340")
+        time.sleep(.8)
+    shot("failed-scroll")
     tap(label)
 
 
