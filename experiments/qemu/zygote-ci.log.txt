@@ -1,0 +1,162 @@
+RAM MiB 1024
+12-28 08:36:12.300  2269  2286 I AospBoot: 2381ms [    2.165165][    T1] init: Failed to read vbmeta partitions.
+12-28 08:36:13.686  2269  2286 I AospBoot: 3767ms [    3.550549][   T24] audit: type=1404 audit(1798446973.924:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 08:37:01.447  2269  2286 I AospBoot: 51528ms [   51.316020][    T1] init: Service 'exec 10 (/system/bin/vdc --wait cryptfs init_user0)' (pid 290) exited with status 0 waiting took 0.957000 seconds
+12-28 08:37:21.483  2269  2286 I AospBoot: 71564ms [   71.355857][    T1] init: ... started service 'zygote' has pid 313
+12-28 08:37:54.276  2269  2286 I AospBoot: 104357ms [  104.137701][    T1] init: Service 'surfaceflinger' (pid 388) received signal 6
+12-28 08:37:54.297  2269  2286 I AospBoot: 104378ms [  104.167634][    T1] init: Sending signal 9 to service 'zygote' (pid 313) process group...
+12-28 08:37:55.592  2269  2286 I AospBoot: 105673ms [  105.466084][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 1298ms and succeeded
+12-28 08:37:55.633  2269  2286 I AospBoot: 105714ms [  105.502375][    T1] init: Service 'zygote' (pid 313) received signal 9
+12-28 08:37:55.633  2269  2286 I AospBoot: 105714ms [  105.503036][    T1] init: Sending signal 9 to service 'zygote' (pid 313) process group...
+12-28 08:38:00.354  2269  2286 I AospBoot: 110435ms [  110.217708][    T1] init: ... started service 'zygote' has pid 471
+12-28 08:38:13.027  2269  2286 I AospBoot: 123108ms [  122.894297][    T1] init: Service 'surfaceflinger' (pid 481) received signal 6
+12-28 08:38:13.048  2269  2286 I AospBoot: 123129ms [  122.911439][    T1] init: Sending signal 9 to service 'zygote' (pid 471) process group...
+12-28 08:38:13.633  2269  2286 I AospBoot: 123714ms [  123.507359][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 595ms and succeeded
+12-28 08:38:13.673  2269  2286 I AospBoot: 123754ms [  123.538198][    T1] init: Service 'zygote' (pid 471) received signal 9
+12-28 08:38:13.674  2269  2286 I AospBoot: 123755ms [  123.538832][    T1] init: Sending signal 9 to service 'zygote' (pid 471) process group...
+12-28 08:38:15.792  2269  2286 I AospBoot: 125873ms [  125.651007][    T1] init: ... started service 'zygote' has pid 552
+12-28 08:38:29.459  2269  2286 I AospBoot: 139540ms [  139.330074][    T1] init: Service 'surfaceflinger' (pid 557) received signal 6
+12-28 08:38:29.480  2269  2286 I AospBoot: 139561ms [  139.347499][    T1] init: Sending signal 9 to service 'zygote' (pid 552) process group...
+12-28 08:38:29.925  2269  2286 I ModKitQemu: AOSP_END lines=2682 alive=true
+rssSample 5  2339  2269 291112 libqemu.so
+rssSample 10  2339  2269 370048 libqemu.so
+rssSample 15  2339  2269 457864 libqemu.so
+rssSample 20  2339  2269 505616 libqemu.so
+rssSample 25  2339  2269 627940 libqemu.so
+rssSample 30  2339  2269 693772 libqemu.so
+rssSample 35  2339  2269 821116 libqemu.so
+rssSample 40  2339  2269 939812 libqemu.so
+rssSample 45  2339  2269 1054788 libqemu.so
+rssSample 50  2339  2269 1061424 libqemu.so
+rssSample 55  2339  2269 1103000 libqemu.so
+rssSample 60  2339  2269 1156948 libqemu.so
+rssSample 65  2339  2269 1169744 libqemu.so
+rssSample 70  2339  2269 1170000 libqemu.so
+rssSample 75  2339  2269 1204740 libqemu.so
+rssSample 80  2339  2269 1286360 libqemu.so
+rssSample 85  2339  2269 1348084 libqemu.so
+rssSample 90  2339  2269 1399984 libqemu.so
+rssSample 95  2339  2269 1474948 libqemu.so
+rssSample 100  2339  2269 1560384 libqemu.so
+rssSample 105  2339  2269 1612160 libqemu.so
+rssSample 110  2339  2269 1636340 libqemu.so
+rssSample 115  2339  2269 1651568 libqemu.so
+rssSample 120  2339  2269 1685796 libqemu.so
+rssSample 125  2339  2269 1701192 libqemu.so
+rssSample 130  2339  2269 1702344 libqemu.so
+rssSample 135  2339  2269 1702600 libqemu.so
+Max sampled RSS KiB 2269 150092
+Max sampled RSS KiB 2287 30960
+Max sampled RSS KiB 2302 34192
+Max sampled RSS KiB 2324 69448
+Max sampled RSS KiB 2326 73244
+Max sampled RSS KiB 2339 1709000
+rssSample 1  2269   347 138104 org.modkit.qemuprobe
+rssSample 1  2287  2269  30960 libqemu.so
+rssSample 1  2302  2269  34192 libqemu.so
+rssSample 2  2269   347 145724 org.modkit.qemuprobe
+rssSample 2  2324  2269  69448 libqemu.so
+rssSample 2  2326  2269  73244 libqemu.so
+rssSample 3  2269   347 145980 org.modkit.qemuprobe
+rssSample 3  2339  2269 202164 libqemu.so
+rssSample 4  2269   347 147892 org.modkit.qemuprobe
+rssSample 4  2339  2269 245992 libqemu.so
+rssSample 5  2269   347 147832 org.modkit.qemuprobe
+rssSample 5  2339  2269 291112 libqemu.so
+rssSample 6  2269   347 147564 org.modkit.qemuprobe
+rssSample 6  2339  2269 311324 libqemu.so
+rssSample 7  2269   347 147612 org.modkit.qemuprobe
+rssSample 7  2339  2269 324336 libqemu.so
+rssSample 8  2269   347 147608 org.modkit.qemuprobe
+rssSample 8  2339  2269 343940 libqemu.so
+rssSample 9  2269   347 147552 org.modkit.qemuprobe
+rssSample 9  2339  2269 355664 libqemu.so
+rssSample 10  2269   347 147552 org.modkit.qemuprobe
+rssSample 10  2339  2269 370048 libqemu.so
+rssSample 11  2269   347 147536 org.modkit.qemuprobe
+rssSample 11  2339  2269 381168 libqemu.so
+rssSample 12  2269   347 147536 org.modkit.qemuprobe
+rssSample 12  2339  2269 388464 libqemu.so
+
+RAM MiB 2048
+12-28 08:38:44.534  3230  3248 I AospBoot: 2375ms [    2.100781][    T1] init: Failed to read vbmeta partitions.
+12-28 08:38:45.822  3230  3248 I AospBoot: 3663ms [    3.394061][   T24] audit: type=1404 audit(1798447125.816:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 08:39:32.248  3230  3248 I AospBoot: 50089ms [   49.815674][    T1] init: Service 'exec 10 (/system/bin/vdc --wait cryptfs init_user0)' (pid 289) exited with status 0 waiting took 0.996000 seconds
+12-28 08:39:51.663  3230  3248 I AospBoot: 69504ms [   69.239879][    T1] init: ... started service 'zygote' has pid 312
+12-28 08:40:24.007  3230  3248 I AospBoot: 101848ms [  101.593105][    T1] init: Service 'surfaceflinger' (pid 387) received signal 6
+12-28 08:40:24.089  3230  3248 I AospBoot: 101930ms [  101.655501][    T1] init: Sending signal 9 to service 'zygote' (pid 312) process group...
+12-28 08:40:25.382  3230  3248 I AospBoot: 103223ms [  102.964174][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 1308ms and succeeded
+12-28 08:40:25.443  3230  3248 I AospBoot: 103284ms [  103.010411][    T1] init: Service 'zygote' (pid 312) received signal 9
+12-28 08:40:25.443  3230  3248 I AospBoot: 103284ms [  103.018267][    T1] init: Sending signal 9 to service 'zygote' (pid 312) process group...
+12-28 08:40:30.014  3230  3248 I AospBoot: 107855ms [  107.597303][    T1] init: ... started service 'zygote' has pid 472
+12-28 08:40:42.219  3230  3248 I AospBoot: 120060ms [  119.790377][    T1] init: Service 'surfaceflinger' (pid 480) received signal 6
+12-28 08:40:42.240  3230  3248 I AospBoot: 120081ms [  119.808451][    T1] init: Sending signal 9 to service 'zygote' (pid 472) process group...
+12-28 08:40:42.825  3230  3248 I AospBoot: 120666ms [  120.406579][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 597ms and succeeded
+12-28 08:40:42.866  3230  3248 I AospBoot: 120707ms [  120.431876][    T1] init: Service 'zygote' (pid 472) received signal 9
+12-28 08:40:42.866  3230  3248 I AospBoot: 120707ms [  120.432481][    T1] init: Sending signal 9 to service 'zygote' (pid 472) process group...
+12-28 08:40:44.582  3230  3248 I AospBoot: 122423ms [  122.163938][    T1] init: ... started service 'zygote' has pid 547
+12-28 08:40:58.049  3230  3248 I AospBoot: 135890ms [  135.627178][    T1] init: Service 'surfaceflinger' (pid 554) received signal 6
+12-28 08:40:58.069  3230  3248 I AospBoot: 135910ms [  135.648718][    T1] init: Sending signal 9 to service 'zygote' (pid 547) process group...
+12-28 08:40:58.858  3230  3248 I AospBoot: 136699ms [  136.442705][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 793ms and succeeded
+12-28 08:40:58.899  3230  3248 I AospBoot: 136740ms [  136.467470][    T1] init: Service 'zygote' (pid 547) received signal 9
+12-28 08:40:58.899  3230  3248 I AospBoot: 136740ms [  136.468165][    T1] init: Sending signal 9 to service 'zygote' (pid 547) process group...
+12-28 08:41:00.737  3230  3248 I AospBoot: 138578ms [  138.319757][    T1] init: ... started service 'zygote' has pid 627
+12-28 08:41:02.177  3230  3248 I ModKitQemu: AOSP_END lines=2782 alive=true
+rssSample 5  3301  3230 303892 libqemu.so
+rssSample 10  3301  3230 393308 libqemu.so
+rssSample 15  3301  3230 485632 libqemu.so
+rssSample 20  3301  3230 533624 libqemu.so
+rssSample 25  3301  3230 701916 libqemu.so
+rssSample 30  3301  3230 733000 libqemu.so
+rssSample 35  3301  3230 893516 libqemu.so
+rssSample 40  3301  3230 1060436 libqemu.so
+rssSample 45  3301  3230 1085304 libqemu.so
+rssSample 50  3301  3230 1112812 libqemu.so
+rssSample 55  3301  3230 1163496 libqemu.so
+rssSample 60  3301  3230 1192340 libqemu.so
+rssSample 65  3301  3230 1195668 libqemu.so
+rssSample 70  3301  3230 1197844 libqemu.so
+rssSample 75  3301  3230 1248288 libqemu.so
+rssSample 80  3301  3230 1326992 libqemu.so
+rssSample 85  3301  3230 1394868 libqemu.so
+rssSample 90  3301  3230 1447004 libqemu.so
+rssSample 95  3301  3230 1537272 libqemu.so
+rssSample 100  3301  3230 1609356 libqemu.so
+rssSample 105  3301  3230 1643460 libqemu.so
+rssSample 110  3301  3230 1670592 libqemu.so
+rssSample 115  3301  3230 1686016 libqemu.so
+rssSample 120  3301  3230 1724156 libqemu.so
+rssSample 125  3301  3230 1725308 libqemu.so
+rssSample 130  3301  3230 1726332 libqemu.so
+rssSample 135  3301  3230 1734036 libqemu.so
+Max sampled RSS KiB 3230 149536
+Max sampled RSS KiB 3249 39264
+Max sampled RSS KiB 3258 34768
+Max sampled RSS KiB 3276 91332
+Max sampled RSS KiB 3301 1735908
+rssSample 1  3230   347 145912 org.modkit.qemuprobe
+rssSample 1  3249  3230  39264 libqemu.so
+rssSample 1  3258  3230  34768 libqemu.so
+rssSample 2  3230   347 145828 org.modkit.qemuprobe
+rssSample 2  3276  3230  91332 libqemu.so
+rssSample 3  3230   347 146084 org.modkit.qemuprobe
+rssSample 3  3301  3230 179308 libqemu.so
+rssSample 4  3230   347 147412 org.modkit.qemuprobe
+rssSample 4  3301  3230 262056 libqemu.so
+rssSample 5  3230   347 147464 org.modkit.qemuprobe
+rssSample 5  3301  3230 303892 libqemu.so
+rssSample 6  3230   347 147364 org.modkit.qemuprobe
+rssSample 6  3301  3230 335788 libqemu.so
+rssSample 7  3230   347 147316 org.modkit.qemuprobe
+rssSample 7  3301  3230 347500 libqemu.so
+rssSample 8  3230   347 147308 org.modkit.qemuprobe
+rssSample 8  3301  3230 368428 libqemu.so
+rssSample 9  3230   347 147232 org.modkit.qemuprobe
+rssSample 9  3301  3230 378276 libqemu.so
+rssSample 10  3230   347 147228 org.modkit.qemuprobe
+rssSample 10  3301  3230 393308 libqemu.so
+rssSample 11  3230   347 147204 org.modkit.qemuprobe
+rssSample 11  3301  3230 405216 libqemu.so
+rssSample 12  3230   347 147204 org.modkit.qemuprobe
+rssSample 12  3301  3230 415792 libqemu.so
+rssSample 13  3230   347 147204 org.modkit.qemuprobe
