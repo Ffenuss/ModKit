@@ -19,3 +19,11 @@ Engine* Engine::createHostInstance() { return getEgl2EglHostInstance(false); }
 #endif
 }  // namespace EglOS''')
 edit('host/vulkan/CMakeLists.txt','elseif (UNIX)\ntarget_compile_definitions(gfxstream-vulkan-server PRIVATE -DVK_USE_PLATFORM_XCB_KHR)', 'elseif (UNIX AND NOT ANDROID)\ntarget_compile_definitions(gfxstream-vulkan-server PRIVATE -DVK_USE_PLATFORM_XCB_KHR)')
+
+edit('host/vulkan/cereal/CMakeLists.txt','elseif(UNIX)','elseif(UNIX AND NOT ANDROID)')
+edit(egl+'CMakeLists.txt','"-ldl -lpthread"','"-ldl"')
+edit('host/native_window/CMakeLists.txt','elseif (LINUX)', '''elseif (ANDROID)
+    set(gfxstream_host_native_window_platform_sources ${CMAKE_SOURCE_DIR}/../android-window.cpp)
+elseif (LINUX)''')
+with Path("gfxstream/host/native_window/CMakeLists.txt").open("a") as out:
+    out.write("\ntarget_link_libraries(gfxstream_host_native_window PRIVATE android)\n")
