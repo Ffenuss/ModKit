@@ -16,3 +16,5 @@ zip -q unsigned.apk classes.dex lib/x86_64/libqemu.so
 keytool -genkeypair -keystore "$RUNNER_TEMP/probe.p12" -storepass android -alias test -keyalg RSA -validity 1 -dname CN=CI
 "$bt/apksigner" sign --ks "$RUNNER_TEMP/probe.p12" --ks-pass pass:android --out probe.apk aligned.apk
 "$bt/apksigner" verify probe.apk
+wc -c probe.apk
+sha256sum probe.apk

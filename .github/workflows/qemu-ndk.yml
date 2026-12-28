@@ -8,7 +8,7 @@ permissions:
 jobs:
   cross:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +25,13 @@ jobs:
           source "$RUNNER_TEMP/tools/bin/activate"
           pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
           bash build.sh "${{ matrix.cpu }}"
+      - name: Build Linux and own initramfs
+        if: matrix.cpu == 'x86_64'
+        working-directory: experiments/qemu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross flex bison bc libssl-dev libelf-dev
+          bash linux.sh
       - name: Package private Android test
         if: matrix.cpu == 'x86_64'
         working-directory: experiments/qemu
@@ -34,7 +41,7 @@ jobs:
       - name: Enable runner KVM for outer emulator
         if: matrix.cpu == 'x86_64'
         run: sudo chmod 666 /dev/kvm
-      - name: Guest commands and independent RAM
+      - name: Bare metal and Linux cold boots, RAM and disks
         if: matrix.cpu == 'x86_64'
         uses: reactivecircus/android-emulator-runner@v2
         with:

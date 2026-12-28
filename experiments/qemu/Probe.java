@@ -22,14 +22,23 @@ public final class Probe extends Activity {
     final class Guest implements AutoCloseable {
         final Process p;
         final String id;
+        final long start = android.os.SystemClock.elapsedRealtime();
         Guest(String label, File image) throws Exception {
+            this(label, image, null, null);
+        }
+        Guest(String label, File image, File init, File disk) throws Exception {
             id = label;
             String exe = getApplicationInfo().nativeLibraryDir + "/libqemu.so";
-            p = new ProcessBuilder(exe, "-M", "virt", "-cpu", "cortex-a53",
+            ProcessBuilder builder = new ProcessBuilder(exe, "-M", "virt", "-cpu", "cortex-a53",
                 "-m", "128M", "-accel", "tcg,split-wx=on", "-nodefaults",
                 "-display", "none", "-monitor", "none", "-serial", "stdio",
                 "-nic", "none", "-kernel", image.getAbsolutePath())
-                .directory(getFilesDir()).start();
+                .directory(getFilesDir());
+            if (disk != null) java.util.Collections.addAll(builder.command(),
+                "-initrd", init.getAbsolutePath(), "-append", "console=ttyAMA0 loglevel=4 panic=-1",
+                "-drive", "if=none,id=data,format=raw,file=" + disk.getAbsolutePath(),
+                "-device", "virtio-blk-device,drive=data");
+            p = builder.start();
             new Thread(() -> {
                 try (BufferedReader in = new BufferedReader(new InputStreamReader(p.getErrorStream()))) {
                     String line;
@@ -50,10 +59,77 @@ public final class Probe extends Activity {
             Log.i(TAG, id + " " + (cmd.isEmpty() ? "boot" : cmd) + " -> " + (char)got);
             if (got != expected) throw new IOException("unexpected byte " + got);
         }
+        void linux(String cmd, String expected) throws Exception {
+            p.getOutputStream().write(cmd.getBytes("US-ASCII"));
+            p.getOutputStream().flush();
+            long end = android.os.SystemClock.elapsedRealtime() + 35000;
+            StringBuilder line = new StringBuilder();
+            InputStream in = p.getInputStream();
+            while (!stopped && p.isAlive() && android.os.SystemClock.elapsedRealtime() < end) {
+                if (in.available() == 0) { Thread.sleep(10); continue; }
+                int c = in.read();
+                if (c == 13) continue;
+                if (c != 10 && line.length() < 512) { line.append((char)c); continue; }
+                String s = line.toString();
+                line.setLength(0);
+                Log.i(TAG, id+" "+cmd+" -> "+s+" msSinceStart="+(android.os.SystemClock.elapsedRealtime()-start));
+                if (s.startsWith("READY ") || s.startsWith("STATE ")) {
+                    if (cmd.isEmpty() ? s.startsWith(expected) : s.equals(expected)) return;
+                    throw new IOException("unexpected Linux response");
+                }
+            }
+            throw new IOException(id+" Linux stopped or timeout "+line);
+        }
         public void close() {
             p.destroyForcibly();
             try { p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+    }
+
+    File asset(File dir, String name) throws IOException {
+        File copy = new File(dir,name);
+        try (InputStream in = getAssets().open(name); OutputStream out = new FileOutputStream(copy)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf,0,n);
+        }
+        return copy;
+    }
+
+    void linuxProbe() throws Exception {
+        File dir = java.nio.file.Files.createTempDirectory(getCacheDir().toPath(),"boot").toFile();
+        try {
+            File image = asset(dir,"Image"), init = asset(dir,"init.cpio");
+            File da = new File(dir,"A.raw"), db = new File(dir,"B.raw");
+            for (File file : new File[]{da,db}) {
+                try (RandomAccessFile raw = new RandomAccessFile(file,"rw")) { raw.setLength(1048576); }
+                Log.i(TAG, file.getName()+" bytes="+file.length());
+            }
+            String ready = "READY Linux 6.12.19 aarch64 pid=1 ";
+            for (int round=0; round<2; round++) {
+                try (Guest a = new Guest("LinuxA"+round,image,init,da);
+                     Guest b = new Guest("LinuxB"+round,image,init,db)) {
+                    a.linux("",ready);
+                    b.linux("",ready);
+                    a.linux("?",round==0 ? "STATE 0 0" : "STATE 0 49");
+                    b.linux("?",round==0 ? "STATE 0 0" : "STATE 0 16");
+                    if (round==0) {
+                        a.linux("7","STATE 7 49");
+                        b.linux("4","STATE 4 16");
+                        a.linux("?","STATE 7 49");
+                        b.linux("?","STATE 4 16");
+                    }
+                }
+                try (FileInputStream x = new FileInputStream(da); FileInputStream y = new FileInputStream(db)) {
+                    if (x.read()!=49 || y.read()!=16) throw new IOException("raw disk mismatch");
+                    Log.i(TAG,"host readback A=49 B=16 round="+round);
+                }
+            }
+        } finally {
+            File[] copies = dir.listFiles();
+            if (copies != null) for (File file : copies) file.delete();
+            dir.delete();
         }
     }
 
@@ -84,6 +160,7 @@ public final class Probe extends Activity {
                     }
                 }
             } finally { image.delete(); }
+            linuxProbe();
             Log.i(TAG, "PASS");
         } catch (Exception e) { Log.e(TAG, "FAIL", e); }
     }

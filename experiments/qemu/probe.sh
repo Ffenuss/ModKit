@@ -4,7 +4,7 @@ cd experiments/qemu
 adb install probe.apk
 adb logcat -c
 adb shell am start -W -n org.modkit.qemuprobe/.Probe
-for i in {1..60}; do
+for i in {1..240}; do
     adb logcat -d -s ModKitQemu AndroidRuntime libc > probe.log
     if grep -qE 'ModKitQemu.*(PASS|FAIL)' probe.log; then break; fi
     sleep 1
