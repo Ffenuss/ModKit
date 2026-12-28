@@ -1,0 +1,112 @@
+SHA256 9ed4d0968e8710300d2aef3c7b3d73228528a517e13956c4082ae77f732b9b1b cvd-host_package.tar.gz
+SHA256 e4efaca401a0b37e6dcf0886ddafa665648865bf4b8fac3e4472b304a09b4fb4 BUILD_INFO
+SOURCE device/google/cuttlefish device/google/cuttlefish 2258630a0f683a875b0d84c387e9c4cddd69c406
+SOURCE device/google/cuttlefish_prebuilts device/google/cuttlefish_prebuilts 20b21be88b5631b7fc8d76c64bfa4c1a068ef0e9
+SOURCE device/google/cuttlefish_vmm device/google/cuttlefish_vmm c105e6d78ba9e3eca5ca487180c26f63725293de
+SOURCE external/gflags platform/external/gflags e1b67218895f7e0ea564006984e6a25b73ea655b
+SOURCE external/ms-tpm-20-ref platform/external/ms-tpm-20-ref fb134dfd4d859f3dbd389baf2a8f4420260282c2
+SOURCE external/tpm2-tss platform/external/tpm2-tss 3b8b4cf06fdcfbd4c2d091ff74c77f41e97c289e
+SOURCE hardware/nxp/keymint platform/hardware/nxp/keymint f5191405c107f8f886b305d87fa8d5d049343690
+SOURCE hardware/nxp/weaver platform/hardware/nxp/weaver e5030f1eb461ec616345db13077c6f615f9fd813
+SOURCE system/keymint platform/system/keymint aebfc98fa37d83fdfa32ddc998ab2c2cb747a4a0
+SOURCE system/weaver platform/system/weaver af0d7040c61b2efa5ea286a23ff39d63e1a8e0cc
+SOURCE trusty/user/app/keymint trusty/app/keymint 38f01a37c7df556c600f2686cf5ff908eb249da6
+OBJECT bin/secure_env 3182408 65536 d3dd54436d2b65ab08b28e90b59d8838a24ec23d9926a56df7f9cbda436cbc79
+NEEDS bin/secure_env libbase.so,libcppbor.so,libcppcose_rkp.so,libcrypto-host.so,libcutils.so,libcuttlefish_security.so,libcuttlefish_transport.so,libgatekeeper.so,libjsoncpp.so,libkeymaster_messages.so,libkeymaster_portable.so,liblog.so,libpuresoftkeymasterdevice_host.so,libsoft_attestation_cert.so,tpm2-tss2-esys.so,tpm2-tss2-mu.so,tpm2-tss2-rc.so,tpm2-tss2-tcti.so,libkmr_cf_ffi.so,libcuttlefish_fs.so,libcuttlefish_kernel_log_monitor_utils.so,libcuttlefish_utils.so,libfruit.so,libcuttlefish_command_util.so,libcuttlefish_run_cvd_proto.so,libprotobuf-cpp-full-6.33.5-absl20260526.so,libweaver_cf_ffi.so,libc++.so,libc_musl.so
+SEGMENTS bin/secure_env [('0x6', 64, 616), ('0x1', 0, 844892), ('0x1', 844892, 1429876), ('0x1', 2274768, 53720), ('0x1', 2328488, 7656), ('0x7', 2274768, 0), ('0x2', 2319360, 848), ('0x6474e552', 2274768, 53720), ('0x6474e550', 578996, 38660), ('0x6474e551', 0, 0), ('0x4', 680, 32)]
+LOADER bin/secure_env PT_INTERP [] entry 0xde45c
+SYMBOL bin/secure_env __libc_start_main UND
+ENTRY_SYMBOL bin/secure_env $x
+ENTRY_SYMBOL bin/secure_env _start
+SYMBOL bin/secure_env _start 12
+SYMBOL bin/secure_env __libc_start_main UND
+OBJECT lib64/libc_musl.so 2093992 65536 9bdff969067dc471b22497c9aa800e607023f0da9fe9a4acf562a1e20d872a2e
+NEEDS lib64/libc_musl.so
+SEGMENTS lib64/libc_musl.so [('0x6', 64, 560), ('0x1', 0, 310600), ('0x1', 310600, 386392), ('0x1', 696992, 2096), ('0x1', 699088, 1032), ('0x2', 698416, 400), ('0x6474e552', 696992, 2096), ('0x6474e550', 304916, 812), ('0x6474e551', 0, 0), ('0x4', 624, 32)]
+LOADER lib64/libc_musl.so PT_INTERP [] entry 0xb39f8
+SYMBOL lib64/libc_musl.so __dls3 13
+ENTRY_SYMBOL lib64/libc_musl.so _dlstart
+SYMBOL lib64/libc_musl.so _dlstart 13
+SYMBOL lib64/libc_musl.so __libc_start_main 13
+ENTRY_SYMBOL lib64/libc_musl.so $x
+SYMBOL lib64/libc_musl.so __dls2 13
+SYMBOL lib64/libc_musl.so __libc_start_main 13
+ENTRY_SYMBOL lib64/libc_musl.so _dlstart
+SYMBOL lib64/libc_musl.so _dlstart 13
+SYMBOL lib64/libc_musl.so __dls3 13
+OBJECT lib64/libc++.so 1919648 65536 3ed42ff1b568cd42535ea73aeb86c90e668068bce41d995a4933726aeed76b84
+NEEDS lib64/libc++.so libc_musl.so
+OBJECT lib64/libweaver_cf_ffi.so 1126872 65536 c2aec683536cea7b64bc18da24c705ada46f0d5c03e05406cecc3c2a0a74be53
+NEEDS lib64/libweaver_cf_ffi.so libc_musl.so,libbase.so,tpm2-tss2-esys.so,tpm2-tss2-mu.so,tpm2-tss2-rc.so
+OBJECT lib64/tpm2-tss2-rc.so 35848 65536 7ea65db4b61edd58293e17a0baa537cefec313e507cd967d35e4f8f027869662
+NEEDS lib64/tpm2-tss2-rc.so tpm2-tss2-sys.so,libc++.so,libc_musl.so
+OBJECT lib64/tpm2-tss2-sys.so 315400 65536 1a49e587d437b9f805e8d2f9aae1edf05119807849c8863961f769650d19159d
+NEEDS lib64/tpm2-tss2-sys.so tpm2-tss2-mu.so,tpm2-tss2-util.so,libc++.so,libc_musl.so
+OBJECT lib64/tpm2-tss2-util.so 58552 65536 2549407784b000c572820b13ff54ed89cbf6de88fef47978f4c06cf1d5423a0e
+NEEDS lib64/tpm2-tss2-util.so libbase.so,libc++.so,libc_musl.so
+OBJECT lib64/libbase.so 856456 65536 6d9fbdc689c012f688bebe9f6cf1b2694b8408ee7239742df849da063fdaf0eb
+NEEDS lib64/libbase.so liblog.so,libc++.so,libc_musl.so
+OBJECT lib64/liblog.so 173504 65536 11ed40ece437651a943820e7cae61726da1804ef7abf4c88c575f581798f1626
+NEEDS lib64/liblog.so libc++.so,libc_musl.so
+OBJECT lib64/tpm2-tss2-mu.so 331112 65536 2f1f2e7869ed7435d7266372526c2abbb61cb1e886732af1c915d02709374222
+NEEDS lib64/tpm2-tss2-mu.so tpm2-tss2-util.so,libc++.so,libc_musl.so
+OBJECT lib64/tpm2-tss2-esys.so 951928 65536 e01885c2dc1f1a39a262aa780c72a203cff6294c9894e53c92ae52746d99d411
+NEEDS lib64/tpm2-tss2-esys.so libcrypto-host.so,tpm2-tss2-mu.so,tpm2-tss2-tcti.so,tpm2-tss2-sys.so,tpm2-tss2-util.so,libc++.so,libc_musl.so
+OBJECT lib64/tpm2-tss2-tcti.so 43960 65536 877bc2412e48119da42a59c17ed2ba8b1ac056452c8bc6cdb7bdba65ca0bf9ea
+NEEDS lib64/tpm2-tss2-tcti.so tpm2-tss2-mu.so,tpm2-tss2-util.so,libc++.so,libc_musl.so
+OBJECT lib64/libcrypto-host.so 5318592 65536 72c2197f4808255dd0c8821084d2ba835484ee49c731977a50390e4a90bea20b
+NEEDS lib64/libcrypto-host.so libc_musl.so
+OBJECT lib64/libprotobuf-cpp-full-6.33.5-absl20260526.so 17254232 65536 8e759c1eb19955c4e263fe5a5bb4d30502785b108c2712012049ea76e7a14a38
+NEEDS lib64/libprotobuf-cpp-full-6.33.5-absl20260526.so libz-host.so,libc++.so,libc_musl.so
+OBJECT lib64/libz-host.so 214816 65536 7c0968275196a7f41d29d219d2d1bceea1aebaafaa36d1769f084f5fc6f59caa
+NEEDS lib64/libz-host.so libc_musl.so
+OBJECT lib64/libcuttlefish_run_cvd_proto.so 53016 65536 c10e595406125d707f09ca8d39ed0b9d8414e0b7fd833c1e3d52b373c5dc8fa3
+NEEDS lib64/libcuttlefish_run_cvd_proto.so libprotobuf-cpp-full-6.33.5-absl20260526.so,libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_command_util.so 873584 65536 ce4c12a5494aaeb501bf19da16aeca84341a597c847aeefcc630f1d6fa45342f
+NEEDS lib64/libcuttlefish_command_util.so libcuttlefish_fs.so,libcuttlefish_run_cvd_proto.so,libcuttlefish_utils.so,libjsoncpp.so,liblog.so,libprotobuf-cpp-full-6.33.5-absl20260526.so,libc++.so,libc_musl.so
+OBJECT lib64/libjsoncpp.so 661280 65536 9b90d8690d583b173355c4f7fefd68916a3766ffcbe48af7e96a8cc03aaca9bc
+NEEDS lib64/libjsoncpp.so libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_utils.so 761848 65536 10fb66f6d46636a7fdd64bdcb6d9ab58bab5b5634bbdc71a1a69dd66c16bbb69
+NEEDS lib64/libcuttlefish_utils.so libbase.so,libcrypto-host.so,libcuttlefish_fs.so,libjsoncpp.so,libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_fs.so 151952 65536 365ba266030bcc3e76420242086c2f5200081b05eae847309242c26e63554b8f
+NEEDS lib64/libcuttlefish_fs.so libcuttlefish_utils_environment.so,libcuttlefish_utils_result.so,libbase.so,liblog.so,libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_utils_result.so 211584 65536 2cb5c55fce35d845650933ecf7103dbda20f304ed74b3936979659c914283bc2
+NEEDS lib64/libcuttlefish_utils_result.so libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_utils_environment.so 8808 65536 c87ec6a6d36dc95ff259e6eb23ce1cb088393d898a1528ff76adec163d52ddcd
+NEEDS lib64/libcuttlefish_utils_environment.so libc++.so,libc_musl.so
+OBJECT lib64/libfruit.so 763192 65536 930ecf956895a7219c341bccd5d0738fb619b6aec01564f87b6863a9e2a8e891
+NEEDS lib64/libfruit.so libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_kernel_log_monitor_utils.so 27928 65536 ba2a0108e0202784cc798be7074182e8d68905e231935eb1b8bdc62b72f06438
+NEEDS lib64/libcuttlefish_kernel_log_monitor_utils.so libbase.so,libcuttlefish_fs.so,libcuttlefish_utils.so,libjsoncpp.so,libc++.so,libc_musl.so
+OBJECT lib64/libkmr_cf_ffi.so 2567416 65536 7cb6279e3a7bd21046440dbf67568a02639f7252f516d7e069f77b37ba92fa2d
+NEEDS lib64/libkmr_cf_ffi.so libcrypto-host.so,libc_musl.so,libbase.so,tpm2-tss2-esys.so,tpm2-tss2-mu.so,tpm2-tss2-rc.so
+OBJECT lib64/libsoft_attestation_cert.so 23624 65536 99fea554aea50415f593846a2f9589e2b21b33f631bd90f37443bd75d1e87087
+NEEDS lib64/libsoft_attestation_cert.so libkeymaster_portable.so,libc++.so,libc_musl.so
+OBJECT lib64/libkeymaster_portable.so 1517176 65536 b6a941c9ac8223731116ab4121f05f3ce09e23f8d7df12dc87976e4cdebee776
+NEEDS lib64/libkeymaster_portable.so libcrypto-host.so,libcppbor.so,libcppcose_rkp.so,libc++.so,libc_musl.so
+OBJECT lib64/libcppcose_rkp.so 300528 65536 87cff17d266250ee49e98900553a85ede8dbe9f683ce2f239f1fb4ad17aaeb68
+NEEDS lib64/libcppcose_rkp.so libcppbor.so,libcrypto-host.so,liblog.so,libc++.so,libc_musl.so
+OBJECT lib64/libcppbor.so 391416 65536 c432684c4e39f2a8057a47be2bb391c7d2c4e0f21e85784303978436409e69be
+NEEDS lib64/libcppbor.so libbase.so,libcrypto-host.so,libc++.so,libc_musl.so
+OBJECT lib64/libpuresoftkeymasterdevice_host.so 364240 65536 b149d43af955a1238831799ee911c659b39b91b4259c08446e164af82d5f62bb
+NEEDS lib64/libpuresoftkeymasterdevice_host.so libkeymaster_messages.so,libkeymaster_portable.so,libsoft_attestation_cert.so,liblog.so,libcppbor.so,libcppcose_rkp.so,libcrypto-host.so,libbase.so,libc++.so,libc_musl.so
+OBJECT lib64/libkeymaster_messages.so 239912 65536 f935353dfd430755015c8bcea029744490fc20798c3215e59b6758f4c3e926db
+NEEDS lib64/libkeymaster_messages.so libc++.so,libc_musl.so
+OBJECT lib64/libgatekeeper.so 52576 65536 80f9ad7d3736dab58912daf7792a37b771252d10d189b8eb94ef9cfc6094786a
+NEEDS lib64/libgatekeeper.so libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_transport.so 33000 65536 3cd541d243e349b6739528c576a3dc50c861f41edcfeabd63e0d4c0037102cb8
+NEEDS lib64/libcuttlefish_transport.so libbase.so,libcuttlefish_utils_result.so,liblog.so,libcuttlefish_fs.so,libc++.so,libc_musl.so
+OBJECT lib64/libcuttlefish_security.so 38024 65536 cfdaed0f2d4bad287eb5b83ddc339de982981c3adaefa56fad963461d033b054
+NEEDS lib64/libcuttlefish_security.so libbase.so,libcuttlefish_transport.so,libcuttlefish_utils_result.so,libgatekeeper.so,libkeymaster_messages.so,liblog.so,libcuttlefish_fs.so,libc++.so,libc_musl.so
+OBJECT lib64/libcutils.so 211456 65536 a30f48d12ddac28439cb453b32cb6ce99b0ea5fa3cd4b3b17be94c724a6b17f3
+NEEDS lib64/libcutils.so liblog.so,libbase.so,libc++.so,libc_musl.so
+CLOSURE count bytes min_alignment 35 43129880 65536
+NDK35 same names only ['libc++.so', 'liblog.so']
+APK name mismatch ['tpm2-tss2-esys.so', 'tpm2-tss2-mu.so', 'tpm2-tss2-rc.so', 'tpm2-tss2-sys.so', 'tpm2-tss2-tcti.so', 'tpm2-tss2-util.so']
+4K_ONLY []
+BP device/google/cuttlefish host/commands/secure_env/ 2258630a0f683a875b0d84c387e9c4cddd69c406 4001e7567e2b7522eb969462cc9d5900c0f5cc9868b57bbce1cceb4149886d3f
+BP device/google/cuttlefish host/commands/secure_env/rust/ 2258630a0f683a875b0d84c387e9c4cddd69c406 835b58b6536654ca742c9220175c8ddcd489226ec43a17fbc3f12c94ac654c8c
+BP system/weaver  af0d7040c61b2efa5ea286a23ff39d63e1a8e0cc 063a450ab203458923735464c4837be3076d555478adfffe0520313663dd2c81
+BP system/keymint  aebfc98fa37d83fdfa32ddc998ab2c2cb747a4a0 de27362ccff6ac47b6c144d3f606d4ab632dc3eae18ce58c5f646b492c45d859
+BP external/tpm2-tss  3b8b4cf06fdcfbd4c2d091ff74c77f41e97c289e 7f718f6a05bfc5f606cffef7e52230e2997ce1512e9bf010ff0429ea79db22ca
+WEAVER_BP device/google/cuttlefish host/commands/secure_env/weaver/ c69df24bf49c4d3be78f4e37d14b34f85021712fd09393e08d82eb575edc188b
