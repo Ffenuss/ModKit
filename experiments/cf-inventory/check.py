@@ -19,23 +19,20 @@ for filename in ['qemu_manager.cpp', 'crosvm_manager.cpp']:
             if re.search('minigbm|rutabaga|x-gfxstream|virtio-gpu-asg|androidboot.hardware.hwcomposer.display_finder_mode|pflash', line):
                 print(line.strip()[:150])
 
-def inspect(url):
-    try:
-        with urllib.request.urlopen(url, timeout=25) as r:
-            path = urllib.parse.urlsplit(r.url).path
-            print(r.status, r.headers.get_content_type(), path[:145])
-            data = r.read(2000000).decode('utf-8','replace')
-            ids = set(re.findall(r'/submitted/([0-9]{7,10})/', path + data))
-            print('build IDs in submitted paths', sorted(ids)[:4])
-            for key in ['buildId','build_id','buildID','artifactName']:
-                print(key, re.findall(key+r'[" :\\=]+([0-9]{7,10})', data)[:3])
-            if r.headers.get_content_type() == 'application/json':
-                print('keys', list(json.loads(data))[:12])
-    except urllib.error.HTTPError as exc:
-        print('HTTP', exc.code, urllib.parse.urlsplit(url).path[:120])
-    except OSError as exc:
-        print(type(exc).__name__)
-
-inspect(f'{root}/latest/branches/{branch}/targets/{target}/view/BUILD_INFO')
-inspect(f'{root}/latest/branches/{branch}/targets/{target}/')
-inspect(f'https://androidbuildinternal.googleapis.com/android/internal/build/v3/builds?branch={branch}&target={target}&buildType=submitted&successful=true&maxResults=1')
+build = '17174557'
+base = f'{root}/submitted/{build}/{target}/latest'
+for file in ['BUILD_INFO',f'aosp_cf_arm64_only_phone-img-{build}.zip',f'aosp_cf_arm64_only_phone-{build}.zip','cvd-host_package.tar.gz']:
+    for method in ['view','raw']:
+        try:
+            req = urllib.request.Request(f'{base}/{method}/{file}',headers={'Range':'bytes=0-1048575'})
+            with urllib.request.urlopen(req,timeout=35) as r:
+                print(method,file,r.status,r.headers.get_content_type(),r.headers.get('Content-Range'))
+                data = r.read(1048576)
+                if r.headers.get_content_type()=='text/html':
+                    for line in data.decode().splitlines():
+                        if re.search('artifactName|artifactSize|downloadUrl|signedUrl|downloadURL|artifactUrl|artifactPath|artifactInfo|artifactData|buildId|md5|sha256|artifact_id|artifact_name|artifact_size|buildArtifact|storage.googleapis',line,re.I):
+                            print(re.sub(r'https?[^" ]+', '[URL]', line.strip())[:120])
+                else:
+                    print('zip magic',data.startswith(b'PK'))
+        except urllib.error.HTTPError as e:
+            print(method,file,e.code)
