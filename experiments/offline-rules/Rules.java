@@ -26,10 +26,11 @@ public final class Rules {
         return out.toString();
     }
 
-    public static String contractHash() {
+    public static String contractHash() { return hashSpec(DECLARATION); }
+    public static String hashSpec(String spec) {
         try {
             return hex(java.security.MessageDigest.getInstance("SHA-256")
-                .digest(DECLARATION.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                .digest(spec.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
         }

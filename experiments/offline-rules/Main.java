@@ -15,6 +15,7 @@ public class Main extends Activity {
     private SharedPreferences db;
     private LinearLayout panel;
     private Identity installed;
+    protected Arena.Tuning tuning=Arena.BASE;
     private Exercise game;
     private AlertDialog dialog;
 
@@ -200,6 +201,54 @@ public class Main extends Activity {
             dialog.show();
             dialog.getButton(-1).setFilterTouchesWhenObscured(true);
         });
+        button("Арена",()->arena(p,original,key));
+        button("К профилям",this::leave);
+    }
+
+    private void arena(Profile p,boolean original,String key){
+        page("Арена · "+p.name());
+        String slot="arena:"+key;
+        Arena model;
+        try { model=new Arena(tuning,p.hit(),db.getString(slot,null)); }
+        catch(IllegalArgumentException e){ page("Повреждено сохранение арены"); return; }
+        Track track=new Track(this,model);
+        panel.addView(track,-1,(int)(120*getResources().getDisplayMetrics().density));
+        TextView result=label(model.status());
+        TextView note=label("");
+        Runnable refresh=()->{
+            result.setText(model.status());
+            note.setText(model.done() ? (model.hp==0?"Щит разбит":"Победа") :
+                "Стрельба автоматическая. На отметке 300 м начинается укрытие. Импульс снимает 30 здоровья башни.");
+        };
+        refresh.run();
+        class Move {
+            long next;
+            void run(boolean forward,boolean pulse){
+                long now=android.os.SystemClock.uptimeMillis();
+                if(model.done() || now<next) return;
+                if(pulse && model.recovery>0){ note.setText("Импульс восстанавливается"); return; }
+                int old=model.distance;
+                next=now+1000;
+                model.turn(forward,pulse);
+                if(!db.edit().putString(slot,model.save()).commit()){ page("Ошибка записи"); return; }
+                track.animateFrom(old);
+                refresh.run();
+            }
+        }
+        Move move=new Move();
+        button("Импульс и бег",()->move.run(true,true));
+        button("Бежать",()->move.run(true,false));
+        button("Держать позицию",()->move.run(false,false));
+        if(model.done()) label("Бой окончен");
+        button("Новый бой",()->{
+            dialog=new AlertDialog.Builder(this).setMessage("Начать арену заново только для этого варианта?")
+                .setNegativeButton("Отмена",null).setPositiveButton("Начать",(d,w)->{
+                    if(db.edit().remove(slot).commit()) arena(p,original,key);
+                    else page("Ошибка записи");
+                }).show();
+            dialog.getButton(-1).setFilterTouchesWhenObscured(true);
+        });
+        button("К волнам",()->play(p,original));
         button("К профилям",this::leave);
     }
 }

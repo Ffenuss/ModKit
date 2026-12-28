@@ -4,7 +4,7 @@ native=runpy.run_path("catalog.py")
 orbit=json.loads(Path("orbit.json").read_text())
 assert native["certificates"]=={orbit[2]}
 rows=["new Pin("+",".join(map(json.dumps,orbit))+")"]+native["rows"]
-if __import__("os").getenv("WAVES")=="1":
+if __import__("os").getenv("WAVES") in ("1","2"):
     wave=json.loads(Path("waves.json").read_text())
     assert wave[2]==orbit[2]
     rows.append("new Pin("+",".join(map(json.dumps,wave))+")")

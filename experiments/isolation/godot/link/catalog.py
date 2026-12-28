@@ -21,7 +21,7 @@ s=s[:s.index("export SLOTS_PASS")]+s[s.index("build() {"):]
 s=s.replace('python3 catalog.py "$out/Catalog.java"','python3 ../godot/link/merge.py Catalog.java')
 Path("manager.sh").write_text(s.replace("$out/test.jks","$GODOT_ANDROID_KEYSTORE_DEBUG_PATH").replace("env:SLOTS_PASS","env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD").replace("$out/Catalog.java","Catalog.java"))
 
-if os.getenv("WAVES")=="1":
+if os.getenv("WAVES") in ("1","2"):
     wave=Path("../build/waves.apk")
     root=ET.fromstring(subprocess.check_output([sdk/"cmdline-tools/latest/bin/apkanalyzer","manifest","print",wave]))
     pkg="dev.modkit.offline.exercise"
@@ -29,7 +29,7 @@ if os.getenv("WAVES")=="1":
     activity,=[x for x in root.findall("application/activity") if x.get(a+"name") in [pkg+".Variant",".Variant"]]
     assert activity.get(a+"permission")==pkg+".SELECT"
     spec=activity.find("meta-data").get(a+"value")
-    assert spec=="offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once"
+    assert spec==("offline/2;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once;incoming:percent:50,150,50:100:Входящий урон:Урон от башни:Арена;rate:percent:50,200,50:100:Скорость атаки:Частота выстрелов:Арена;move:percent:50,200,50:100:Передвижение:Скорость бега:Арена;cool:percent:50,150,50:100:Восстановление:Время до нового импульса:Арена;speed:percent:50,200,50:100:Темп:Скорость всей симуляции:Арена" if os.getenv("WAVES")=="2" else "offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once")
     signer,=re.findall(r"Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})",subprocess.check_output([sdk/"build-tools/36.0.0/apksigner","verify","--print-certs",wave],text=True))
     assert signer==cert
     Path("waves.json").write_text(json.dumps([pkg,"Волны",signer,sha(spec.encode()),sha(wave.read_bytes()),None]))

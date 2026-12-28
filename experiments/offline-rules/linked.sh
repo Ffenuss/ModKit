@@ -8,8 +8,10 @@ out=$(mktemp -d)
 ks="$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
 pin=$(keytool -exportcert -keystore "$ks" -storepass:env GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD -alias androiddebugkey | sha256sum | cut -d' ' -f1)
 echo "package dev.modkit.offline; class Pin { static final String CERT=\"$pin\"; }" > "$out/Pin.java"
-javac -encoding UTF-8 -source 17 -target 17 -classpath "$jar" -d "$out" "$dir"/{Rules,Main,Variant}.java Schema.java "$out/Pin.java"
-cp "$dir/linked.xml" "$out/AndroidManifest.xml"
+javac -encoding UTF-8 -source 17 -target 17 -classpath "$jar" -d "$out" "$dir"/{Rules,Main,Variant,Arena,Track}.java Schema.java "$out/Pin.java"
+manifest=linked
+if [[ "$WAVES" == 2 ]]; then manifest=arena; fi
+cp "$dir/$manifest.xml" "$out/AndroidManifest.xml"
 "$bt/aapt2" link -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk"
 jar cf "$out/code.jar" -C "$out" dev
 "$bt/d8" --min-api 29 --lib "$jar" --output "$out" "$out/code.jar"

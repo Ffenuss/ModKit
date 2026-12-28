@@ -17,8 +17,9 @@ public final class Schema {
             String[] args=p[2].split(",",-1);
             require(id.matches("[a-z][a-z0-9_]{0,15}"));
             if (type.equals("percent")) {
-                require(p[2].equals("100,200,10") && initial.equals("100"));
-                for(int i=100;i<=200;i+=10) options.add(Integer.toString(i));
+                require(initial.equals("100") && Arrays.asList("100,200,10","50,150,50","50,200,50").contains(p[2]));
+                int end=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
+                for(int i=Integer.parseInt(args[0]);i<=end;i+=step) options.add(Integer.toString(i));
             } else if (type.equals("int")) {
                 require(args.length==3 && initial.matches("[0-9]{2}"));
                 for (String arg:args) require(arg.matches("[1-9][0-9]?"));
@@ -43,20 +44,23 @@ public final class Schema {
     }
 
     public static final String WAVES="offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once";
-    public final boolean waves;
+    public static final String ARENA="offline/2;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once;incoming:percent:50,150,50:100:Входящий урон:Урон от башни:Арена;rate:percent:50,200,50:100:Скорость атаки:Частота выстрелов:Арена;move:percent:50,200,50:100:Передвижение:Скорость бега:Арена;cool:percent:50,150,50:100:Восстановление:Время до нового импульса:Арена;speed:percent:50,200,50:100:Темп:Скорость всей симуляции:Арена";
+    public final boolean waves,arena;
     public final List<Field> fields;
     public Schema(String spec) {
         require(spec!=null && spec.length()<=768);
-        waves=WAVES.equals(spec);
+        arena=ARENA.equals(spec);
+        waves=arena || WAVES.equals(spec);
         if (waves) {
-            // Only the exact v1 policy is adapted. Actions never become fields.
+            // Only the pinned base policy is adapted. Actions never become fields.
+            String extra=arena ? spec.substring(WAVES.length()) : "";
             String[] damage=spec.split(";")[1].split(":");
             spec="v3;enabled:bool:false,true:false:Усиление:Только для ручного удара:Бой;"
                 +"percent:percent:"+damage[2]+","+damage[3]+","+damage[4]+":"+damage[5]+":Урон:Процент базового урона:Бой;"
-                +"auto:bool:false,true:false:Автобой:Удар при пропуске хода:Бой";
+                +"auto:bool:false,true:false:Автобой:Удар при пропуске хода:Бой"+extra;
         }
         String[] parts=spec.split(";",-1);
-        require(parts.length>=2 && parts.length<=7 && parts[0].equals("v3"));
+        require(parts.length>=2 && parts.length<=(arena?9:7) && parts[0].equals("v3"));
         Set<String> unique=new HashSet<>();
         List<Field> parsed=new ArrayList<>();
         for (int i=1;i<parts.length;i++) {
@@ -73,7 +77,7 @@ public final class Schema {
             boolean boost="true".equals(values.get("enabled"));
             require(boost ? "false".equals(values.get("auto")) : "100".equals(values.get("percent")));
         }
-        StringBuilder out=new StringBuilder(waves?"offline/1":"v3");
+        StringBuilder out=new StringBuilder(arena?"offline/2":waves?"offline/1":"v3");
         for (Field f:fields) {
             String v=values.get(f.id);
             require(f.choices.contains(v));
@@ -102,7 +106,7 @@ public final class Schema {
             String value=values.get(f.id);
             if (f.type.equals("bool")) {
                 if ("true".equals(value)) labels.add(f.title);
-            } else labels.add(value+(f.type.equals("percent")?"%":f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
+            } else labels.add((arena ? f.title+" " : "")+value+(f.type.equals("percent")?"%":f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
         }
         return labels.isEmpty() ? "Все переключатели выключены" : String.join(" · ",labels);
     }

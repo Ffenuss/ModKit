@@ -1,7 +1,7 @@
-name: Offline rules v1 JVM and game
+name: Offline rules v2 arena and v1 regression
 on:
   push:
-    branches: [experiment/offline-rules-e1f3a14-v1]
+    branches: [experiment/waves-arena-a584165]
     paths: ['experiments/isolation/**','experiments/slots/**','experiments/offline-rules/**','.github/workflows/offline-rules.yml']
 permissions:
   contents: read
@@ -49,7 +49,7 @@ jobs:
   linked:
     needs: contract
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -63,7 +63,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           mkdir build
           python3 stage.py
-          WAVES=1 ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
+          WAVES=2 ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
           cd build
           sha256sum orbit.apk control.apk game.apk game2.apk reader.apk waves.apk > fixture.sha256
           sudo chmod 666 /dev/kvm

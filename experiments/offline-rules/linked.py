@@ -43,13 +43,49 @@ def state(w,h):
     locate(f"Волна {w} · здоровье {h}")
     print("WAVE",w,h,flush=True)
 
+def sliders():
+    sh("uiautomator","dump","/data/local/tmp/link.xml")
+    nodes=ET.fromstring(sh("cat","/data/local/tmp/link.xml")).iter("node")
+    bars=[v for v in nodes if v.get("class")=="android.widget.SeekBar"]
+    assert len(bars)==6,[v.get("content-desc") for v in bars]
+    return bars[1:]
+
+def tune():
+    for bar,right in zip(sliders(),[False,True,True,False,True]):
+        x,y,r,b=map(int,re.findall(r"\d+",bar.get("bounds")))
+        sh("input","tap",r-4 if right else x+4,(y+b)//2)
+        time.sleep(.22)
+    assert [v.get("content-desc").split(",")[0] for v in sliders()]==[
+        "Входящий урон · 50%","Скорость атаки · 200%","Передвижение · 200%",
+        "Восстановление · 50%","Темп · 200%"]
+
+def read_arena(fast):
+    import struct,subprocess
+    time.sleep(1.2)
+    status=("Щит 90 · башня 30 · путь 400 м\\nВремя 2000 мс · навык 0 мс" if fast else
+            "Щит 80 · башня 60 · путь 100 м\\nВремя 1000 мс · навык 1000 мс")
+    locate(status)
+    tree=ET.fromstring(sh("cat","/data/local/tmp/link.xml"))
+    view,=[v for v in tree.iter("node") if v.get("content-desc")=="Арена"]
+    x,y,r,b=map(int,re.findall(r"\d+",view.get("bounds")))
+    img=subprocess.check_output(["adb","exec-out","screencap"])
+    width,height,fmt=struct.unpack_from("<III",img)
+    start=len(img)-width*height*4
+    assert start in (12,16) and fmt in (1,2)
+    def pixel(frac):
+        off=start+4*(int(y+.62*(b-y))*width+int(x+frac*(r-x)))
+        return list(img[off:off+3])
+    before,after=pixel(.26),pixel(.86)
+    assert (after if fast else before)==[71,220,255] and (before if fast else after)!=[71,220,255],(before,after)
+    print("ARENA_RGB",before,after,status.replace("\\n"," "),flush=True)
+
 def original():
     sh("am","force-stop",game)
     sh("am","start","-W","-n",game+"/dev.modkit.offline.Main")
     tap("Оригинал")
 
-sh("wm","size","1080x2200")
-sh("wm","density","320")
+sh("wm","size","1080x3000")
+sh("wm","density","240")
 assert "Success" in adb("install","-R","waves.apk")
 verify()
 original()
@@ -92,6 +128,10 @@ tap("Запустить A · Wide")
 state(3,30)
 open_game()
 form("B")
+tune()
+tap("Сбросить")
+assert all("100%" in v.get("content-desc").split(",")[0] for v in sliders())
+tune()
 enable("Автобой")
 tap("Сохранить")
 tap("Запустить B · Auto")
@@ -109,5 +149,28 @@ tap("Запустить A · Wide")
 state(3,30)
 original()
 state(1,10)
+tap("Арена")
+tap("Импульс и бег")
+read_arena(False)
+tap("Импульс и бег")
+locate("Импульс восстанавливается")
+open_game()
+tap("Запустить B · Auto")
+tap("Арена")
+tap("Импульс и бег")
+read_arena(True)
+open_game()
+tap("Запустить B · Auto")
+tap("Арена")
+read_arena(True)
+tap("Импульс и бег")
+locate("Победа")
+open_game()
+tap("Запустить A · Wide")
+tap("Арена")
+locate("Щит 100 · башня 100 · путь 0 м\\nВремя 0 мс · навык 0 мс")
+original()
+tap("Арена")
+read_arena(False)
 verify()
 print("FOUR_OK original=1/10 A=3/30 B=2/30; pending clear discarded",flush=True)

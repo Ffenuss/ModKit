@@ -3,7 +3,7 @@ import dev.modkit.scanpreview.Schema;
 public final class Reject {
     public static void main(String[] args){
         Pin p=Catalog.ALL[0];
-        boolean waves="1".equals(System.getenv("WAVES"));
+        boolean waves=java.util.Arrays.asList("1","2").contains(System.getenv("WAVES"));
         if(waves){
             Pin game=Pin.lookup("dev.modkit.offline.exercise");
             if(game==null || game.hash(2)!=null)throw new AssertionError();

@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.offline.exercise" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <permission android:name="dev.modkit.offline.exercise.SELECT" android:protectionLevel="signature"/>
+  <queries><package android:name="dev.modkit.scanpreview.control"/></queries>
+  <application android:allowBackup="false" android:label="Волны" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name="dev.modkit.offline.Main" android:exported="true" android:launchMode="singleTask">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".Variant" android:exported="true" android:permission="dev.modkit.offline.exercise.SELECT">
+      <meta-data android:name="dev.modkit.slots.contract" android:value="offline/2;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once;incoming:percent:50,150,50:100:Входящий урон:Урон от башни:Арена;rate:percent:50,200,50:100:Скорость атаки:Частота выстрелов:Арена;move:percent:50,200,50:100:Передвижение:Скорость бега:Арена;cool:percent:50,150,50:100:Восстановление:Время до нового импульса:Арена;speed:percent:50,200,50:100:Темп:Скорость всей симуляции:Арена"/>
+    </activity>
+  </application>
+</manifest>
