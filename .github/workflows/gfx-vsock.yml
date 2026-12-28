@@ -27,9 +27,10 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           src=Path('build.sh').read_text()
-          patch="""types=../qemu-9.2.0/include/standard-headers/linux/virtio_types.h
-          sed -i 's/typedef uint64_t  __virtio64;/typedef unsigned long long __virtio64;/' "$types"
-          printf '%s\\n' '#include <linux/virtio_types.h>' '#include <stdint.h>' '_Static_assert(__builtin_types_compatible_p(__virtio64, unsigned long long) && __alignof__(__virtio64)==__alignof__(uint64_t), "virtio64 type");' '_Static_assert(sizeof(__virtio64)==8 && sizeof(__virtio32)==4 && sizeof(__virtio16)==2, "virtio ABI");' | "$CC" -x c -fsyntax-only -
+          patch="""cd ../qemu-9.2.0/subprojects/libvhost-user
+          echo "add_project_arguments('-I$PWD/../../linux-headers', language: 'c')" > android-headers.tmp
+          sed -i '/^cc = meson.get_compiler/r android-headers.tmp' meson.build
+          cd -
           """
           Path("transport.sh").write_text(src.replace("../qemu-9.2.0/configure ",patch+"../qemu-9.2.0/configure --enable-vhost-user "))
           PY
