@@ -28,6 +28,7 @@ Libs: -lz
 EOF
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" PKG_CONFIG_PATH=""
 export PKG_CONFIG="pkg-config --static"
+mv dtc-1.7.0 qemu-9.2.0/subprojects/dtc
 echo "NDK $cpu"
 "$CC" -dumpmachine
 for dep in libffi-3.4.6 pcre2-10.44; do
@@ -58,7 +59,7 @@ EOF
 # GLib 2.82.5's upstream subprojects/proxy-libintl.wrap
 intl=glib-2.82.5/subprojects/proxy-libintl
 git clone -q --branch 0.4 --depth=1 https://github.com/frida/proxy-libintl.git "$intl"
-git -C "$intl" log -1 --format="intl %H"
+test "$(git -C "$intl" rev-parse HEAD)" = c03e1a74b17fa7ec467e110130775409e4828a4c
 meson setup glib-build glib-2.82.5 --prefix="$prefix" --libdir=lib --cross-file android.ini --wrap-mode=nodownload --default-library=static -Dauto_features=disabled -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dintrospection=disabled
 ninja -j3 -C glib-build install > glib.log || { grep -A6 '^FAILED:' glib.log; exit 1; }
 pkg-config --static --modversion glib-2.0
