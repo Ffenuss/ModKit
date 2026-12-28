@@ -1,0 +1,50 @@
+SHA256 9ed4d0968e8710300d2aef3c7b3d73228528a517e13956c4082ae77f732b9b1b cvd-host_package.tar.gz
+SHA256 e4efaca401a0b37e6dcf0886ddafa665648865bf4b8fac3e4472b304a09b4fb4 BUILD_INFO
+0x0000000000000001 (NEEDED)             Shared library: [libkmr_cf_ffi.so]
+0x0000000000000001 (NEEDED)             Shared library: [libweaver_cf_ffi.so]
+0x0000000000000001 (NEEDED)             Shared library: [libc_musl.so]
+ARM PT_INTERP present False
+ARM nonstandard APK dependency tpm2-tss2-esys.so packaged by CVD True
+ARM nonstandard APK dependency tpm2-tss2-mu.so packaged by CVD True
+ARM nonstandard APK dependency tpm2-tss2-rc.so packaged by CVD True
+ARM nonstandard APK dependency tpm2-tss2-tcti.so packaged by CVD True
+MUSL ./lib64/libc_musl.so
+UNIT secure_env_not_windows_main.cpp 337dffff31015b17a6085701ad1fb4271700cbbfae1d181f2622feada176230c
+UNIT Android.bp 4001e7567e2b7522eb969462cc9d5900c0f5cc9868b57bbce1cceb4149886d3f
+Soong host executable True
+UNIT oemlock/oemlock.cpp 44949a55edc64bf90471f348d6d746e1205edb98c2bb07f31cfca1e8dc20c250
+UNIT oemlock/oemlock.h 0fcff21c9c10b4a3e770758db1bed2d0d9f6de5c14647cfce66d128904914519
+UNIT oemlock/oemlock_responder.cpp 807607917676905cd37f4a18f599cb34ad3ec7521bb94eabd74d9b1db0c09dc8
+UNIT oemlock/oemlock_responder.h 27feef0e429b1db8d109fbf9d4afbe958ed3b7e5fe26aa6fec9936fbf02e8192
+UNIT weaver/weaver_ta.h 8801f99549f66b3952a987a519412381676c99148b013841d635af567bfa1e65
+COMPILE aarch64 secure_env_not_windows_main.cpp 1 src/host/commands/secure_env/secure_env_not_windows_main.cpp:21:10: fatal error: 'android-base/logging.h' file not found
+COMPILE aarch64 oemlock.cpp 1 In file included from src/host/commands/secure_env/oemlock/oemlock.cpp:18:
+src/host/commands/secure_env/oemlock/oemlock.h:20:10: fatal error: 'common/libs/utils/result.h' file not found
+COMPILE aarch64 oemlock_responder.cpp 1 In file included from src/host/commands/secure_env/oemlock/oemlock_responder.cpp:16:
+src/host/commands/secure_env/oemlock/oemlock_responder.h:20:10: fatal error: 'common/libs/transport/channel.h' file not found
+COMPILE aarch64 weaver_ta.h 0 src/host/commands/secure_env/weaver/weaver_ta.h:17:9: warning: #pragma once in main file [-Wpragma-once-outside-header]
+COMPILE x86_64 secure_env_not_windows_main.cpp 1 src/host/commands/secure_env/secure_env_not_windows_main.cpp:21:10: fatal error: 'android-base/logging.h' file not found
+COMPILE x86_64 oemlock.cpp 1 In file included from src/host/commands/secure_env/oemlock/oemlock.cpp:18:
+src/host/commands/secure_env/oemlock/oemlock.h:20:10: fatal error: 'common/libs/utils/result.h' file not found
+COMPILE x86_64 oemlock_responder.cpp 1 In file included from src/host/commands/secure_env/oemlock/oemlock_responder.cpp:16:
+src/host/commands/secure_env/oemlock/oemlock_responder.h:20:10: fatal error: 'common/libs/transport/channel.h' file not found
+COMPILE x86_64 weaver_ta.h 0 src/host/commands/secure_env/weaver/weaver_ta.h:17:9: warning: #pragma once in main file [-Wpragma-once-outside-header]
+SHA256 manifest_17174557.xml 7517f70efaad9ec5c712d70ee8754df3496a9f46fc71843295128c8c2c310c62
+SHA256 cvd-host_package.tar.gz d8e5dfa563ff838e4ab42240f79dd20d3bb3a6740be9b3e8dded56f91aca4d51
+ELF libsecureprobe.so 3057112 304daf25148aa6dc2ca3208d5f789b7d77bcb9bfff1773bb96166f5777cd6471
+INTERP ['/lib64/ld-linux-x86-64.so.2']
+ABSENT lib64/ld-linux-x86-64.so.2
+ABSENT lib64/libc.so.6
+ABSENT lib64/librt.so.1
+ABSENT lib64/libm.so.6
+ABSENT lib64/libpthread.so.0
+ABSENT lib64/libdl.so.2
+      [Requesting program interpreter: /system/bin/linker64]
+27107196 probe.apk
+6f2358d83510cbc4d630a267cc6975b086b40e4dcb7eed6a4fe160d427ba8b5b  probe.apk
+12-28 17:51:01.922  2175  2191 I CFNative: uid=10148 bundled=35
+12-28 17:51:01.985  2175  2191 I CFNative: host hash=304daf25148aa6dc2ca3208d5f789b7d77bcb9bfff1773bb96166f5777cd6471 executable=true linuxInterpreter=false
+12-28 17:51:02.101  2175  2191 I CFNative: NDK_CONTROL_OK
+12-28 17:51:02.106  2175  2191 E CFNative: startup java.io.IOException Cannot run program "[app]" (in directory "[app]"): error=2, No such file or directory
+12-28 17:51:02.106  2175  2191 I CFNative: END
+##[error]The process '/usr/bin/sh' failed with exit code 1
