@@ -27,3 +27,5 @@ edit('host/native_window/CMakeLists.txt','elseif (LINUX)', '''elseif (ANDROID)
 elseif (LINUX)''')
 with Path("gfxstream/host/native_window/CMakeLists.txt").open("a") as out:
     out.write("\ntarget_link_libraries(gfxstream_host_native_window PRIVATE android)\n")
+edit("CMakeLists.txt","add_compile_definitions(VK_USE_PLATFORM_ANDROID_KHR)", """add_compile_definitions(VK_USE_PLATFORM_ANDROID_KHR)
+    include_directories(${CMAKE_SOURCE_DIR}/../headers)""")
