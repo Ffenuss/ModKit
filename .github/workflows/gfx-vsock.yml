@@ -24,9 +24,17 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/tools"
           source "$RUNNER_TEMP/tools/bin/activate"
           pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
-          sed 's/--enable-system /--enable-system --enable-vhost-user /' build.sh > transport.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path('build.sh').read_text()
+          patch="""ring=../qemu-9.2.0/include/standard-headers/linux/virtio_ring.h
+          sed -i 's|"standard-headers/linux/virtio_types.h"|<linux/virtio_types.h>|' "$ring"
+          printf '%s\\n' '#include <linux/virtio_types.h>' '_Static_assert(sizeof(__virtio64)==8 && sizeof(__virtio32)==4 && sizeof(__virtio16)==2, "virtio ABI");' | "$CC" -x c -fsyntax-only -
+          """
+          Path("transport.sh").write_text(src.replace("../qemu-9.2.0/configure ",patch+"../qemu-9.2.0/configure --enable-vhost-user "))
+          PY
           bash transport.sh "${{ matrix.cpu }}"
           cd build-${{ matrix.cpu }}/qbuild
-          grep -E '^CONFIG_VHOST_USER_VSOCK=y' aarch64-softmmu-config-devices.mak
+          grep -E '^CONFIG_VHOST_USER_VSOCK(=y| 1)' aarch64-softmmu-config-devices.mak || grep '^#define CONFIG_VHOST_USER_VSOCK 1' aarch64-softmmu-config-devices.h
           sha256sum qemu-system-aarch64
-          ninja -t commands qemu-system-aarch64 | grep 'vhost-user-vsock.c.o' | cut -c1-120 | head -3
+          ninja -t commands qemu-system-aarch64 | grep 'vhost-user-vsock.c.o' | cut -c1-120
