@@ -1,0 +1,56 @@
+AVD ro.hardware.egl=emulation
+AVD ro.hardware.vulkan=ranchu
+AVD ro.hardware.gralloc=ranchu
+AVD ro.hardware.hwcomposer=
+AVD ro.boot.hardware.gltransport=pipe
+AVD ro.opengles.version=196608
+GLES: Google (Google Inc.), Android Emulator OpenGL ES Translator (Google SwiftShader), OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+BEGIN RAM=1024
+12-28 08:58:15.562  2325  2345 I ModKitQemu: AOSP_END lines=2197 alive=true
+Max sampled RSS KiB 2325 150936
+Max sampled RSS KiB 2346 31112
+Max sampled RSS KiB 2360 34568
+Max sampled RSS KiB 2383 36820
+Max sampled RSS KiB 2385 26704
+Max sampled RSS KiB 2398 1514008
+12-28 08:57:38.626  2325  2345 I AospBoot: 103077ms [  102.759506][    T1] init: ... started service 'zygote' has pid 316
+12-28 08:56:00.995  2325  2345 I AospBoot: 5447ms [    5.130755][   T24] audit: type=1404 audit(1798448161.008:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 08:57:43.255  2325  2345 I AospBoot: 107706ms [  107.383534][    T1] init: ... started service 'vendor.gralloc-3-0' has pid 331
+12-28 08:57:52.025  2325  2345 I AospBoot: 116476ms [  116.162239][    T1] init: ... started service 'vendor.hwcomposer-3' has pid 360
+12-28 08:58:05.842  2325  2345 I AospBoot: 130293ms [  129.967099][    T1] init: ... started service 'surfaceflinger' has pid 391
+12-28 08:58:05.863  2325  2345 I AospBoot: 130315ms [  129.991805][    T1] init: Service 'vendor.sensors-hal-multihal' (pid 336) received signal 6
+12-28 08:55:59.026  2325  2345 I AospBoot: 3477ms [    3.154926][    T1] init: Failed to read vbmeta partitions.
+12-28 08:56:09.834  2325  2345 I AospBoot: 14286ms [   13.970406][    T1] init: Command 'setprop ro.cpuvulkan.version ${ro.boot.qemu.cpuvulkan.version}' action=early-init (/vendor/etc/init/hw/init.ranchu.rc:16) took 2ms and failed: property 'ro.boot.qemu.cpuvulkan.version' doesn't exist while expanding '${ro.boot.qemu.cpuvulkan.version}'
+12-28 08:56:09.855  2325  2345 I AospBoot: 14306ms [   13.981631][    T1] init: Command 'setprop ro.hardware.vulkan ${ro.boot.hardware.vulkan}' action=early-init (/vendor/etc/init/hw/init.ranchu.rc:18) took 1ms and failed: property 'ro.boot.hardware.vulkan' doesn't exist while expanding '${ro.boot.hardware.vulkan}'
+12-28 08:56:15.035  2325  2345 I AospBoot: 19486ms [   19.162802][  T113] [drm] pci: virtio-gpu-pci detected at 0000:00:04.0
+12-28 08:56:15.075  2325  2345 I AospBoot: 19527ms [   19.197157][  T113] [drm] features: -virgl +edid -resource_blob -host_visible
+12-28 08:56:15.075  2325  2345 I AospBoot: 19527ms [   19.197267][  T113] [drm] features: -context_init
+12-28 08:56:15.096  2325  2345 I AospBoot: 19548ms [   19.233259][  T113] [drm] number of scanouts: 1
+12-28 08:56:15.097  2325  2345 I AospBoot: 19548ms [   19.233840][  T113] [drm] number of cap sets: 0
+12-28 08:56:15.158  2325  2345 I AospBoot: 19609ms [   19.296090][  T113] [drm] Initialized virtio_gpu 0.1.0 0 for 0000:00:04.0 on minor 0
+12-28 08:58:00.448  2325  2345 I AospBoot: 124899ms [  124.586218][  T123] servicemanager: Caller(pid=360,uid=1000,sid=u:r:hal_graphics_composer_default:s0) Found android.hardware.graphics.composer3.IComposer/default in device VINTF manifest.
+END RAM=1024
+BEGIN RAM=2048
+12-28 09:00:50.574  3320  3339 I ModKitQemu: AOSP_END lines=2160 alive=true
+Max sampled RSS KiB 3320 150992
+Max sampled RSS KiB 3340 32696
+Max sampled RSS KiB 3354 14720
+Max sampled RSS KiB 3368 94548
+Max sampled RSS KiB 3393 1490076
+12-28 09:00:13.711  3320  3339 I AospBoot: 103138ms [  102.718358][    T1] init: ... started service 'zygote' has pid 316
+12-28 08:58:36.060  3320  3339 I AospBoot: 5487ms [    5.068722][   T24] audit: type=1404 audit(1798448316.016:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+12-28 09:00:18.391  3320  3339 I AospBoot: 107818ms [  107.398808][    T1] init: ... started service 'vendor.gralloc-3-0' has pid 331
+12-28 09:00:27.815  3320  3339 I AospBoot: 117243ms [  116.834947][    T1] init: ... started service 'vendor.hwcomposer-3' has pid 360
+12-28 09:00:43.462  3320  3339 I AospBoot: 132889ms [  132.481804][    T1] init: ... started service 'surfaceflinger' has pid 392
+12-28 09:00:43.503  3320  3339 I AospBoot: 132931ms [  132.514475][    T1] init: Service 'vendor.sensors-hal-multihal' (pid 336) received signal 6
+12-28 08:58:34.093  3320  3339 I AospBoot: 3521ms [    3.102419][    T1] init: Failed to read vbmeta partitions.
+12-28 08:58:44.826  3320  3339 I AospBoot: 14254ms [   13.839919][    T1] init: Command 'setprop ro.cpuvulkan.version ${ro.boot.qemu.cpuvulkan.version}' action=early-init (/vendor/etc/init/hw/init.ranchu.rc:16) took 2ms and failed: property 'ro.boot.qemu.cpuvulkan.version' doesn't exist while expanding '${ro.boot.qemu.cpuvulkan.version}'
+12-28 08:58:44.846  3320  3339 I AospBoot: 14274ms [   13.850222][    T1] init: Command 'setprop ro.hardware.vulkan ${ro.boot.hardware.vulkan}' action=early-init (/vendor/etc/init/hw/init.ranchu.rc:18) took 1ms and failed: property 'ro.boot.hardware.vulkan' doesn't exist while expanding '${ro.boot.hardware.vulkan}'
+12-28 08:58:49.899  3320  3339 I AospBoot: 19327ms [   18.916891][  T113] [drm] pci: virtio-gpu-pci detected at 0000:00:04.0
+12-28 08:58:49.899  3320  3339 I AospBoot: 19327ms [   18.918237][  T113] [drm] features: -virgl +edid -resource_blob -host_visible
+12-28 08:58:49.899  3320  3339 I AospBoot: 19327ms [   18.918351][  T113] [drm] features: -context_init
+12-28 08:58:49.960  3320  3339 I AospBoot: 19388ms [   18.963611][  T113] [drm] number of scanouts: 1
+12-28 08:58:49.960  3320  3339 I AospBoot: 19388ms [   18.964178][  T113] [drm] number of cap sets: 0
+12-28 08:58:50.021  3320  3339 I AospBoot: 19448ms [   19.034177][  T113] [drm] Initialized virtio_gpu 0.1.0 0 for 0000:00:04.0 on minor 0
+12-28 09:00:37.341  3320  3339 I AospBoot: 126769ms [  126.350048][  T123] servicemanager: Caller(pid=360,uid=1000,sid=u:r:hal_graphics_composer_default:s0) Found android.hardware.graphics.composer3.IComposer/default in device VINTF manifest.
+END RAM=2048
