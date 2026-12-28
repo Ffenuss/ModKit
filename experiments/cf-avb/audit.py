@@ -58,6 +58,7 @@ for name in ('os_composite.img','persistent_composite.img'):
             if label.endswith(('_a','_b')):
                 original=Path('original')/(label[:-2]+'.img')
                 src=original.read_bytes()
+                assert data.startswith(src) and not any(data[len(src):])
                 print('MATCH',label,data.startswith(src),'zero_tail',not any(data[len(src):]))
                 if label.endswith('_a') and label.startswith('vbmeta'):
                     (out/original.name).write_bytes(data)
@@ -68,17 +69,55 @@ for name in ('os_composite.img','persistent_composite.img'):
                     match=re.search(rb'androidboot\.'+re.escape(key)+rb'=([\w-]+)',data)
                     print('BOOTCONFIG',key.decode(),match[1].decode() if match else 'not set here')
 print('FIRMWARE',digest(Path('tools/etc/bootloader_aarch64/bootloader.qemu')))
-lp = Path('tools/bin/lpunpack')
-if lp.exists():
-    sp.run([lp,out/'super.raw',out],check=True)
-    for path in sorted(out.glob('*_a.img')):
-        name=path.name[:-6]
-        if name in ('system','system_dlkm','vendor','vendor_dlkm','product','system_ext','odm'):
-            info(path)
-            (out/(name+'.img')).symlink_to(path.name)
-else:
-    print('NO bundled lpunpack')
-for path in sorted(out.glob('vbmeta*.img')):
+# AOSP liblp metadata_format.h, primary geometry and metadata slot 0.
+# Only linear extents of a single device, exactly as in the pinned archive.
+import struct
+with raw.open('rb') as src:
+    def read_at(pos,n):
+        assert pos>=0 and n>=0 and pos+n<=raw.stat().st_size
+        src.seek(pos)
+        data=src.read(n)
+        assert len(data)==n
+        return data
+    def checked(data,offset):
+        assert hashlib.sha256(data[:offset]+bytes(32)+data[offset+32:]).digest()==data[offset:offset+32]
+    geom=read_at(4096,52)
+    assert struct.unpack_from('<II',geom)==(0x616c4467,52)
+    checked(geom,8)
+    limit=struct.unpack_from('<I',geom,40)[0]
+    magic,major,minor,hs=struct.unpack('<IHHI',read_at(12288,12))
+    assert magic==0x414c5030 and major==10 and hs in (128,256)
+    header=read_at(12288,hs)
+    checked(header,12)
+    n=struct.unpack_from('<I',header,44)[0]
+    assert hs+n<=limit<=2**24
+    tables=read_at(12288+hs,n)
+    assert hashlib.sha256(tables).digest()==header[48:80]
+    po,pc,ps,eo,ec,es=struct.unpack_from('<IIIIII',header,80)
+    assert ps==52 and es==24 and po+pc*ps<=n and eo+ec*es<=n
+    for i in range(pc):
+        label,flags,first,count,group=struct.unpack_from('<36sIIII',tables,po+i*ps)
+        name=label.split(b'\\0')[0].decode()
+        print('LP',name,first,count)
+        if not name.endswith('_a'): continue
+        assert re.fullmatch('[a-z0-9_]+',name) and first+count<=ec
+        path=out/(name[:-2]+'.img')
+        with path.open('xb') as dst:
+            for index in range(first,first+count):
+                sectors,kind,start,device=struct.unpack_from('<QIQI',tables,eo+es*index)
+                assert kind==0 and device==0
+                for j in range(0,sectors,2048):
+                    dst.write(read_at(512*(start+j),512*min(2048,sectors-j)))
+        info(path)
+
+persist=out/'persistent'
+persist.mkdir()
+for name in ('vbmeta','uboot_env','bootconfig'):
+    (persist/(name+'.img')).symlink_to('../'+name+'.bin')
+failed=[]
+for path in [*sorted(out.glob('vbmeta*.img')),persist/'vbmeta.img']:
     r=sp.run([avb,'verify_image','--image',path,'--follow_chain_partitions'],capture_output=True,text=True)
     print('VERIFY',path,r.returncode)
-    print((r.stdout+r.stderr)[-1200:])
+    print((r.stdout+r.stderr)[-2200:])
+    if r.returncode: failed.append(str(path))
+if failed: raise SystemExit('verification failed: '+str(failed))

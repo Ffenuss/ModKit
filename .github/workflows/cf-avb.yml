@@ -43,5 +43,5 @@ jobs:
       - name: Compare original AVB metadata with disk copies
         working-directory: experiments/cf-arm
         run: |
+          trap 'sha256sum -c original.sha' EXIT
           python3 -u ../cf-avb/audit.py
-          sha256sum -c original.sha
