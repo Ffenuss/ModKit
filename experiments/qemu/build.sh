@@ -28,7 +28,13 @@ Libs: -lz
 EOF
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" PKG_CONFIG_PATH=""
 export PKG_CONFIG="pkg-config --static"
-mv dtc-1.7.0 qemu-9.2.0/subprojects/dtc
+mkdir -p "$prefix/include"
+(
+  cd dtc-1.7.0/libfdt
+  "$CC" -fPIC -O2 -I. -c fdt*.c
+  "$AR" rcs "$prefix/lib/libfdt.a" fdt*.o
+  cp fdt.h libfdt.h libfdt_env.h "$prefix/include/"
+)
 echo "NDK $cpu"
 "$CC" -dumpmachine
 for dep in libffi-3.4.6 pcre2-10.44; do
@@ -65,6 +71,6 @@ ninja -j3 -C glib-build install > glib.log || { grep -A6 '^FAILED:' glib.log; ex
 pkg-config --static --modversion glib-2.0
 mkdir qbuild
 cd qbuild
-../qemu-9.2.0/configure --cross-prefix="$ndk/llvm-" --cc="$CC" --cxx="$CXX" --host-cc=gcc --cpu="$cpu" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-tcg --enable-fdt=internal --disable-download --disable-werror --disable-docs --disable-tools --disable-user --disable-kvm --extra-cflags="-fPIC" --extra-ldflags="-Wl,-z,max-page-size=16384"
+../qemu-9.2.0/configure --cross-prefix="$ndk/llvm-" --cc="$CC" --cxx="$CXX" --host-cc=gcc --cpu="$cpu" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-tcg --enable-fdt=system --disable-download --disable-werror --disable-docs --disable-tools --disable-user --disable-kvm --extra-cflags="-fPIC -I$prefix/include" --extra-ldflags="-L$prefix/lib -Wl,-z,max-page-size=16384"
 ninja -C . -j3 qemu-system-aarch64 > compile.log || { grep -A9 '^FAILED:' compile.log; exit 1; }
 "$ndk/llvm-readelf" -h -l -d qemu-system-aarch64 | grep -E 'Machine:|Requesting program interpreter|NEEDED'
