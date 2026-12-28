@@ -1,0 +1,23 @@
+name: Local vsock Android
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/vsock/**','.github/workflows/local-vsock.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [aarch64, x86_64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - working-directory: experiments/vsock
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          bash build.sh "${{ matrix.cpu }}"
