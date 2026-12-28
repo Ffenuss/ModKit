@@ -10,9 +10,10 @@ def edit(path, before, after):
 edit('CMakeLists.txt', 'elseif(UNIX)\n    # Use X11', 'elseif(ANDROID)\n    add_compile_definitions(VK_USE_PLATFORM_ANDROID_KHR)\nelseif(UNIX)\n    # Use X11')
 egl='host/gl/glestranslator/egl/'
 edit(egl+'CMakeLists.txt', 'elseif(UNIX)', 'elseif(UNIX AND NOT ANDROID)')
-edit(egl+'CMakeLists.txt', 'elseif (QNX)', '''elseif (ANDROID)
+edit(egl+'CMakeLists.txt', 'elseif (QNX)\n    add_library(', '''elseif (ANDROID)
     add_library(EGL_translator_static ${egl-translator-common-sources} egl_os_api_egl.cpp)
-elseif (QNX)''')
+elseif (QNX)
+    add_library(''')
 edit(egl+'egl_os_api_egl.cpp', '}  // namespace EglOS', '''#ifdef __ANDROID__
 Engine* Engine::createHostInstance() { return getEgl2EglHostInstance(false); }
 #endif
