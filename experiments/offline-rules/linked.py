@@ -1,7 +1,23 @@
 """Run the existing real three-client regression, then exercise the same manager with Waves."""
 import runpy
 from pathlib import Path
-import hashlib
+import hashlib,re,time,xml.etree.ElementTree as ET
+
+def enable(title):
+    # TalkBack text on API 29 includes the localized switch state.
+    def switch():
+        sh("uiautomator","dump","/data/local/tmp/link.xml")
+        tree=ET.fromstring(sh("cat","/data/local/tmp/link.xml"))
+        node,=[v for v in tree.iter("node") if v.get("class")=="android.widget.Switch"
+               and v.get("content-desc")==title]
+        return node
+    node=switch()
+    assert node.get("checked")=="false"
+    x,y,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
+    sh("input","tap",(x+r)//2,(y+b)//2)
+    time.sleep(.4)
+    assert switch().get("checked")=="true"
+
 
 ctx=runpy.run_path("../godot/link/check.py")
 sh,adb,tap,locate,manager=[ctx[k] for k in ("sh","adb","tap","locate","manager")]
@@ -42,17 +58,17 @@ tap("Удар")
 state(1,10)
 open_game()
 form("A")
-tap("Усиление")
+enable("Усиление")
 x,y,r,b=locate("android.widget.SeekBar")
 sh("input","tap",(x+r)//2,(y+b)//2)
 locate("Урон · 150% (100–200%)\nПроцент базового урона")
-tap("Автобой")
+enable("Автобой")
 tap("Сохранить")
 locate("Имя варианта A")
 tap("Отмена")
 open_game()
 form("A")
-tap("Усиление")
+enable("Усиление")
 x,y,r,b=locate("android.widget.SeekBar")
 sh("input","tap",(x+r)//2,(y+b)//2)
 tap("Сохранить")
@@ -76,7 +92,7 @@ tap("Запустить A · Wide")
 state(3,30)
 open_game()
 form("B")
-tap("Автобой")
+enable("Автобой")
 tap("Сохранить")
 tap("Запустить B · Auto")
 for w,h in [(1,20),(1,10),(2,30)]:
