@@ -84,7 +84,10 @@ for name in ("game", "control"):
 assert shell("am", "get-current-user") == "0"
 shell("settings","put","global","animator_duration_scale","1")
 baseline = identity()
-checks = shell("am","instrument","-w",control+"/.Checks")
+from coexist import verify_pair
+verify_pair()
+assert "Success" in adb("install","-R","checks.apk")
+checks = shell("am","instrument","-w","dev.modkit.slots.cicheck/dev.modkit.slots.control.Checks")
 print(checks,flush=True)
 assert "SCHEMA_OK" in checks and "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
 print("before", baseline, flush=True)
@@ -294,6 +297,7 @@ cold(game)
 count("Оригинал", 3)
 assert identity() == baseline
 print("after", baseline)
+verify_pair()
 
 # No pending launch survives process death or a change of pinned APK.
 cold(control)

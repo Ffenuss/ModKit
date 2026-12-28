@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.slots.cicheck" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <queries><package android:name="dev.modkit.slots.game"/></queries>
+  <instrumentation android:name="dev.modkit.slots.control.Checks" android:targetPackage="dev.modkit.slots.cicheck"/>
+  <application android:allowBackup="false"/>
+</manifest>

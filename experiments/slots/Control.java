@@ -62,7 +62,7 @@ public final class Control extends Screen {
     private long verified() {
         try {
             long v = version();
-            if (trusted() && (v == 1 || v == 2)
+            if (trusted() && Pin.SPEC.equals(declarationHash) && (v == 1 || v == 2)
                     && (v == 1 ? Pin.HASH : Pin.NEXT).equals(digest())) return v;
         } catch (Exception ignored) {}
         return 0;

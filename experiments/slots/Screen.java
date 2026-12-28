@@ -55,13 +55,19 @@ public abstract class Screen extends Activity {
         return name != null && name.matches("[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9 _-]{0,19}") && name.equals(name.trim());
     }
 
+    protected String declarationHash;
     protected boolean trusted() {
         PackageManager pm = getPackageManager();
         try {
             PermissionInfo p = pm.getPermissionInfo(PERM, 0);
             ActivityInfo a = pm.getActivityInfo(TARGET, PackageManager.GET_META_DATA);
             if (a.metaData==null) return false;
-            schema=new Schema(a.metaData.getString("dev.modkit.slots.contract"));
+            String raw=a.metaData.getString("dev.modkit.slots.contract");
+            schema=new Schema(raw);
+            StringBuilder hex=new StringBuilder();
+            for (byte b:MessageDigest.getInstance("SHA-256").digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+            declarationHash=hex.toString();
             return GAME.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
                 && pm.checkSignatures(CONTROL, GAME) == PackageManager.SIGNATURE_MATCH
                 && pm.checkPermission(PERM, CONTROL) == PackageManager.PERMISSION_GRANTED

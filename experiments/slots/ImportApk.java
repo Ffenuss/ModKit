@@ -129,7 +129,7 @@ public final class ImportApk extends Screen {
 
     private boolean eligible(Report report) {
         try {
-            return report.pinned() && trusted() && version()==report.version && report.hash.equals(digest());
+            return report.pinned() && trusted() && Pin.SPEC.equals(declarationHash) && version()==report.version && report.hash.equals(digest());
         } catch (Exception e) { return false; }
     }
 
