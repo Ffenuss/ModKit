@@ -17,12 +17,12 @@ jobs:
         working-directory: experiments/cf-ndk
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
-          python3 -u compile.py
+          mkdir arm-check
+          (cd arm-check && python3 -u ../compile.py)
       - name: Verify matching x86_64 host package and assemble private probe
         working-directory: experiments/cf-ndk
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           python3 -u package.py
           bash package.sh
           sudo chmod 666 /dev/kvm
