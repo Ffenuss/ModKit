@@ -9,16 +9,16 @@ import java.io.*;
 import java.security.*;
 
 public abstract class Screen extends Activity {
-    protected static final String GAME = "dev.modkit.slots.game";
+    protected String target;
     protected static final String CONTROL = "dev.modkit.slots.control";
-    protected static final String PERM = GAME + ".SELECT";
     protected static final String CONTRACT = "v3";
     protected Schema schema;
-    protected static final ComponentName TARGET = new ComponentName(GAME, GAME + ".Variant");
+    protected ComponentName endpoint() { return new ComponentName(target,target+".Variant"); }
     protected LinearLayout column;
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        target=getPackageName();
         ScrollView scroll = new ScrollView(this);
         column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -48,19 +48,30 @@ public abstract class Screen extends Activity {
     }
 
     protected long version() throws PackageManager.NameNotFoundException {
-        return getPackageManager().getPackageInfo(GAME,0).getLongVersionCode();
+        return getPackageManager().getPackageInfo(target,0).getLongVersionCode();
     }
 
     protected static boolean allowedName(String name) {
         return name != null && name.matches("[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9 _-]{0,19}") && name.equals(name.trim());
     }
 
+    protected String signer(String pkg) throws Exception {
+        SigningInfo s=getPackageManager().getPackageInfo(pkg,PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
+        if (s==null || s.getApkContentsSigners().length!=1) throw new SecurityException();
+        byte[] raw=s.getApkContentsSigners()[0].toByteArray();
+        StringBuilder out=new StringBuilder();
+        for(byte b:MessageDigest.getInstance("SHA-256").digest(raw))
+            out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return out.toString();
+    }
+
     protected String declarationHash;
     protected boolean trusted() {
         PackageManager pm = getPackageManager();
+        String permission=target+".SELECT";
         try {
-            PermissionInfo p = pm.getPermissionInfo(PERM, 0);
-            ActivityInfo a = pm.getActivityInfo(TARGET, PackageManager.GET_META_DATA);
+            PermissionInfo p = pm.getPermissionInfo(permission, 0);
+            ActivityInfo a = pm.getActivityInfo(endpoint(), PackageManager.GET_META_DATA);
             if (a.metaData==null) return false;
             String raw=a.metaData.getString("dev.modkit.slots.contract");
             schema=new Schema(raw);
@@ -68,18 +79,19 @@ public abstract class Screen extends Activity {
             for (byte b:MessageDigest.getInstance("SHA-256").digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
                 hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
             declarationHash=hex.toString();
-            return GAME.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
-                && pm.checkSignatures(CONTROL, GAME) == PackageManager.SIGNATURE_MATCH
-                && pm.checkPermission(PERM, CONTROL) == PackageManager.PERMISSION_GRANTED
+            return target.equals(p.packageName) && p.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
+                && signer(CONTROL).equals(signer(target))
+                && pm.checkSignatures(CONTROL, target) == PackageManager.SIGNATURE_MATCH
+                && pm.checkPermission(permission, CONTROL) == PackageManager.PERMISSION_GRANTED
                 && (version() == 1 || version() == 2)
                 && pm.getPackageInfo(CONTROL, 0).getLongVersionCode() == 1
-                && a.exported && PERM.equals(a.permission)
+                && a.exported && permission.equals(a.permission)
                 && a.applicationInfo.splitSourceDirs == null;
         } catch (Exception e) { return false; }
     }
 
     protected String digest() throws Exception {
-        String path = getPackageManager().getApplicationInfo(GAME,0).sourceDir;
+        String path = getPackageManager().getApplicationInfo(target,0).sourceDir;
         MessageDigest d = MessageDigest.getInstance("SHA-256");
         try (InputStream in = new FileInputStream(path)) {
             byte[] buf = new byte[16384];

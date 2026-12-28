@@ -14,10 +14,11 @@ build() {
     shift
     local dir="$out/$name"
     mkdir -p "$dir/classes"
-    if [[ "$name" == game* ]]; then
-        local version=${name#game}
+    if [[ "$name" == game* || "$name" == reader* ]]; then
+        local base=${name%[0-9]}
+        local version=${name#"$base"}
         version=${version:-1}
-        sed "s/versionCode=\"1\"/versionCode=\"$version\"/;s/versionName=\"1.0\"/versionName=\"$version.0\"/" game.xml > "$dir/AndroidManifest.xml"
+        sed "s/versionCode=\"1\"/versionCode=\"$version\"/;s/versionName=\"1.0\"/versionName=\"$version.0\"/" "$base.xml" > "$dir/AndroidManifest.xml"
     else
         cp "$name.xml" "$dir/AndroidManifest.xml"
     fi
@@ -34,17 +35,18 @@ build game Original.java Variant.java
 if [[ "${SLOT_CHECKS:-0}" == 1 ]]; then
     keytool -genkeypair -keystore "$out/other.jks" -alias other -storepass:env SLOTS_PASS -keypass:env SLOTS_PASS \
       -keyalg RSA -validity 2 -dname CN=DifferentFixture
+    cp "$out/game/aligned.apk" unsigned.apk
     "$bt/apksigner" sign --ks "$out/other.jks" --ks-pass env:SLOTS_PASS --out other-signer.apk "$out/game/aligned.apk"
     "$bt/apksigner" verify --print-certs other-signer.apk
 fi
 build game2 Original.java Variant.java
 build game3 Original.java Variant.java
-pin2=$(sha256sum game2.apk | cut -d' ' -f1)
-pin=$(sha256sum game.apk | cut -d' ' -f1)
-spec=$(python3 -c 'import xml.etree.ElementTree as E,hashlib; print(hashlib.sha256(E.parse("game.xml").find(".//meta-data").get("{http://schemas.android.com/apk/res/android}value").encode()).hexdigest())')
-echo "package dev.modkit.slots.control; final class Pin { static final String SPEC = \"$spec\"; static final String HASH = \"$pin\"; static final String NEXT = \"$pin2\"; }" > "$out/Pin.java"
-build control Control.java Editor.java ImportApk.java Archive.java "$out/Pin.java"
+sed 's/package dev.modkit.slots.game;/package dev.modkit.slots.reader;/;s/extends Original/extends Reader/' Variant.java > "$out/Variant.java"
+build reader Reader.java "$out/Variant.java"
+build reader2 Reader.java "$out/Variant.java"
+python3 catalog.py "$out/Catalog.java"
+build control Control.java Editor.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
 if [[ "${SLOT_CHECKS:-0}" == 1 ]]; then
-    build checks Checks.java ImportApk.java Archive.java "$out/Pin.java"
+    build checks Checks.java ImportApk.java Archive.java Pin.java "$out/Catalog.java"
 fi
 sha256sum game.apk game2.apk game3.apk control.apk

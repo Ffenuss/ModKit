@@ -15,17 +15,20 @@ public final class Schema {
             require(title.matches("[А-Яа-яЁё ]{1,32}") && help.matches("[А-Яа-яЁёa-z ]{1,60}"));
             List<String> options = new ArrayList<>();
             String[] args=p[2].split(",",-1);
-            if (id.equals("size") && type.equals("int")) {
+            require(id.matches("[a-z][a-z0-9_]{0,15}"));
+            if (type.equals("int")) {
                 require(args.length==3 && initial.matches("[0-9]{2}"));
                 for (String arg:args) require(arg.matches("[1-9][0-9]?"));
                 int min=Integer.parseInt(args[0]), max=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
                 require(min>=16 && max<=36 && min<max && (max-min)%step==0 && (max-min)/step<=3);
                 for (int i=min;i<=max;i+=step) options.add(Integer.toString(i));
-            } else if ((id.equals("tips") || id.equals("practice")) && type.equals("bool") && p[2].equals("false,true")
-                    || id.equals("route") && type.equals("enum") && p[2].equals("Короткий,Длинный")
-                    || id.equals("pace") && type.equals("enum") && p[2].equals("Обычно,Медленно")
-                    || id.equals("theme") && type.equals("enum") && p[2].equals("Светлая,Сепия")) {
+            } else if (type.equals("bool") && p[2].equals("false,true")) {
                 Collections.addAll(options,args);
+            } else if (type.equals("enum") && args.length>=2 && args.length<=4) {
+                for (String item:args) {
+                    require(item.matches("[А-Яа-яЁёA-Za-z0-9]{1,14}") && !options.contains(item));
+                    options.add(item);
+                }
             } else throw new IllegalArgumentException();
             require(options.contains(initial));
             choices=Collections.unmodifiableList(options);
@@ -40,7 +43,7 @@ public final class Schema {
     public Schema(String spec) {
         require(spec!=null && spec.length()<=768);
         String[] parts=spec.split(";",-1);
-        require(parts.length==7 && parts[0].equals("v3"));
+        require(parts.length>=2 && parts.length<=7 && parts[0].equals("v3"));
         Set<String> unique=new HashSet<>();
         List<Field> parsed=new ArrayList<>();
         for (int i=1;i<parts.length;i++) {
@@ -63,7 +66,7 @@ public final class Schema {
     }
 
     public Map<String,String> decode(String wire) {
-        require(wire!=null && wire.length()<=128);
+        require(wire!=null && wire.length()<=256);
         String[] parts=wire.split(";",-1);
         require(parts.length==fields.size()+1);
         Map<String,String> result=new LinkedHashMap<>();
@@ -76,8 +79,14 @@ public final class Schema {
         return result;
     }
 
-    public static String summary(Map<String,String> v) {
-        return v.get("size")+" sp · "+v.get("theme")+" · "+
-            ("true".equals(v.get("tips")) ? "с подсказкой" : "без подсказки") + "\n"+v.get("route")+" · "+v.get("pace")+("true".equals(v.get("practice")) ? " · тренировка" : " · зачёт");
+    public String summary(Map<String,String> values) {
+        List<String> labels=new ArrayList<>();
+        for (Field f:fields) {
+            String value=values.get(f.id);
+            if (f.type.equals("bool")) {
+                if ("true".equals(value)) labels.add(f.title);
+            } else labels.add(value+(f.type.equals("int") ? " sp" : ""));
+        }
+        return labels.isEmpty() ? "Все переключатели выключены" : String.join(" · ",labels);
     }
 }

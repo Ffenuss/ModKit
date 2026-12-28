@@ -6,6 +6,7 @@ import time
 import xml.etree.ElementTree as ET
 
 game = "dev.modkit.slots.game"
+reader = "dev.modkit.slots.reader"
 control = "dev.modkit.slots.control"
 
 
@@ -39,10 +40,10 @@ def tap(text):
 
 
 def cold(pkg):
-    for target in (game, control):
+    for target in (game, reader, control):
         shell("am", "force-stop", target)
         assert not shell("pidof", target, "||", "true")
-    activity = ".Original" if pkg == game else ".Control"
+    activity = ".Original" if pkg == game else ".Reader" if pkg == reader else ".Control"
     shell("am", "start", "-W", "-n", pkg+"/"+activity)
 
 
@@ -79,7 +80,7 @@ def variant(key,value,wins=0,misses=0):
     count("Вариант "+key+" v3",value,0,wins,misses)
 
 
-for name in ("game", "control"):
+for name in ("game", "reader", "control"):
     assert "Success" in adb("install", "-R", name+".apk")
 assert shell("am", "get-current-user") == "0"
 shell("settings","put","global","animator_duration_scale","1")
@@ -89,7 +90,7 @@ verify_pair()
 assert "Success" in adb("install","-R","checks.apk")
 checks = shell("am","instrument","-w","dev.modkit.slots.cicheck/dev.modkit.slots.control.Checks")
 print(checks,flush=True)
-assert "SCHEMA_OK" in checks and "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
+assert "PIN_OK" in checks and "SCHEMA_OK" in checks and "IMPORT_OK" in checks and "INSTRUMENTATION_CODE: -1" in checks
 print("before", baseline, flush=True)
 cold(game)
 count("Оригинал", 0, 3)
@@ -203,7 +204,7 @@ def set_large():
     find("Изменено: 3 из 6")
 
 
-def create(key, name):
+def create(key, name, race=True):
     if key != "A":
         tap("Создать "+key)
     tap("android.widget.EditText")
@@ -213,7 +214,7 @@ def create(key, name):
         shell("input","keyevent","4")
         time.sleep(.5)
     find(name)
-    if key=="A":
+    if key=="A" and race:
         find("Оформление")
         find("Помощь")
         find("Изменено: 0 из 6")
@@ -299,6 +300,69 @@ assert identity() == baseline
 print("after", baseline)
 verify_pair()
 
+# The same names and slot IDs must select a different app and storage.
+def read_slot(key, page):
+    cold(control)
+    tap("Открыть Reader")
+    tap("Запустить "+titles[key])
+    find("Reader "+key+" · "+names[key])
+    find(f"Страница {page} из 6")
+    assert not shell("pidof",game,"||","true")
+    print("Reader",key,page,flush=True)
+
+
+cold(reader)
+find("Reader · Оригинал")
+tap("Дальше")
+tap("Дальше")
+tap("Дальше")
+find("Страница 4 из 6")
+cold(control)
+# Replace only the disposable emulator's imported test files, keeping the picker compact.
+adb("push","unsigned.apk","/sdcard/Download/bad.apk")
+adb("push","reader.apk","/sdcard/Download/own.apk")
+pick("bad.apk")
+find("Подпись отсутствует или APK повреждён")
+no_launch()
+tap("Назад")
+print("Unsigned APK denied",flush=True)
+pick("own.apk")
+find("Reader · совместимо")
+tap("Создать A · настройки")
+tap("Мята")
+tap("Две")
+tap("android.widget.Switch")
+find("Изменено: 3 из 3")
+shot("reader-form")
+create("A",names["A"],False)
+create("B",names["B"])
+read_slot("A",1)
+tap("Дальше")
+find("Страница 3 из 6")
+assert "1. За мысом" in shell("cat","/data/local/tmp/slots.xml")
+shot("reader-result")
+read_slot("B",1)
+tap("Дальше")
+find("Страница 2 из 6")
+read_slot("A",3)
+read_slot("B",2)
+variant("A",7,wins=1,misses=1)
+assert "Success" in adb("install","-r","reader2.apk")
+cold(control)
+find("Запустить "+titles["A"])
+tap("Открыть Reader")
+for key in names:
+    find(names[key]+" · устарел")
+    tap("Обновить "+key)
+    tap("Подтвердить обновление")
+    find("Запустить "+titles[key])
+    assert not shell("pidof",reader,"||","true")
+read_slot("A",3)
+read_slot("B",2)
+cold(reader)
+find("Страница 4 из 6")
+print("Reader migration: original=4, A=3, B=2",flush=True)
+
 # No pending launch survives process death or a change of pinned APK.
 cold(control)
 find("Запустить "+titles["A"])
@@ -335,9 +399,10 @@ assert identity("game2.apk") == updated
 print("Updated without deletion",updated,flush=True)
 assert "Success" in adb("install","-r","game3.apk")
 cold(control)
-find("Версия или подпись игры не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.")
+find("Версия или подпись приложения не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.")
 assert not shell("pidof",game,"||","true")
 cold(game)
 count("Оригинал",3)
 assert identity("game3.apk")[1] == baseline[1]
 print("Unsupported v3 blocked, original preserved")
+read_slot("A",3)

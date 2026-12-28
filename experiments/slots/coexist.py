@@ -11,7 +11,7 @@ kits = {
 }
 old = {pkg: Path(root, file+".apk") for root, packages in kits.items()
        for pkg,file in zip(packages,["host","single","reader"])}
-pair = {"dev.modkit.slots."+n:Path(n+".apk") for n in ("game","control")}
+pair = {"dev.modkit.slots."+n:Path(n+".apk") for n in ("game","reader","control")}
 
 
 def adb(*args):
@@ -42,7 +42,7 @@ def retained():
 def verify_pair():
     retained()
     print(inventory({**old,**pair}),flush=True)
-    print("Eight distinct UIDs and eight matching APKs",flush=True)
+    print("Nine distinct UIDs and nine matching APKs",flush=True)
 
 
 if __name__=="__main__":

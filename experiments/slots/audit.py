@@ -25,6 +25,7 @@ def sha(data):
 def verify(name, screens, allowed):
     apk=Path(name+".apk")
     pkg=prefix+name
+    permission=pkg+".SELECT"
     run(bt/"zipalign","-c","-P","16","4",apk)
     certs=re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$",
                      run(bt/"apksigner","verify","--print-certs",apk),re.M)
@@ -34,13 +35,13 @@ def verify(name, screens, allowed):
     sdk_node=root.find("uses-sdk")
     assert sdk_node.get(android+"minSdkVersion")=="29" and sdk_node.get(android+"targetSdkVersion")=="35"
     assert all(t.tag in {"uses-sdk","application","permission","uses-permission","queries"} for t in root)
-    assert {t.get(android+"name") for t in root.findall("uses-permission")}==({permission} if name=="control" else set())
-    assert {t.get(android+"name") for t in root.findall("queries/package")}=={prefix+("game" if name=="control" else "control")}
+    assert {t.get(android+"name") for t in root.findall("uses-permission")}==({prefix+"game.SELECT",prefix+"reader.SELECT"} if name=="control" else set())
+    assert {t.get(android+"name") for t in root.findall("queries/package")}==({prefix+"game",prefix+"reader"} if name=="control" else {prefix+"control"})
     app=root.find("application")
     assert app.get(android+"allowBackup")=="false" and app.get(android+"debuggable","false")=="false"
     assert all(node.tag=="activity" for node in app)
     assert {node.get(android+"name").split(".")[-1]:node.get(android+"exported") for node in app}==screens
-    if name=="game":
+    if name!="control":
         assert len(root.findall("permission"))==1
         perm=root.find("permission")
         level=perm.get(android+"protectionLevel","")
@@ -53,8 +54,8 @@ def verify(name, screens, allowed):
         meta=target.find("meta-data")
         assert meta.get(android+"name")=="dev.modkit.slots.contract"
         spec=meta.get(android+"value")
-        assert spec==ET.parse("game.xml").find(".//meta-data").get(android+"value")
-        assert spec.startswith("v3;") and len(spec.split(";"))==7
+        assert spec==ET.parse(name+".xml").find(".//meta-data").get(android+"value")
+        assert spec.startswith("v3;") and len(spec.split(";"))==(7 if name=="game" else 4)
     else:
         assert not root.findall("permission")
         spec=None
@@ -76,29 +77,14 @@ def verify(name, screens, allowed):
 base={"dev/modkit/slots/"+n for n in ("Screen","Schema")}
 game=verify("game",{"Original":"true","Variant":"true"},
             base|{"dev/modkit/slots/game/"+n for n in ("Original","Variant")})
+reader=verify("reader",{"Reader":"true","Variant":"true"},base|{"dev/modkit/slots/reader/"+n for n in ("Reader","Variant")})
 control=verify("control",{"Control":"true","ImportApk":"false"},
-               base|{"dev/modkit/slots/control/"+n for n in ("Archive","Control","Editor","ImportApk","Pin")})
-assert game[0]==control[0]
+               base|{"dev/modkit/slots/control/"+n for n in ("Archive","Control","Editor","ImportApk","Pin","Catalog")})
+assert game[0]==control[0]==reader[0]
+assert reader[3].encode() in control[2] and sha(reader[1].encode()).encode() in control[2]
+assert game[0].encode() in control[2]
 for prior in ("old","guide"):
     assert game[0] not in Path(prior,"versions.txt").read_text()
 spec_sha=sha(game[1].encode())
 assert game[3].encode() in control[2] and spec_sha.encode() in control[2]
-out=Path("kit")
-out.mkdir()
-lines=[]
-for name,record in (("game",game),("control",control)):
-    dest=out/("Testgame.apk" if name=="game" else "ModKit.apk")
-    shutil.copyfile(name+".apk",dest)
-    assert sha(dest.read_bytes())==record[3]
-    lines.append(f"{record[3]}  {dest.name}\n")
-    print(dest.name,dest.stat().st_size,"bytes")
-(out/"SHA256SUMS").write_text("".join(lines))
-(out/"versions.txt").write_text(f"""commit {os.environ['GITHUB_SHA']} run {os.environ['GITHUB_RUN_ID']}
-certificate SHA256 {game[0]}
-contract v3 SHA256 {spec_sha}
-ModKit.apk dev.modkit.slots.control 1.0 (1)
-Testgame.apk dev.modkit.slots.game 1.0 (1)
-minSdk 29 targetSdk 35 no native libraries
-""")
-shutil.copyfile("phone-ru.txt",out/"README-RU.txt")
-print((out/"versions.txt").read_text(),"".join(lines))
+print("Two signed apps and declarations pinned. No distribution artifact.")

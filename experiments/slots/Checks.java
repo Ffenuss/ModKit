@@ -27,11 +27,24 @@ public final class Checks extends Instrumentation {
                 catch (IllegalArgumentException expected) {}
             }
             for (String bad:new String[]{raw.replace("18,30,6","30,18,6"),raw.replace("18,30,6","18,30,0"),
-                    raw.replace("tips:bool","extra:bool"),raw.replace("tips:bool","tips:script"),raw.replace(":Помощь",":"),raw.replace("v3;","v1;"),raw.replace(":24:",":31:")}) {
+                    raw.replace("tips:bool","practice:bool"),raw.replace("tips:bool","tips:script"),raw.replace(":Помощь",":"),raw.replace("v3;","v1;"),raw.replace(":24:",":31:")}) {
                 try { new dev.modkit.slots.Schema(bad); throw new AssertionError("invalid declaration accepted"); }
                 catch (IllegalArgumentException expected) {}
             }
             b.putString("schema","SCHEMA_OK 11 invalid profiles, 7 invalid declarations");
+            Pin g=Pin.lookup("dev.modkit.slots.game"), book=Pin.lookup("dev.modkit.slots.reader");
+            require(Pin.lookup("untrusted")==null && !g.matches(1,g.cert,book.spec,g.first)
+                && !g.matches(1,book.cert,g.spec,book.first) && !g.matches(1,"",g.spec,g.first)
+                && !g.matches(2,g.cert,g.spec,g.first) && !book.matches(3,book.cert,book.spec,book.second));
+            String changed=Archive.hex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(raw.replace("tips:bool","extra:bool").getBytes("UTF-8")));
+            require(!g.matches(1,g.cert,changed,g.first));
+            String other=c.getPackageManager().getActivityInfo(
+                new android.content.ComponentName(book.pkg,book.pkg+".Variant"),
+                android.content.pm.PackageManager.GET_META_DATA).metaData.getString("dev.modkit.slots.contract");
+            try { new dev.modkit.slots.Schema(other).decode(valid); throw new AssertionError("cross-app profile"); }
+            catch (IllegalArgumentException expected) {}
+            b.putString("catalog","PIN_OK foreign schema, cross-app profile, signer, version and APK denied");
             String game = c.getPackageManager().getApplicationInfo("dev.modkit.slots.game",0).sourceDir;
             try (InputStream src = new FileInputStream(game)) {
                 ImportApk.Report r = ImportApk.inspect(c,src,-1);

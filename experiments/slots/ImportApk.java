@@ -93,11 +93,13 @@ public final class ImportApk extends Screen {
     static final class Report {
         final String text, hash;
         final long version;
-        Report(String text,String hash,long version) {
-            this.text=text; this.hash=hash; this.version=version;
+        final Pin pin;
+        final String signer;
+        Report(String text,String hash,long version,Pin pin,String signer) {
+            this.text=text; this.hash=hash; this.version=version; this.pin=pin; this.signer=signer;
         }
         boolean pinned() {
-            return (version==1 && Pin.HASH.equals(hash)) || (version==2 && Pin.NEXT.equals(hash));
+            return pin!=null && pin.cert.equals(signer) && hash.equals(pin.hash(version));
         }
     }
 
@@ -111,8 +113,7 @@ public final class ImportApk extends Screen {
             PackageInfo p=context.getPackageManager().getPackageArchiveInfo(tmp.getPath(),
                 PackageManager.GET_SIGNING_CERTIFICATES | (Build.VERSION.SDK_INT==29 ? PackageManager.GET_SIGNATURES : 0));
             Archive.active();
-            Archive.check(p!=null && p.packageName!=null);
-            if (p.signingInfo==null) throw new Archive.Invalid("Не удалось подтвердить подпись APK");
+            if (p==null || p.packageName==null || p.signingInfo==null) throw new Archive.Invalid("Подпись отсутствует или APK повреждён");
             Signature[] signers=p.signingInfo.getApkContentsSigners();
             Archive.check(signers!=null && signers.length>0);
             String cert=Archive.hex(MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()));
@@ -123,28 +124,31 @@ public final class ImportApk extends Screen {
                 +"\nРесурсы: "+(a.resources.isEmpty() ? "не обнаружены" : String.join(", ",a.resources))
                 +"\nДвижок: "+a.engine+"\nSHA-256 APK: "+a.sha
                 +"\nSHA-256 первого сертификата: "+cert;
-            return new Report(report,a.sha,GAME.equals(p.packageName) ? p.getLongVersionCode() : 0);
+            return new Report(report,a.sha,p.getLongVersionCode(),signers.length==1 ? Pin.lookup(p.packageName) : null,cert);
         } finally { tmp.delete(); }
     }
 
     private boolean eligible(Report report) {
         try {
-            return report.pinned() && trusted() && Pin.SPEC.equals(declarationHash) && version()==report.version && report.hash.equals(digest());
+            if (!report.pinned()) return false;
+            target=report.pin.pkg;
+            return trusted() && version()==report.version &&
+                report.pin.matches(report.version,signer(target),declarationHash,digest());
         } catch (Exception e) { return false; }
     }
 
     private void display(Report r) {
         column.removeAllViews();
         if (eligible(r)) {
-            label("Testgame · совместимо",21);
-            label("Выберите маршрут, скорость, тренировку и оформление. Оригинал останется прежним. Сохранение не запускает игру.",16);
-            SharedPreferences records=getSharedPreferences("variants",MODE_PRIVATE);
+            label(r.pin.title+" · совместимо",21);
+            label("Выберите вариант. Оригинал останется прежним. Сохранение не запускает игру.",16);
+            SharedPreferences records=getSharedPreferences("variants."+target,MODE_PRIVATE);
             for (String id:new String[]{"A","B"}) {
                 boolean exists=records.contains(id) || records.contains(id+".key");
                 String title=id+" · настройки";
                 button((exists ? "К варианту " : "Создать ")+title,()->{
-                    if (!eligible(r)) { retry("Игра изменилась. Повторите анализ."); return; }
-                    if (!exists) setResult(RESULT_OK,new Intent().putExtra("slot",id).putExtra("version",r.version));
+                    if (!eligible(r)) { retry("Приложение изменилось. Повторите анализ."); return; }
+                    setResult(RESULT_OK,new Intent().putExtra("target",r.pin.pkg).putExtra("slot",exists ? "" : id).putExtra("version",r.version));
                     finish();
                 });
             }

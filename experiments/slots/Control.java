@@ -11,7 +11,14 @@ import dev.modkit.slots.Schema;
 import dev.modkit.slots.Screen;
 
 public final class Control extends Screen {
+    private Pin pin;
     private SharedPreferences records;
+
+    private void select(Pin next) {
+        pin=next;
+        target=next.pkg;
+        records=getSharedPreferences("variants."+target,MODE_PRIVATE);
+    }
     private AlertDialog dialog;
     private Editor editor;
     private String editing;
@@ -19,7 +26,8 @@ public final class Control extends Screen {
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        records = getSharedPreferences("variants", MODE_PRIVATE);
+        Pin restored=state==null ? null : Pin.lookup(state.getString("target"));
+        select(restored==null ? Catalog.ALL[0] : restored);
         if (state!=null) {
             String id=state.getString("editing");
             long version=state.getLong("editingVersion");
@@ -33,6 +41,7 @@ public final class Control extends Screen {
     }
 
     protected void onSaveInstanceState(Bundle out) {
+        out.putString("target",target);
         if (editor!=null && dialog!=null && dialog.isShowing()) {
             out.putString("editing",editing);
             out.putLong("editingVersion",editingVersion);
@@ -62,14 +71,13 @@ public final class Control extends Screen {
     private long verified() {
         try {
             long v = version();
-            if (trusted() && Pin.SPEC.equals(declarationHash) && (v == 1 || v == 2)
-                    && (v == 1 ? Pin.HASH : Pin.NEXT).equals(digest())) return v;
+            if (trusted() && pin.matches(v,signer(target),declarationHash,digest())) return v;
         } catch (Exception ignored) {}
         return 0;
     }
 
     private String key(long v, String id) {
-        return CONTRACT + ":" + id + ":" + v + ":" + (v == 1 ? Pin.HASH : Pin.NEXT);
+        return target+":"+pin.cert+":"+pin.spec+":"+CONTRACT+":"+id+":"+v+":"+pin.hash(v);
     }
 
     private String saved(String id) {
@@ -78,26 +86,27 @@ public final class Control extends Screen {
     }
 
     private String preview(String id) {
-        try { return Schema.summary(schema.decode(saved(id+".values"))); }
+        try { return schema.summary(schema.decode(saved(id+".values"))); }
         catch (IllegalArgumentException e) { return null; }
     }
 
     private void render() {
         column.removeAllViews();
-        label("Testgame · Личные варианты",23);
+        label(pin.title+" · Варианты",22);
+        for (Pin next:Catalog.ALL) if (next!=pin)
+            button("Открыть "+next.title,()->{select(next);render();});
         button("Проверить APK",()->startActivityForResult(new Intent(this,ImportApk.class),10));
-        label("«До финиша» · у оригинала и вариантов свои партии в одной игре.",16);
         long v = verified();
         if (v == 0) {
-            label("Версия или подпись игры не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.",18);
+            label("Версия или подпись приложения не поддерживается. Запуск заблокирован. Сохранённые варианты остаются на месте.",18);
             button("Проверить снова",this::render);
             return;
         }
-        label("Версия " + v + ". «Запустить» разрешает одну игру.",15);
+        label("Версия " + v + ". «Запустить» разрешает один запуск.",15);
         for (String id : new String[]{"A","B"}) {
             String name = saved(id);
             String summary=preview(id);
-            label(id+" · "+(summary==null ? "Настройки игры" : summary),16);
+            label(id+" · "+(summary==null ? "Новый вариант" : summary),16);
             if (!records.contains(id) && !records.contains(id+".key") && !records.contains(id+".values")) {
                 button("Создать "+id, () -> create(id,v));
             } else if (summary==null || !allowedName(name) || !records.contains(id+".key")) {
@@ -157,6 +166,9 @@ public final class Control extends Screen {
     protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
         if (request!=10 || result!=RESULT_OK || data==null) return;
+        Pin incoming=Pin.lookup(data.getStringExtra("target"));
+        if (incoming==null) return;
+        select(incoming);
         String id=data.getStringExtra("slot");
         long v=data.getLongExtra("version",0);
         if (!("A".equals(id) || "B".equals(id)) || v==0 || verified()!=v
@@ -166,7 +178,7 @@ public final class Control extends Screen {
 
     private void renew(String id,String name,long v) {
         dialog = new AlertDialog.Builder(this).setTitle(id+" · "+name)
-            .setMessage("Игра обновлена с версии 1 до 2. Сохранить имя и партию для новой версии? Игра не запустится.")
+            .setMessage("Версия 2 проверена. Перенести имя и настройки без запуска?")
             .setNegativeButton("Отмена",null)
             .setPositiveButton("Подтвердить обновление", (d,w) -> {
                 if (v!=2 || verified()!=v || preview(id)==null || !name.equals(saved(id))
@@ -185,8 +197,8 @@ public final class Control extends Screen {
         }
         launching=true;
         try {
-            startActivityForResult(new Intent(GAME+".v3."+id).setComponent(TARGET)
-                .putExtra("sha256",v == 1 ? Pin.HASH : Pin.NEXT)
+            startActivityForResult(new Intent(target+".v3."+id).setComponent(endpoint())
+                .putExtra("sha256",pin.hash(v)).putExtra("declaration",pin.spec)
                 .putExtra("settings",saved(id+".values"))
                 .putExtra("version",v).putExtra("name",name),1);
         } catch (RuntimeException e) {
