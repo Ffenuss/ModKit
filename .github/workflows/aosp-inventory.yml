@@ -22,3 +22,12 @@ jobs:
               if key.endswith(";default;arm64-v8a"):
                   print(key, [(x.tag,x.text.strip()) for x in p.iter() if x.tag in ("url","size","checksum","major")])
           PY
+          curl --retry 2 -fsSLO https://dl.google.com/android/repository/sys-img/android/arm64-v8a-35_r02.zip
+          echo '2026a06409db630b56711afdbffb457c1dbaed49  arm64-v8a-35_r02.zip' | sha1sum -c -
+          sha256sum arm64-v8a-35_r02.zip
+          unzip -l arm64-v8a-35_r02.zip | grep -E 'img$|kernel|ramdisk|NOTICE|properties' | head -30
+          unzip -j arm64-v8a-35_r02.zip '*/kernel-ranchu*' '*/ramdisk.img'
+          file kernel-ranchu* ramdisk.img
+          sha256sum kernel-ranchu* ramdisk.img
+          od -Ax -tx1 -N64 kernel-ranchu
+          od -Ax -tx1 -N64 ramdisk.img
