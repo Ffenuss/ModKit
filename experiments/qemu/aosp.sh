@@ -4,8 +4,22 @@ zip=arm64-v8a-35_r02.zip
 curl -fsSL --retry 2 "https://dl.google.com/android/repository/sys-img/android/$zip" -o "$zip"
 echo "1e6ae4fca6449c07278a333311f0ef29c5101d1e3e18ba48fbe9bd2dc5006926  $zip" | sha256sum -c -
 mkdir aosp
-unzip -j "$zip" '*/kernel-ranchu' '*/ramdisk.img' '*/system.img' '*/vendor.img' -d aosp
+unzip -j "$zip" '*/kernel-ranchu' '*/ramdisk.img' '*/system.img' '*/vendor.img' '*/encryptionkey.img' -d aosp
 cd aosp
+# Disposable SDK emulator disk only. Inspect the partition table, never dump data.
+python3 - <<'PY'
+import struct
+with open("encryptionkey.img","rb") as src:
+    src.seek(512)
+    header=src.read(512)
+    assert header[:8]==b"EFI PART"
+    lba,count,size=struct.unpack_from("<QII",header,72)
+    assert 1<=count<=256 and size==128
+    src.seek(lba*512)
+    names=[src.read(size)[56:128].decode("utf-16le").rstrip("\\0") for _ in range(count)]
+    print("metadata GPT match:", "metadata" in names)
+    assert "metadata" in names
+PY
 gzip -dc kernel-ranchu > kernel
 file *
 wc -c *

@@ -138,6 +138,13 @@ public final class Probe extends Activity {
         File dir = new File(getFilesDir(), "aosp");
         if (!dir.isDirectory()) return;
         String exe = getApplicationInfo().nativeLibraryDir + "/libqemu.so";
+        File metadata = File.createTempFile("metadata", ".raw",dir);
+        try (InputStream src = new FileInputStream(new File(dir,"encryptionkey.img"));
+             OutputStream dst = new FileOutputStream(metadata)) {
+            byte[] block = new byte[65536];
+            int n;
+            while ((n=src.read(block))>0) dst.write(block,0,n);
+        }
         long start = android.os.SystemClock.elapsedRealtime();
         Process vm = new ProcessBuilder(exe, "-M","virt,gic-version=3","-cpu","max",
             "-m","1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
@@ -147,7 +154,9 @@ public final class Probe extends Activity {
             "-drive","if=none,file=system.img,format=raw,readonly=on,id=sys",
             "-device","virtio-blk-pci,drive=sys",
             "-drive","if=none,file=vendor.img,format=raw,readonly=on,id=vendor",
-            "-device","virtio-blk-pci,drive=vendor")
+            "-device","virtio-blk-pci,drive=vendor",
+            "-drive","if=none,file="+metadata.getName()+",format=raw,id=meta",
+            "-device","virtio-blk-pci,drive=meta")
             .directory(dir).redirectErrorStream(true).start();
         Log.i(TAG,"AOSP_START");
         try (BufferedReader br = new BufferedReader(new InputStreamReader(vm.getInputStream()))) {
@@ -166,6 +175,7 @@ public final class Probe extends Activity {
         } finally {
             vm.destroyForcibly();
             vm.waitFor(3,java.util.concurrent.TimeUnit.SECONDS);
+            metadata.delete();
         }
     }
 
