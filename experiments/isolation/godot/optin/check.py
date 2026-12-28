@@ -41,19 +41,20 @@ def choose(slot,hits):
     print(ready.group(0),flush=True)
     assert ready[1]==slot and int(ready[2])=={"original":27,"A":40,"B":20}[slot] and int(ready[3])==hits
     check_hash()
+    time.sleep(1.2)
     return tuple(map(int,ready.groups()[3:]))
-def touch(point,slot,expected):
-    adb("logcat","-c")
+def touch(point,slot,expected,seq=1):
     sh("input","tap",*point)
-    result=event(r"ORBIT_RESULT (\w+) (\d+)")
+    result=event(r"ORBIT_RESULT (\w+) "+str(seq)+r" (\d+) (\d+) (\d+) (\d+)")
     print(result.group(0),flush=True)
-    assert result[1]==slot and int(result[2])==expected
+    assert result[1]==slot and int(result[2])==expected,logs()[-1300:]
+    assert abs(int(result[5])-(0 if seq==2 else 34))<=3
 digest=hashlib.sha256(Path("orbit.apk").read_bytes()).hexdigest()
 assert "Success" in adb("install","-R","orbit.apk")
 check_hash()
 x,y,u,v=choose("original",0)
 touch((u,v),"original",0)
-touch((x,y),"original",1)
+touch((x,y),"original",1,2)
 choose("cancel",0)
 for start in [0,1]:
     x,y,u,v=choose("A",start)

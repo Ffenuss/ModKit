@@ -8,6 +8,7 @@ var modes: Object
 var radius := 0
 var slot := ""
 var moving := false
+var presses := 0
 var selections := {27: "original", 40: "A", 20: "B"}
 var direction := 1
 
@@ -49,7 +50,9 @@ func target() -> Vector2:
 func attempt(point: Vector2) -> void:
     if radius == 0:
         return
-    if point.distance_to(target()) <= radius:
+    presses += 1
+    var distance := point.distance_to(target())
+    if distance <= radius:
         if slot != "":
             var save := ConfigFile.new()
             save.set_value("orbit", "hits", hits + 1)
@@ -60,7 +63,7 @@ func attempt(point: Vector2) -> void:
         hits += 1
         direction *= -1
         angle += PI * 0.75
-    print("ORBIT_RESULT %s %d" % [slot,hits])
+    print("ORBIT_RESULT %s %d %d %d %d %d" % [slot,presses,hits,point.x,point.y,roundi(distance)])
 
 func _process(delta: float) -> void:
     if radius == 0:
