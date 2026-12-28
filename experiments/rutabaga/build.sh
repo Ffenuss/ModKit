@@ -25,7 +25,7 @@ export GFXSTREAM_PATH="$PWD/../gfx/build"
     cargo +1.94.0 check --locked --target "$target" -p rutabaga_gfx_ffi --features gfxstream
 )
 (cd ../gfx && bash backend.sh "$abi")
-(cd source && cargo +1.94.0 build --locked --release --target "$target" -p rutabaga_gfx_ffi --features gfxstream)
+(cd source && cargo +1.94.0 rustc --lib --locked --release --target "$target" -p rutabaga_gfx_ffi --features gfxstream -- -C link-arg=-Wl,-soname,librutabaga_gfx_ffi.so)
 mkdir libs
 cp source/target/$target/release/librutabaga_gfx_ffi.so ../gfx/build/libgfxstream_backend.so libs/
 sha256sum libs/*
@@ -50,3 +50,4 @@ Path('gpu.sh').write_text(s.replace('mkdir qbuild',patch+'mkdir qbuild').replace
 PY
 bash gpu.sh "$cpu"
 sha256sum "build-$cpu/qbuild/qemu-system-aarch64"
+"$ndk/llvm-readelf" -d "build-$cpu/qbuild/qemu-system-aarch64" | grep -F 'Shared library: [librutabaga_gfx_ffi.so]'
