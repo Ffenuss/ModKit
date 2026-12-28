@@ -50,7 +50,7 @@ public final class Main extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(22),dp(20),dp(22),dp(22)); page.addView(root);
         label(root,"ModKit VM Test  /  1.0",15,0xff125e62);
-        title=label(root,"Проверка виртуальной машины",26,0xff122d37);
+        title=label(root,"Проверка Linux",26,0xff122d37);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         label(root,"Два маленьких экземпляра Linux проверят память и сохранение данных. Android и игры внутри них не запускаются.",16,0xff36515b);
@@ -66,6 +66,8 @@ public final class Main extends Activity {
         });
         action.setOnClickListener(v->{
             if (running) { cancel(); return; }
+            // Keep the stop target stationary even when the previous report wrapped.
+            title.setMinHeight(title.getHeight());
             running=true; cancelled=false; peak=0; deadline=now()+90000;
             bar.setProgress(0); copy.setVisibility(View.GONE);
             action.setText("Остановить");
@@ -223,7 +225,7 @@ public final class Main extends Activity {
             running=false;
             String message=cancelled?"Проверка остановлена":status;
             report=message+"\n"+result;
-            title.setText(message); detail.setText(result);
+            title.setMinHeight(0); title.setText(message); detail.setText(result);
             action.setEnabled(true); action.setText("Проверить VM");
             bar.setProgress(message.equals("Проверка пройдена")?4:0);
             copy.setVisibility(View.VISIBLE);

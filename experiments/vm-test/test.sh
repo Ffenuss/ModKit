@@ -4,12 +4,19 @@ cd experiments/vm-test
 pkg=org.modkit.vmtest.linux01
 api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 (cd kit && sha256sum -c SHA256SUMS)
+diagnose() {
+    echo "Failure at $1"
+    adb exec-out screencap -p > "error-$api.png" || true
+    adb logcat -d -s AndroidRuntime libc | tail -20 || true
+    python3 -c "import xml.etree.ElementTree as E;print([(n.get('text'),n.get('bounds')) for n in E.parse('view.xml').iter('node') if n.get('package')=='$pkg'])" || true
+}
+trap 'diagnose "$LINENO"' ERR
 adb install kit/ModKit-VM-Test-1.0.apk
 adb shell am start -W -n "$pkg/.Main"
 sleep 2
 ui() {
-    adb shell uiautomator dump /data/local/tmp/vm-ui.xml >/dev/null
-    adb exec-out cat /data/local/tmp/vm-ui.xml > view.xml
+    adb shell uiautomator dump /sdcard/vm-ui.xml
+    adb exec-out cat /sdcard/vm-ui.xml > view.xml
 }
 point() {
     python3 - "$1" <<'PY'
@@ -26,14 +33,15 @@ PY
 idle() {
     for i in {1..12}; do
         if ! adb shell ps -A -o NAME | grep -q libmklinux; then return; fi
-        sleep .3
+        sleep 0.3
     done
     echo "guest process still active"; exit 1
 }
 ui
 adb exec-out screencap -p > "start-$api.png"
 xy=$(point 'Проверить VM')
-adb shell "input tap $xy; sleep .12; input tap $xy"
+echo "cancel tap $xy"
+adb shell "input tap $xy; sleep 0.10; input tap $xy"
 sleep 1
 ui
 grep -q 'Проверка остановлена' view.xml
@@ -44,7 +52,7 @@ adb shell input tap $xy
 for i in {1..30}; do
     count=$(adb shell ps -A -o NAME | grep -c libmklinux || true)
     if (( count>=2 )); then break; fi
-    sleep .08
+    sleep 0.08
 done
 test "$count" -ge 2
 adb shell am force-stop "$pkg"
@@ -59,6 +67,7 @@ for i in {1..40}; do
     sleep 1
     ui
     if grep -q 'Скопировать отчёт' view.xml; then break; fi
+    if grep -q 'Проверка пройдена' view.xml; then adb shell input swipe 350 950 350 380 250; fi
 done
 adb exec-out screencap -p > "result-$api.png"
 python3 - <<'PY'
