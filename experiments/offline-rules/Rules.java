@@ -14,15 +14,21 @@ public final class Rules {
         "offline/1;damage:int:100:200:10:100:percent:enabled;" +
         "autoFight:bool:false;conflict:autoFight+damage.enabled;" +
         "waveClear:confirm:session:once";
-    private static final Set<String> KEYS = Set.of("damage.enabled","damage.percent","autoFight");
+    private static final Set<String> KEYS = new java.util.HashSet<>(java.util.Arrays.asList("damage.enabled","damage.percent","autoFight"));
 
     static void require(boolean condition, String reason) {
         if (!condition) throw new IllegalArgumentException(reason);
     }
 
+    static String hex(byte[] bytes) {
+        StringBuilder out=new StringBuilder();
+        for (byte b:bytes) out.append(Integer.toHexString(256+(b&255)).substring(1));
+        return out.toString();
+    }
+
     public static String contractHash() {
         try {
-            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+            return hex(java.security.MessageDigest.getInstance("SHA-256")
                 .digest(DECLARATION.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
@@ -43,7 +49,7 @@ public final class Rules {
                           int percent, boolean autoFight) {
         public Profile {
             require(id != null && game != null && name != null &&
-                name.matches("[А-Яа-яЁёA-Za-z0-9 _-]{1,32}") && name.equals(name.strip()) &&
+                name.matches("[А-Яа-яЁёA-Za-z0-9 _-]{1,32}") && name.equals(name.trim()) &&
                 !name.isEmpty(),"invalid profile");
             require(percent >= 100 && percent <= 200 && percent % 10 == 0,"range or step");
             require(enabled || percent == 100,"disabled multiplier must be neutral");
@@ -94,6 +100,12 @@ public final class Rules {
         public Exercise(Identity trusted) {
             require(trusted!=null,"catalog");
             catalog=trusted;
+        }
+        public Exercise(Identity trusted,int wave,int hp) {
+            this(trusted);
+            require(wave>0 && wave<Integer.MAX_VALUE && hp>0 && hp<=30,"invalid progress");
+            this.wave=wave;
+            this.hp=hp;
         }
         public void close() { pending=null; current=null; }
         public void start(String wire, Identity installed, boolean consent) {

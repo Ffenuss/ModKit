@@ -1,4 +1,4 @@
-name: Offline rules v1 JVM
+name: Offline rules v1 JVM and game
 on:
   push:
     branches: [experiment/offline-rules-e1f3a14-v1]
@@ -19,3 +19,30 @@ jobs:
           java-version: '17'
       - working-directory: experiments/offline-rules
         run: bash test.sh
+  android:
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - working-directory: experiments/offline-rules
+        run: |
+          sdkmanager 'build-tools;35.0.0' 'platforms;android-35'
+          bash build.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: python3 experiments/offline-rules/ui.py
