@@ -1,0 +1,21 @@
+name: Offline rules v1 JVM
+on:
+  push:
+    branches: [experiment/offline-rules-e1f3a14-v1]
+    paths: ['experiments/offline-rules/**','.github/workflows/offline-rules.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - working-directory: experiments/offline-rules
+        run: bash test.sh
