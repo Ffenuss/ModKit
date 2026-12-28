@@ -1,0 +1,13 @@
+https://github.com/Ffenuss/ModKit/actions/runs/52308697996/job/161773497131
+bf08e209440beb68383359a37d8c56be2e2c2476
+Selected lines in CI reporting order. HVC1 is collected after shutdown.
+12-28 14:02:24.516  2253  2272 I ModKitQemu: AOSP_END lines=2953 alive=true sfMs=95017 launches=4
+12-28 14:02:24.623  2253  2272 I GuestDisplay: DEBUG   : Abort message: 'MultihalSensors:64: sensors transport is not opened'
+12-28 14:02:24.629  2253  2272 I GuestDisplay: android.hardware.graphics.composer3-service.ranchu: GoldfishMapper:102 crashed on '!host_memory_allocator.is_opened()' with 'GoldfishAddressSpaceHostMemoryAllocator failed to open'
+Max sampled RSS KiB 2253 151900
+Max sampled RSS KiB 2276 1952460
+12-28 14:01:16.734  2253  2272 I AospBoot: 146854ms [  145.915095][    T1] init: Service 'vendor.hwcomposer-3' (pid 359) received signal 6
+12-28 14:01:17.766  2253  2272 I AospBoot: 147886ms [  146.963226][    T1] init: Command 'restart surfaceflinger' action=onrestart (<Service 'vendor.hwcomposer-3' onrestart>:1) took 773ms and succeeded
+12-28 14:01:19.247  2253  2272 I AospBoot: 149367ms [  148.422215][    T1] init: Command 'restart --only-if-running zygote' action=onrestart (<Service 'surfaceflinger' onrestart>:1) took 1340ms and succeeded
+12-28 13:59:07.056  2253  2272 I AospBoot: 17176ms [   16.243589][  T114] dlkm_loader: Loaded kernel module /vendor/lib/modules/goldfish_address_space.ko
+12-28 13:59:09.518  2253  2272 I AospBoot: 19638ms [   18.699453][  T114] [drm] cap set 0: id 8, max-version 0, max-size 16

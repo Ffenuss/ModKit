@@ -33,6 +33,12 @@ jobs:
           sudo apt-get install -y lz4
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           bash aosp.sh
+          dd if=aosp/vendor.img of="$RUNNER_TEMP/vendor.ext4" bs=1M skip=1 count=100 status=none
+          file "$RUNNER_TEMP/vendor.ext4"
+          for cmd in 'cat /etc/init/hw/init.ranchu.rc' 'cat /etc/init/init.ranchu.rc' 'ls -p /lib64/hw' 'ls -p /bin/hw' 'ls -p /lib64'; do
+            debugfs -R "$cmd" "$RUNNER_TEMP/vendor.ext4" 2>&1 | grep -Ei 'gralloc|mapper|allocator|composer|minigbm|gltransport|density|not found|bad magic' || true
+          done
+          strings -n 8 aosp/vendor.img | grep -Ei '^( *setprop ro.hardware.gralloc|on property:ro.hardware.gralloc|ro.boot.hardware.gltransport|ro.boot.qemu.gltransport.name|virtio-gpu-asg|.*minigbm.*\.so$)' | sort -u | head -40 || true
           bash package.sh
           sudo chmod 666 /dev/kvm
       - name: Observe guest DRM and Android graphics

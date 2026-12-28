@@ -21,8 +21,9 @@ s = change(s, ".directory(dir).redirectErrorStream(true).start();", '''.director
         host.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
         Process vm = host.start();''')
 s = change(s, "virtio-gpu-pci,addr=0x4", "virtio-gpu-rutabaga-pci,x-gfxstream-gles=on,wsi=surfaceless,hostmem=64M,addr=0x4")
-s = change(s, "androidboot.qemu=1 ", "androidboot.qemu=1 androidboot.hardware.gltransport=virtio-gpu-asg ")
-s = change(s, "renderengine|gpu|", "renderengine|cap set|capset|rutabaga|gpu|")
+s = change(s, "androidboot.qemu=1 ", "androidboot.qemu=1 androidboot.hardware.gltransport=virtio-gpu-asg androidboot.qemu.gltransport.name=virtio-gpu-asg androidboot.hardware.gralloc=minigbm androidboot.qemu.lcd_density=320 ")
+s = change(s, "renderengine|gpu|", "minigbm|gbm|mapper|renderengine|cap set|capset|rutabaga|gpu|")
+s = change(s, "abort message|surfaceflinger", "minigbm|gbm|mapper|allocator|virtgpu|hostconnection|addressspace|abort message|surfaceflinger")
 java.write_text(s)
 
 package = base / "package.sh"
