@@ -16,10 +16,18 @@ verify_inputs() {
 verify_inputs
 adb logcat -c
 adb shell am start -W -n "$pkg/.Probe"
+parent=$(adb shell pidof "$pkg" | tr -d '\r')
+(
+    for n in {1..50}; do
+        adb shell ps -A -o PID,PPID,RSS,NAME | awk -v p="$parent" -v n="$n" '$1==p || $2==p {print "rssSample",n,$0}'
+        sleep 0.2
+    done
+) > memory.log &
+sampler=$!
 for i in {1..200}; do
     adb logcat -d -s ModKitQemu AndroidRuntime libc > probe.log
     if grep -qE 'ModKitQemu.*(PASS|FAIL)' probe.log; then break; fi
-    if grep -q AOSP_START probe.log && (( i % 4 == 0 )); then
+    if grep -q AOSP_START probe.log && (( i <= 9 || i % 10 == 0 )); then
         echo "sample poll=$i"
         parent=$(adb shell pidof "$pkg" | tr -d '\r')
         adb shell ps -A -o PID,PPID,NAME | awk -v p="$parent" '$1==p || $2==p {print $1}' | while read -r pid; do
@@ -29,11 +37,14 @@ for i in {1..200}; do
     fi
     sleep 1
 done
+wait "$sampler"
 tail -80 probe.log
+awk '{if($5>max[$3])max[$3]=$5} END {for(pid in max)print "Max sampled RSS KiB",pid,max[pid]}' memory.log
+head -26 memory.log
 adb logcat -d -s AospBoot > serial.log
 grep -Ei 'first stage|metadata|mount|fs_mgr|selinux|zygote|apex|fatal' serial.log | head -45 || true
 grep -Ei 'linux version|panic|init|fail|error|virtio|vda|vdb|selinux|zygote|mount' serial.log | tail -100 || true
-tail -15 serial.log
+tail -35 serial.log
 verify_inputs
 grep -q 'ModKitQemu.*PASS' probe.log
 grep -q 'AOSP_END' probe.log
