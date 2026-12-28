@@ -1,0 +1,53 @@
+name: AOSP 35 Rutabaga diagnostic
+on:
+  push:
+    branches: [experiment/qemu-ndk-8402844]
+    paths: ['experiments/aosp-ruta/**','.github/workflows/aosp-ruta.yml']
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x86_64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 experiments/aosp-ruta/prepare.py
+      - name: Cross compile system emulator
+        working-directory: experiments/rutabaga
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash build.sh "${{ matrix.cpu }}"
+      - name: Assemble private AOSP observation
+        working-directory: experiments/qemu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lz4
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash aosp.sh
+          bash package.sh
+          sudo chmod 666 /dev/kvm
+      - name: Observe guest DRM and Android graphics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 8G
+          target: default
+          disable-animations: true
+          script: PROBE_RAM=2048 timeout 420s bash experiments/qemu/probe.sh
+      - name: Report graphics diagnostics even on early exit
+        if: always()
+        working-directory: experiments/qemu
+        run: |
+          grep -Ei 'cap set|capset|rutabaga|drm|gfxstream|surfaceflinger|egl|gralloc|composer|systemserver|fatal|error|abort|AOSP_END' stream-2048.log | tail -125 || true
+          tail -20 probe.log || true
