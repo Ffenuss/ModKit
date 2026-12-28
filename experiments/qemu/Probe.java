@@ -133,6 +133,42 @@ public final class Probe extends Activity {
         }
     }
 
+    // Only the disposable CI emulator provides these four verified SDK inputs.
+    void androidBoot() throws Exception {
+        File dir = new File(getFilesDir(), "aosp");
+        if (!dir.isDirectory()) return;
+        String exe = getApplicationInfo().nativeLibraryDir + "/libqemu.so";
+        long start = android.os.SystemClock.elapsedRealtime();
+        Process vm = new ProcessBuilder(exe, "-M","virt,gic-version=3","-cpu","max",
+            "-m","1024M","-accel","tcg,split-wx=on","-nodefaults","-display","none",
+            "-monitor","none","-serial","stdio","-nic","none","-no-reboot",
+            "-kernel","kernel","-initrd","ramdisk.img",
+            "-append","console=ttyAMA0 earlycon=pl011,0x09000000 loglevel=7 androidboot.hardware=ranchu androidboot.qemu=1 androidboot.console=ttyAMA0 androidboot.boot_devices=pci0000:00 panic=0",
+            "-drive","if=none,file=system.img,format=raw,readonly=on,id=sys",
+            "-device","virtio-blk-pci,drive=sys",
+            "-drive","if=none,file=vendor.img,format=raw,readonly=on,id=vendor",
+            "-device","virtio-blk-pci,drive=vendor")
+            .directory(dir).redirectErrorStream(true).start();
+        Log.i(TAG,"AOSP_START");
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(vm.getInputStream()))) {
+            int lines = 0;
+            while (!stopped && android.os.SystemClock.elapsedRealtime()-start < 90000) {
+                if (!br.ready()) {
+                    if (!vm.isAlive()) break;
+                    Thread.sleep(20);
+                    continue;
+                }
+                String line = br.readLine();
+                if (line == null) break;
+                if (++lines <= 1800) Log.i("AospBoot", (android.os.SystemClock.elapsedRealtime()-start)+"ms "+line.substring(0,Math.min(480,line.length())));
+            }
+            Log.i(TAG,"AOSP_END lines="+lines+" alive="+vm.isAlive());
+        } finally {
+            vm.destroyForcibly();
+            vm.waitFor(3,java.util.concurrent.TimeUnit.SECONDS);
+        }
+    }
+
     void runProbe() {
         try {
             Log.i(TAG, "app uid=" + android.os.Process.myUid());
@@ -161,6 +197,7 @@ public final class Probe extends Activity {
                 }
             } finally { image.delete(); }
             linuxProbe();
+            androidBoot();
             Log.i(TAG, "PASS");
         } catch (Exception e) { if (stopped) Log.i(TAG, "Activity closed, cancelled"); else Log.e(TAG, "FAIL", e); }
     }
