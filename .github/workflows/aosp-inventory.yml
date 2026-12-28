@@ -65,3 +65,6 @@ jobs:
           fi
           grep -rEi 'logcat|hwcomposer|ro.hardware.(egl|gralloc|vulkan)|gltransport|swiftshader|gfxstream|hvc[0-9]' vendor-tree/etc/init vendor-tree/build.prop || true
           find vendor-tree/lib64 -iname '*egl*' -o -iname '*gralloc*' -o -iname '*vulkan*' -o -iname '*swiftshader*'
+          find vendor-tree -type f | grep -Ei 'vsock|virtio.*sock|goldfish.*pipe|gfxstream|swiftshader|virtio.gpu|virtio.*socket' || true
+          grep -E 'vsock|goldfish.*pipe|virtio.gpu' vendor-tree/lib/modules/modules.load || true
+          grep -Ei 'vsock|goldfish.*pipe|virtio.gpu|hwcomposer|gles|hardwareegl' vendor-tree/etc/init/hw/init.ranchu.rc || true
