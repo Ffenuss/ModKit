@@ -30,7 +30,7 @@ final class Scan implements ServiceConnection {
         uid=reply.readInt();count=reply.readInt();dex=reply.readInt();
         engine=reply.readInt();abis=reply.readInt();resources=reply.readInt();
         if(uid<=0 || uid==android.os.Process.myUid() || count<1 || count>30000 ||
-            dex<0 || dex>count || engine<0 || engine>3 || abis<0 || abis>31 ||
+            dex<0 || dex>count || !Packaging.valid(engine) || abis<0 || abis>31 ||
             resources<0 || resources>7)throw new IOException(BAD);
         versionCode=reply.readLong();
         packageName=field(reply,256);

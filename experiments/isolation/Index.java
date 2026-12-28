@@ -47,6 +47,7 @@ final class Index {
         ByteBuffer dir=read(start,(int)bytes);
         int p=0;
         boolean manifest=false;
+        Packaging packaging=new Packaging();
         long expanded=0;
         Set<String> seen=new HashSet<>();
         TreeMap<Long,Long> ranges=new TreeMap<>();
@@ -73,6 +74,7 @@ final class Index {
                 Long left=ranges.floorKey(offset),right=ranges.ceilingKey(offset);
                 require((left==null || ranges.get(left)<=offset) && (right==null || data+packed<=right));
                 ranges.put(offset,data+packed);
+                packaging.entry(this,name,data,packed,raw,method);
                 if(name.equals("AndroidManifest.xml")){
                 require(raw>=8 && raw<=2097152 && packed>0 && packed<=2097152);
                 byte[] compressed=read(data,(int)packed).array(), xml;
@@ -99,17 +101,12 @@ final class Index {
                 }
             }
             if(name.endsWith(".dex")) dex++;
-            if(name.startsWith("lib/") && name.endsWith(".so")){
-                if(name.endsWith("/libunity.so")) engine|=1;
-                if(name.endsWith("/libUnreal.so") || name.endsWith("/libUE4.so")) engine|=2;
-                String abi=name.split("/",3)[1];
-                abis|=abi.equals("arm64-v8a")?1:abi.equals("armeabi-v7a")?2:abi.equals("x86")?4:abi.equals("x86_64")?8:16;
-            }
             if(name.startsWith("assets/")) resources|=1;
             if(name.startsWith("res/")) resources|=2;
             if(name.equals("resources.arsc")) resources|=4;
             p=next;
         }
         require(manifest && p==bytes);
+        engine=packaging.result();abis=packaging.abiMask;
     }
 }

@@ -42,11 +42,33 @@ for name,label in [("broken","Повреждённый или неподдерж
     assert "documentsui" in find(name+".apk").get("package","").lower()
     tap(name+".apk")
     find(label)
+    if name=="game": find("Разрешено приложением: Размер текста, Подсказки, Тема, Маршрут, Темп, Тренировка")
     if name=="control":
         find("Заявлено в манифесте: "+pkg+" · 1.0 (1)")
     assert not shell("pidof",game,"||","true")
     print("SAF",name,label,flush=True)
 
+# Same package declaration, plausible packaging, no trusted build identity.
+import zipfile
+with zipfile.ZipFile("game.apk") as g,zipfile.ZipFile("shape.apk","w") as z:
+    z.writestr("AndroidManifest.xml",g.read("AndroidManifest.xml"))
+    for name in ("index.html","cordova.js","cordova_plugins.js"):
+        z.writestr("assets/www/"+name,b"fixture")
+for file,label in [("shape","Запуск недоступен. Подпись не проверена."),("reader","Reader · совместимо")]:
+    adb("push",file+".apk","/sdcard/Download/"+file+".apk")
+    shell("am","force-stop",pkg)
+    shell("am","start","-W","-n",pkg+"/.Control")
+    tap("Проверить APK")
+    tap(file+".apk")
+    find(label)
+    xml=shell("cat","/data/local/tmp/iso.xml")
+    if file=="shape":
+        assert "Создать A" not in xml and "Разрешено приложением" not in xml
+        assert game in xml
+    else:
+        find("Разрешено приложением: Бумага, Номера строк, Шаг")
+    print("SAF contract boundary",file,label,flush=True)
+    assert not shell("pidof",game,"||","true")
 Path("delay.apk").write_bytes(bytes(12345))
 adb("push","delay.apk","/sdcard/Download/delay.apk")
 shell("settings","put","system","accelerometer_rotation","0")

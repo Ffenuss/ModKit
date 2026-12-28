@@ -17,9 +17,9 @@ Control.java Transfer.java Editor.java Pin.java control.xml game.xml reader.xml 
         src=src.replace("</application>",extra+"</application>")
     if file=="build.sh":
         src=re.sub(r'if \[\[ "\$\{SLOT_CHECKS.*?\nfi\n','',src,flags=re.S)
-        src=src.replace("build control Control.java","build control Sandbox.java Index.java ManifestInfo.java Scan.java "+("Probe.java Proof.java " if ci else "")+"Control.java")
+        src=src.replace("build control Control.java","build control Sandbox.java Index.java Packaging.java ManifestInfo.java Scan.java "+("Probe.java Proof.java " if ci else "")+"Control.java")
     (out/file).write_text(src)
-for file in ["Sandbox.java","Index.java","ManifestInfo.java","Scan.java","ImportApk.java"]+(["Probe.java","Proof.java"] if ci else []):
+for file in ["Sandbox.java","Index.java","Packaging.java","ManifestInfo.java","Scan.java","ImportApk.java"]+(["Probe.java","Proof.java"] if ci else []):
     src=Path(file).read_text()
     if ci and file=="ImportApk.java":
         src=src.replace("fd.getLength(),Sandbox.class","fd.getLength(),fd.getLength()==12345 ? Probe.Slow.class : Sandbox.class")

@@ -124,6 +124,9 @@ public final class ImportApk extends Screen {
                     finish();
                 });
             }
+            java.util.List<String> settings=new java.util.ArrayList<>();
+            for(dev.modkit.slots.Schema.Field field:schema.fields)settings.add(field.title);
+            label("Разрешено приложением: "+String.join(", ",settings),15);
             label(pin.pkg+" · версия "+version+"\nПроверенная установленная копия · сертификат SHA-256 "+pin.cert,14);
         }
         if(!known){
@@ -132,7 +135,7 @@ public final class ImportApk extends Screen {
             label("Сертификат не извлекался. Данные файла не подтверждают его происхождение.",14);
         }
         label("Изолированный анализ · "+r.count+" записей · DEX "+r.dex,16);
-        label("Признаки движка по именам библиотек: "+flags(r.engine,"Unity","Unreal")
+        label(Packaging.report(r.engine)
             +"\nABI: "+flags(r.abis,"arm64-v8a","armeabi-v7a","x86","x86_64","другой")
             +"\nРесурсы: "+flags(r.resources,"assets","res","resources.arsc")
             +"\n"+r.size+" байт · SHA-256 "+r.hash,14);
