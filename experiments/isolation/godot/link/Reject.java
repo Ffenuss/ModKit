@@ -3,6 +3,15 @@ import dev.modkit.scanpreview.Schema;
 public final class Reject {
     public static void main(String[] args){
         Pin p=Catalog.ALL[0];
+        if(Catalog.ALL.length!=3)throw new AssertionError();
+        try{Catalog.checked(p,p);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        for(Pin x:Catalog.ALL){
+            if(Pin.lookup(x.pkg)!=x || !x.matches(1,x.cert,x.spec,x.first)
+                || x.matches(2,x.cert,x.spec,x.first) || x.matches(1,"other",x.spec,x.first)
+                || x.matches(1,x.cert,"wrong",x.first))throw new AssertionError();
+            for(Pin y:Catalog.ALL)if(x!=y && x.matches(1,x.cert,y.spec,x.first))throw new AssertionError();
+        }
+        System.out.println("CATALOG_OK 3 identities, duplicate, stale APK, cross-contract, signer rejected");
         if(!p.matches(1,p.cert,p.spec,p.first) || p.matches(2,p.cert,p.spec,p.first)
             || p.matches(1,"wrong",p.spec,p.first) || p.matches(1,p.cert,"wrong",p.first)
             || p.matches(1,p.cert,p.spec,"wrong"))throw new AssertionError();

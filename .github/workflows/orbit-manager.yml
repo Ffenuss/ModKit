@@ -1,4 +1,4 @@
-name: Orbit local opt-in
+name: Three-app trusted catalog
 on:
   push:
     branches: [experiment/orbit-manager-e24d0b6]
@@ -24,7 +24,7 @@ jobs:
           python3 stage.py
           ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
           cd build
-          sha256sum orbit.apk control.apk > fixture.sha256
+          sha256sum orbit.apk control.apk game.apk game2.apk reader.apk > fixture.sha256
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print orbit.apk | grep -E 'OrbitModes|dev.modkit.orbit.local'
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules

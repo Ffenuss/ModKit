@@ -85,7 +85,7 @@ public final class Schema {
             String value=values.get(f.id);
             if (f.type.equals("bool")) {
                 if ("true".equals(value)) labels.add(f.title);
-            } else labels.add(value+(f.type.equals("int") ? " sp" : ""));
+            } else labels.add(value+(f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
         }
         return labels.isEmpty() ? "Все переключатели выключены" : String.join(" · ",labels);
     }

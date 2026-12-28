@@ -86,8 +86,9 @@ final class Editor extends LinearLayout {
     }
 
     private void slider(Schema.Field f) {
+        String unit=f.id.equals("radius")?" px":" sp";
         int last=f.choices.size()-1;
-        String range=f.choices.get(0)+"–"+f.choices.get(last)+" sp";
+        String range=f.choices.get(0)+"–"+f.choices.get(last)+unit;
         TextView note=text(f.help+" · "+range,15);
         SeekBar bar=new SeekBar(getContext());
         bar.setMax(last);
@@ -98,10 +99,10 @@ final class Editor extends LinearLayout {
         Runnable refresh=()->{
             String current=f.choices.get(bar.getProgress());
             values.put(f.id,current);
-            String summary=f.title+" · "+current+" sp";
+            String summary=f.title+" · "+current+unit;
             note.setText(summary+" ("+range+")\n"+f.help);
             bar.setContentDescription(summary+", диапазон "+range);
-            if (Build.VERSION.SDK_INT>=30) bar.setStateDescription(current+" sp");
+            if (Build.VERSION.SDK_INT>=30) bar.setStateDescription(current+unit);
             update(false);
         };
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){

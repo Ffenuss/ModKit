@@ -12,13 +12,11 @@ spec=activity.find("meta-data").get(a+"value")
 assert spec=="v3;radius:int:20,36,8:28:Радиус:Радиус цели в пикселях:Правила"
 cert,=re.findall(r"Signer #1 certificate SHA-256 digest: ([a-f0-9]{64})",subprocess.check_output([sdk/"build-tools/36.0.0/apksigner","verify","--print-certs",apk],text=True))
 sha=lambda x:hashlib.sha256(x).hexdigest()
-Path("Catalog.java").write_text('package dev.modkit.scanpreview.control; final class Catalog {static final Pin[] ALL={new Pin("'+pkg+'","Orbit Tap","'+cert+'","'+sha(spec.encode())+'","'+sha(apk.read_bytes())+'",null)};}')
+import json
+Path("orbit.json").write_text(json.dumps([pkg,"Orbit Tap",cert,sha(spec.encode()),sha(apk.read_bytes()),None]))
 p=Path("control.xml")
-p.write_text(p.read_text().replace("dev.modkit.scanpreview.game",pkg))
-p=Path("Schema.java")
-p.write_text(p.read_text().replace('? " sp"', '? " px"'))
+p.write_text(p.read_text().replace("<queries>",f'<uses-permission android:name="{pkg}.SELECT"/><queries><package android:name="{pkg}"/>'))
 s=Path("build.sh").read_text()
-s=s[:s.index("export SLOTS_PASS")]+s[s.index("build() {"):s.index("build game Original")]+next(x for x in s.splitlines() if x.startswith("build control"))+"\n"
+s=s[:s.index("export SLOTS_PASS")]+s[s.index("build() {"):]
+s=s.replace('python3 catalog.py "$out/Catalog.java"','python3 ../godot/link/merge.py Catalog.java')
 Path("manager.sh").write_text(s.replace("$out/test.jks","$GODOT_ANDROID_KEYSTORE_DEBUG_PATH").replace("env:SLOTS_PASS","env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD").replace("$out/Catalog.java","Catalog.java"))
-p=Path("Editor.java")
-p.write_text(p.read_text().replace(' sp"', ' px"'))
