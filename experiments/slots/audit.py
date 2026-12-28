@@ -31,6 +31,7 @@ def verify(name, screens, allowed):
                      run(bt/"apksigner","verify","--print-certs",apk),re.M)
     assert len(certs)==1
     root=ET.fromstring(run(sdk/"cmdline-tools/latest/bin/apkanalyzer","manifest","print",apk))
+    assert root.get(android+"versionName")=="1.0" and root.get(android+"sharedUserId") is None
     assert root.get("package")==pkg and root.get(android+"versionCode")=="1"
     sdk_node=root.find("uses-sdk")
     assert sdk_node.get(android+"minSdkVersion")=="29" and sdk_node.get(android+"targetSdkVersion")=="35"
@@ -87,4 +88,19 @@ for prior in ("old","guide"):
     assert game[0] not in Path(prior,"versions.txt").read_text()
 spec_sha=sha(game[1].encode())
 assert game[3].encode() in control[2] and spec_sha.encode() in control[2]
-print("Two signed apps and declarations pinned. No distribution artifact.")
+print("Two signed apps and declarations pinned.")
+if Path("personal").is_dir():
+    for old in Path("personal").glob("*.apk"):
+        assert game[0] not in run(bt/"apksigner","verify","--print-certs",old)
+    kit=Path("kit")
+    kit.mkdir()
+    shutil.copyfile("phone-ru.txt",kit/"README-RU.txt")
+    rows=["commit "+os.environ["GITHUB_SHA"],"minSdk 29 targetSdk 35 DEX only","certificate SHA256 "+game[0]]
+    for src,dest in [("game","Testgame"),("reader","Reader"),("control","ModKit")]:
+        file=kit/(dest+".apk")
+        shutil.copyfile(src+".apk",file)
+        rows.append(f"{file.name} {prefix}{src} 1.0 (1) {file.stat().st_size} bytes {sha(file.read_bytes())}")
+    (kit/"versions.txt").write_text("\n".join(rows)+"\n")
+    print("\n".join(rows),flush=True)
+    sums="".join(f"{sha(p.read_bytes())}  {p.name}\n" for p in sorted(kit.iterdir()))
+    (kit/"SHA256SUMS").write_text(sums)

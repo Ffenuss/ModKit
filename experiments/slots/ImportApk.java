@@ -26,6 +26,7 @@ public final class ImportApk extends Screen {
     private void pick() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
                     android.provider.DocumentsContract.buildDocumentUri(

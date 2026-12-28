@@ -80,6 +80,31 @@ def variant(key,value,wins=0,misses=0):
     count("Вариант "+key+" v3",value,0,wins,misses)
 
 
+def previous_state(seed):
+    if not Path("personal").is_dir(): return
+    for pkg,activity in [("PREVIOUS_NAMESPACE.game","Original"),("PREVIOUS_NAMESPACE.control","Control")]:
+        shell("am","force-stop",pkg)
+        shell("am","start","-W","-n",pkg+"/."+activity)
+        if activity=="Original":
+            if seed:
+                find("Позиция 0 из 5")
+                tap("Шаг +1")
+            find("Позиция 1 из 5")
+        else:
+            if seed:
+                tap("Создать A")
+                tap("android.widget.EditText")
+                shell("input","text","Prior")
+                if "mInputShown=true" in shell("dumpsys","input_method"):
+                    shell("input","keyevent","4")
+                    time.sleep(.5)
+                tap("Сохранить")
+            find("Запустить A · Prior")
+        shell("am","force-stop",pkg)
+    print("2d9a855 original 1 and profile Prior", "seeded" if seed else "retained",flush=True)
+
+
+previous_state(True)
 for name in ("game", "reader", "control"):
     assert "Success" in adb("install", "-R", name+".apk")
 assert shell("am", "get-current-user") == "0"
@@ -435,3 +460,5 @@ count("Оригинал",3)
 assert identity("game3.apk")[1] == baseline[1]
 print("Unsupported v3 blocked, original preserved")
 read_slot("A",3)
+
+previous_state(False)

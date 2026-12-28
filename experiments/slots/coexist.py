@@ -11,6 +11,11 @@ kits = {
 }
 old = {pkg: Path(root, file+".apk") for root, packages in kits.items()
        for pkg,file in zip(packages,["host","single","reader"])}
+markers=tuple(old)
+prior={"PREVIOUS_NAMESPACE.control":Path("personal/ModKit.apk"),
+       "PREVIOUS_NAMESPACE.game":Path("personal/Testgame.apk")}
+if Path("personal").is_dir():
+    old.update(prior)
 pair = {"dev.modkit.slots."+n:Path(n+".apk") for n in ("game","reader","control")}
 
 
@@ -34,22 +39,22 @@ def inventory(entries):
 
 def retained():
     assert inventory(old)==Path("baseline").read_text()
-    for pkg in old:
+    for pkg in markers:
         assert adb("shell","run-as",pkg,"ls","slots_marker")=="slots_marker"
-    print("All six previous APK hashes, UIDs and private markers intact",flush=True)
+    print("Previous APK hashes and UIDs intact, six private markers intact",flush=True)
 
 
 def verify_pair():
     retained()
     print(inventory({**old,**pair}),flush=True)
-    print("Nine distinct UIDs and nine matching APKs",flush=True)
+    print("Distinct UIDs and matching APKs",len(old)+len(pair),"verified",flush=True)
 
 
 if __name__=="__main__":
     if sys.argv[1]=="before":
         for pkg,apk in old.items():
             assert "Success" in adb("install","-R",str(apk))
-            adb("shell","run-as",pkg,"touch","slots_marker")
+            if pkg in markers: adb("shell","run-as",pkg,"touch","slots_marker")
         Path("baseline").write_text(inventory(old))
     else:
         retained()

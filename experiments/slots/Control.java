@@ -209,6 +209,7 @@ public final class Control extends Screen {
         Pin incoming=Pin.lookup(data.getStringExtra("target"));
         if (incoming==null) return;
         select(incoming);
+        more=false; // APK report opens the A/B page, including already saved profiles.
         String id=data.getStringExtra("slot");
         long v=data.getLongExtra("version",0);
         if (!("A".equals(id) || "B".equals(id)) || v==0 || verified()!=v

@@ -10,11 +10,7 @@ jobs:
   local:
     if: github.repository == 'Ffenuss/ModKit'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [29, 35]
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v5
         with:
@@ -23,12 +19,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Fetch only the two pinned archives
+      - run: cd experiments/slots && python3 stage.py
+      - name: Fetch pinned first-party archives
         working-directory: experiments/slots
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          cd candidate
+          gh api repos/Ffenuss/ModKit/actions/artifacts/18007749617/zip > personal.zip
+          echo "e803367d21e5f1804043f611c6670da4167fb929185b83d13030af3f6ba852ef  personal.zip" | sha256sum -c -
           gh api repos/Ffenuss/ModKit/actions/artifacts/17997576183/zip > old.zip
           gh api repos/Ffenuss/ModKit/actions/artifacts/18001926877/zip > guide.zip
           echo "c651e1544fa7a77090e8bb3898cff6e23040f1818f83d9096b3b9ff268ab9afe  old.zip" | sha256sum -c -
@@ -37,26 +37,58 @@ jobs:
         working-directory: experiments/slots
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
-          for kit in old guide; do
+          cd candidate
+          for kit in old guide personal; do
             unzip -q "$kit.zip" -d "$kit"
             (cd "$kit" && sha256sum -c SHA256SUMS)
           done
           SLOT_CHECKS=1 bash build.sh
           python3 audit.py
+          sha256sum control.apk game.apk reader.apk > kit-hashes
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Test both approved applications
+      - name: Verify the staged trio on API 29
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 29
+          avd-name: demo29
           arch: x86_64
           disable-animations: true
-          script: cd experiments/slots && python3 coexist.py before && python3 check.py && python3 coexist.py after
+          script: cd experiments/slots/candidate && sha256sum -c kit-hashes && python3 coexist.py before && python3 check.py && python3 coexist.py after && mv screens screens29
+      - name: Verify the staged trio on API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          avd-name: demo35
+          arch: x86_64
+          disable-animations: true
+          script: cd experiments/slots/candidate && sha256sum -c kit-hashes && python3 coexist.py before && python3 check.py && python3 coexist.py after && mv screens screens35
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: multi-ui-${{ matrix.api }}-${{ github.run_attempt }}
-          path: experiments/slots/screens/*.png
+          name: demo-ui-${{ github.run_attempt }}
+          path: experiments/slots/candidate/screens*/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Verify the final kit against tested files
+        working-directory: experiments/slots/candidate
+        run: |
+          sha256sum -c kit-hashes
+          cmp control.apk kit/ModKit.apk
+          cmp game.apk kit/Testgame.apk
+          cmp reader.apk kit/Reader.apk
+          (cd kit && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: success() && contains(github.event.head_commit.message, '[demo-kit]')
+        with:
+          name: demo-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            experiments/slots/candidate/kit/ModKit.apk
+            experiments/slots/candidate/kit/Testgame.apk
+            experiments/slots/candidate/kit/Reader.apk
+            experiments/slots/candidate/kit/SHA256SUMS
+            experiments/slots/candidate/kit/versions.txt
+            experiments/slots/candidate/kit/README-RU.txt
