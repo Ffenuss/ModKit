@@ -19,6 +19,13 @@ done < "$src/sources"
 export CC=$ndk/$cpu-linux-android29-clang CXX=$ndk/$cpu-linux-android29-clang++
 export AR=$ndk/llvm-ar RANLIB=$ndk/llvm-ranlib STRIP=$ndk/llvm-strip
 export CFLAGS="-O2 -fPIC" CXXFLAGS="-O2 -fPIC"
+mkdir -p "$prefix/lib/pkgconfig"
+cat > "$prefix/lib/pkgconfig/zlib.pc" <<EOF
+Name: zlib
+Description: Android NDK system zlib
+Version: $(awk '/^#define ZLIB_VERSION /{gsub(/"/,"",$3);print $3;exit}' "$ndk/../sysroot/usr/include/zlib.h")
+Libs: -lz
+EOF
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" PKG_CONFIG_PATH=""
 export PKG_CONFIG="pkg-config --static"
 echo "NDK $cpu"
@@ -48,6 +55,10 @@ cpu_family = '$cpu'
 cpu = '$cpu'
 endian = 'little'
 EOF
+# GLib 2.82.5's upstream subprojects/proxy-libintl.wrap
+intl=glib-2.82.5/subprojects/proxy-libintl
+git clone -q --branch 0.4 --depth=1 https://github.com/frida/proxy-libintl.git "$intl"
+git -C "$intl" log -1 --format="intl %H"
 meson setup glib-build glib-2.82.5 --prefix="$prefix" --libdir=lib --cross-file android.ini --wrap-mode=nodownload --default-library=static -Dauto_features=disabled -Dtests=false -Dnls=disabled -Dlibmount=disabled -Dselinux=disabled -Dintrospection=disabled
 ninja -j3 -C glib-build install > glib.log || { grep -A6 '^FAILED:' glib.log; exit 1; }
 pkg-config --static --modversion glib-2.0
