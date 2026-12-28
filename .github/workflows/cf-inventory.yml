@@ -17,4 +17,4 @@ jobs:
           df -B1 .
           grep MemTotal /proc/meminfo
           nproc
-          python3 experiments/cf-inventory/check.py
+          python3 experiments/cf-inventory/firmware.py
