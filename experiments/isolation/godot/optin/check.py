@@ -23,8 +23,15 @@ def choose(slot,hits):
     global pid
     sh("am","force-stop",pkg)
     last=pid
+    for _ in range(20):
+        if not sh("pidof",pkg,"||","true"):break
+        time.sleep(.2)
+    time.sleep(.8)
     sh("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg)
-    pid=sh("pidof",pkg)
+    for _ in range(45):
+        pid=sh("pidof",pkg,"||","true")
+        if pid.isdigit() and pid!=last:break
+        time.sleep(.25)
     assert pid.isdigit() and pid!=last,(pid,last)
     print("cold PID",pid,flush=True)
     label={"original":"Оригинал · 27","A":"A · 40","B":"B · 20","cancel":"Отмена"}[slot]
