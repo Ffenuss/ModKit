@@ -16,8 +16,12 @@ export RUSTFLAGS="-C linker=$ndk/${target}30-clang -C link-arg=-Wl,-z,max-page-s
 export GFXSTREAM_PATH="$PWD/../gfx/build"
 (
     cd source
+    # Cargo/NDK has no AOSP Soong nativewindow crate. Use upstream
+    # unsupported-AHB branches and system memory only for this probe.
+    sed -i 's/target_os = "android"/any()/g' src/gfxstream.rs src/rutabaga_gralloc/{ahb,gralloc}.rs
+    git diff --stat
     if [ -f ../Cargo.lock ]; then cp ../Cargo.lock .; else cargo +1.94.0 generate-lockfile; fi
-    sha256sum Cargo.lock
+    echo 'cf9fe44114b9ba414d718cb506417e637d7825001f5932819a49f89b71c09dac  Cargo.lock' | sha256sum -c -
     cargo +1.94.0 check --locked --target "$target" -p rutabaga_gfx_ffi --features gfxstream
 )
 (cd ../gfx && bash backend.sh "$abi")
