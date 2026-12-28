@@ -12,7 +12,7 @@ public final class Arena {
                 require(x>=50 && x<=200 && x%50==0,"invalid percentage");
             require(incoming<=150 && cool<=150,"invalid duration or damage");
         }
-        static Tuning from(Map<String,String> v){
+        public static Tuning from(Map<String,String> v){
             return new Tuning(Integer.parseInt(v.get("incoming")),Integer.parseInt(v.get("rate")),
                 Integer.parseInt(v.get("move")),Integer.parseInt(v.get("cool")),Integer.parseInt(v.get("speed")));
         }

@@ -4,6 +4,7 @@ package dev.modkit.offline.exercise;
 import android.content.Intent;
 import android.content.pm.*;
 import dev.modkit.offline.Main;
+import dev.modkit.offline.Arena;
 import dev.modkit.scanpreview.Schema;
 import java.util.*;
 import static dev.modkit.offline.Rules.*;
