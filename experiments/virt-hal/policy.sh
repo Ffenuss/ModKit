@@ -10,3 +10,10 @@ bash compile.sh
 curl -fsSL 'https://android.googlesource.com/platform/prebuilts/build-tools/+/refs/tags/android-15.0.0_r1/linux-x86/bin/?format=JSON' | grep -E 'policy|cil|checkfc|sefcontext' || true
 git -C se grep -n 'version_policy' -- tools | head -18 || true
 head -22 se/prebuilts/api/202404/202404_mapping.cil
+head -55 se/tools/version_policy.c
+git -c http.version=HTTP/1.1 clone -q --depth 1 -b android-15.0.0_r1 https://android.googlesource.com/platform/external/selinux sx
+git -C sx rev-parse HEAD
+ls sx/libsepol/src/*android*
+grep -n 'cil_android' sx/libsepol/Android.bp || true
+head -55 sx/libsepol/src/Makefile
+head -32 se/tools/checkfc.c
