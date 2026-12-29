@@ -2,6 +2,15 @@
 import subprocess,sys,re,hashlib,urllib.request,urllib.error,base64
 from pathlib import Path
 roots={
+"drm_fourcc.h":["external/libdrm/include/drm"],
+"drm.h":["external/libdrm/include/drm"],
+"drm_mode.h":["external/libdrm/include/drm"],
+"BufferAllocator":["system/memory/libdmabufheap/include"],
+"drv_priv.h":["external/minigbm/."],
+"drv_helpers.h":["external/minigbm/."],
+"util.h":["external/minigbm/."],
+"cros_gralloc":["external/minigbm/."],
+
 "fmq":["system/libfmq/base","system/libfmq/include","system/libfmq/base/include","system/libfmq/include_base"],
 
 "meminfo":["system/memory/libmeminfo/include"],
