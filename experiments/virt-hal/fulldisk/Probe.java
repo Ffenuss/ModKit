@@ -45,21 +45,22 @@ public final class Probe extends Instrumentation {
             // No write opcode or permit issuance in this probe.
             out.writeByte('C');
             out.flush();
-            long init=-1;
+            long init=-1, second=-1;
             while (p.isAlive()) {
                 if (Files.size(log)>2097152) throw new IOException("log bound");
                 String trace=new String(Files.readAllBytes(log),"UTF-8");
                 if (trace.contains("init first stage started") && trace.contains("CHANNEL CLOSED") &&
                         trace.contains("LIBAVB result=0 floor=3") && ledger.read(0)==3) {
                     if (init<0) init=SystemClock.elapsedRealtime()-start;
-                    if (trace.contains("init second stage started") || trace.contains("Reboot ending")
-                            || SystemClock.elapsedRealtime()-start>65000) break;
+                    if (second<0 && trace.contains("init second stage started")) second=SystemClock.elapsedRealtime()-start;
+                    if (trace.contains("Reboot ending")
+                            || SystemClock.elapsedRealtime()-start>95000) break;
                 }
                 if (trace.contains("Kernel panic")) break;
                 Thread.sleep(200);
             }
             if (init<0 || ledger.read(0)!=3) throw new IOException("no first-stage marker");
-            return "FIRST_STAGE floor=3 avb_ms="+avb+" init_ms="+init+" observed_ms="+(SystemClock.elapsedRealtime()-start);
+            return "FIRST_STAGE floor=3 avb_ms="+avb+" init_ms="+init+" second_ms="+second+" observed_ms="+(SystemClock.elapsedRealtime()-start);
         } finally {
             p.destroyForcibly();
             timer.join(2500);
