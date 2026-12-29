@@ -7,8 +7,10 @@ git -c protocol.version=2 fetch --depth=1 origin "$rev"
 git checkout --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$rev"
 sha256sum LICENSE.txt src/Android.bp CMakeLists.txt
-head -10 LICENSE.txt
-grep -nE 'vulkan|shared_libs|static_libs|name:|libhardware|libsync|libnative|libgralloc' src/Android.bp | head -95
-grep -nEi 'android|llvm_version|REACTOR_BACKEND|SWIFTSHADER_BUILD' CMakeLists.txt | head -80
-git grep -nE 'hardware/|cutils/|system/graphics|sync/sync|nativewindow/|gralloctypes|android/hardware_buffer|HAL_MODULE_INFO' -- src/Vulkan src/WSI src/Device | head -70
-ls third_party
+sed -n '65,156p;260,286p' src/Android.bp
+sed -n '15,29p;765,778p' src/Vulkan/VkGetProcAddress.cpp
+git grep -nE 'ANDROID_NDK_BUILD|__ANDROID__' -- src/Vulkan | head -40
+cat src/Vulkan/CMakeLists.txt | tail -105
+cd ../..
+ls *.sh
+git grep -nE 'hwvulkan|libhardware/include|libnativewindow/include|libsync/include' -- '*.sh' | head -35 || true
