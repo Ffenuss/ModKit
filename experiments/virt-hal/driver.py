@@ -18,4 +18,4 @@ Path("platform/cutils/log.h").write_bytes(data)
 
 for line in Path("driver.lock").read_text().splitlines():
     sha,name=line.split()
-    if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=sha:raise ValueError(name)
+    if hashlib.sha256(str(Path(name).readlink()).encode() if Path(name).is_symlink() else Path(name).read_bytes()).hexdigest()!=sha:raise ValueError(name)
