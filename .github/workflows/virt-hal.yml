@@ -6,6 +6,15 @@ on:
 permissions:
   contents: read
 jobs:
+  firmware:
+    if: contains(github.event.head_commit.message, '[firmware]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: bash firmware.sh
   trust-v1:
     if: contains(github.event.head_commit.message, '[trust-v1]')
     runs-on: ubuntu-24.04
@@ -73,7 +82,7 @@ jobs:
           python3 layout.py --plan
           cat report/gpt-a.txt
   composer:
-    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[trust-v1]') && !contains(github.event.head_commit.message, '[repro]') && !contains(github.event.head_commit.message, '[layout-only]')
+    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[firmware]') && !contains(github.event.head_commit.message, '[trust-v1]') && !contains(github.event.head_commit.message, '[repro]') && !contains(github.event.head_commit.message, '[layout-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 48
     defaults:
