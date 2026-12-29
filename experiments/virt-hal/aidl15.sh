@@ -15,3 +15,7 @@ cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clan
 "$cxx" -std=c++17 -Ihdr -fPIC -c gen/android/hardware/graphics/allocator/{AllocationResult,BufferDescriptorInfo}.cpp
 file *.o
 sha256sum *.o
+"$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs *.o gen/android/hardware/common/NativeHandle.cpp gen/android/hardware/graphics/common/ExtendableType.cpp -lbinder_ndk -o liballocator_parcels.so
+readelf -h -d liballocator_parcels.so | grep -E 'Machine:|NEEDED'
+sha256sum liballocator_parcels.so
+printf '#include <android/binder_manager.h>\n' | "$cxx" -std=c++17 -Iplatform -x c++ -fsyntax-only -
