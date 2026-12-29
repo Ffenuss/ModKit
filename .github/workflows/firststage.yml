@@ -1,0 +1,39 @@
+name: First-stage inputs
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/firststage/inputs.sh']
+permissions:
+  contents: read
+jobs:
+  ack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ../virt-hal/firststage/inputs.sh
+        working-directory: experiments/virt-ack
+      - uses: actions/cache/save@v4
+        with:
+          key: firststage-ack-${{ github.sha }}
+          path: experiments/virt-ack/Image
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/qemu
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash build.sh x86_64 > "$RUNNER_TEMP/build" 2>&1 || { tail -50 "$RUNNER_TEMP/build"; exit 1; }
+          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -o libvirtprobe.so build-x86_64/qbuild/qemu-system-aarch64
+          sha256sum libvirtprobe.so
+      - uses: actions/cache/save@v4
+        with:
+          key: firststage-qemu-${{ github.sha }}
+          path: experiments/qemu/libvirtprobe.so
