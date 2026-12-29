@@ -1,18 +1,22 @@
 #!/bin/bash
 set -euo pipefail
+python3 stage.py
+sha256sum ref/system/system/etc/vintf/compatibility_matrix.202404.xml
+find ota/bin -iname '*apex*'
 grep target-level ref/vendor/etc/vintf/manifest.xml
 grep -hE '^ro.(product.first_api_level|vendor.build.fingerprint)=' ref/vendor/build.prop || true
 for mode in system vendor compat; do
   args=(--check-one --dirmap "/$mode:$PWD/ref/$mode")
   if [[ $mode == system ]]; then args=(--check-one --dirmap "/system:$PWD/ref/system/system"); fi
   if [[ $mode == compat ]]; then
-    args=(--check-compat --dirmap "/system:$PWD/ref/system/system" --dirmap "/odm:$PWD/ref/vendor/odm")
+    api=$(sed -n "s/^ro.product.first_api_level=//p" ref/vendor/build.prop)
+    args=(--check-compat --property "ro.product.first_api_level=$api" --dirmap "/system:$PWD/ref/system/system" --dirmap "/odm:$PWD/ref/vendor/odm")
     for p in vendor product system_ext system_dlkm; do args+=(--dirmap "/$p:$PWD/ref/$p"); done
   fi
   status=0
   ota/bin/checkvintf "${args[@]}" >"$mode.txt" 2>&1 || status=$?
   echo VINTF_STATUS "$mode" "$status"
-  tail -10 "$mode.txt"
+  tail -3 "$mode.txt"
 done
 ndk="$ANDROID_HOME/ndk/27.2.12479018"
 if [[ ! -d "$ndk" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" >/dev/null; fi
