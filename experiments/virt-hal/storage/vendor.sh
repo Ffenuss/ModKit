@@ -29,6 +29,9 @@ bash reference.sh
 mkdir -p images report/public
 # Exact GPT numbers from fulldisk/disk.py. No new allow rules.
 cat >> bsp/sepolicy/file_contexts <<'CTX'
+/dev/dri u:object_r:gpu_device:s0
+/dev/dri/card0 u:object_r:gpu_device:s0
+/dev/dri/renderD128 u:object_r:gpu_device:s0
 /dev/block/vda10 u:object_r:metadata_block_device:s0
 /dev/block/vda11 u:object_r:userdata_block_device:s0
 CTX
@@ -55,6 +58,7 @@ grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
 sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
 sed -i 's/python3 vendor-v1.py/python3 with-storage.py/' vendor-only.sh
 sed -i '/^git -C hal-src rev-parse HEAD/,/^git -C sepolicy show HEAD:vendor/d' vendor-only.sh
+grep -E '/dev/dri|gpu_device' ref/vendor/etc/selinux/vendor_file_contexts | head -10 || true
 grep -EH '^(ro.zygote|ro.*cpu.abilist|ro.hardware.egl)=' ref/{system/system,vendor}/build.prop || true
 grep -E 'CONFIG_DRM(=|_VIRTIO_GPU)' virt-v1.config || true
 grep -E 'dri/|gpu' ref/system/system/etc/ueventd.rc ref/vendor/etc/ueventd.rc || true

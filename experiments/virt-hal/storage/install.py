@@ -49,3 +49,8 @@ for name in ('init.zygote64.rc','init.boringssl.zygote64.rc'):
 with (root/'build.prop').open('a') as out:
     for s in props:
         if s.startswith(('ro.zygote=', 'ro.vendor.product.cpu.abilist')): print(s,file=out)
+
+# Reuse only these exact SDK DRM node modes. No new domain grants.
+modes=[s for s in (stock/'etc/ueventd.rc').read_text().splitlines() if s.split()[:1] in (['/dev/dri/card0'],['/dev/dri/renderD128'])]
+assert sorted(' '.join(s.split()) for s in modes)==['/dev/dri/card0 0660 system graphics','/dev/dri/renderD128 0666 system graphics']
+(root/'etc/ueventd.rc').write_text('\n'.join(modes)+'\n')
