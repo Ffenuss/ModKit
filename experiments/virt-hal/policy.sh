@@ -7,15 +7,9 @@ ls se/public | grep -v '.te$' || true
 grep -n -A40 'policyConfOrder' se/build/soong/policy.go || true
 sudo apt-get update -qq
 sudo apt-get install -y erofs-utils checkpolicy secilc
-ls se/private | grep -vE '\.te
-bash reference.sh
-ls ota/bin | grep -E 'secilc|policy|seapp|vintf|linker|context|cil'
-ls ref/system/system/etc/selinux
-ls ref/vendor/etc/selinux
-cat ref/vendor/etc/selinux/plat_sepolicy_vers.txt
-grep -E 'graphics.(composer3|allocator)' ref/system/system/etc/selinux/plat_service_contexts
-
-ls se/build/soong
+ls se/private | grep -v '\.te$'
+ls se | head -50
+grep -R -n 'define.*board_api_level\|define.*starting_at_board' se/public se/private | head
 bash archives.sh
 bash reference.sh
 ls ota/bin | grep -E 'secilc|policy|seapp|vintf|linker|context|cil'
