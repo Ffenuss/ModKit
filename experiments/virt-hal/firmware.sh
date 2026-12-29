@@ -22,7 +22,7 @@ for f in files:
  count+=n
 assert count==1
 PY
-for opt in MMC CMD_MMC TEE ARM_SMCCC OPTEE OPTEE_TA_AVB LIBAVB FASTBOOT AVB_VERIFY CMD_AVB ANDROID_BOOT_IMAGE BOOTMETH_ANDROID CMD_DM; do
+for opt in MMC CMD_MMC TEE ARM_SMCCC OPTEE OPTEE_TA_AVB LIBAVB FASTBOOT AVB_VERIFY CMD_AVB CMD_ABOOTIMG ANDROID_BOOT_IMAGE BOOTMETH_ANDROID CMD_DM; do
  echo "CONFIG_$opt=y" >> .config
 done
 echo CONFIG_FASTBOOT_BUF_ADDR=0x48000000 >> .config
@@ -30,6 +30,7 @@ make olddefconfig
 grep -E 'AVB|ANDROID|OPTEE|FASTBOOT|SMCCC|CONFIG_TEE' .config
 grep -nE 'init_boot|avb_ops|MMC|vendor_boot|requested_partitions' boot/bootmeth_android.c
 sed -n '661,695p;740,761p' common/avb_verify.c
+git grep -nE 'set_abootimg_addr|CONFIG_CMD_ABOOTIMG' -- cmd/Makefile cmd/abootimg.c
 make -j4 >build.log
 sha256sum u-boot.bin .config
 python3 -c "assert open('u-boot.bin','rb').read().count(open('../public-evidence/report/public/avb.avbpubkey','rb').read())==1"
