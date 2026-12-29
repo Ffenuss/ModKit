@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Read text metadata only. No guest image, build scripts, keys or binaries are executed."""
-import base64, hashlib, pathlib, re, shutil, urllib.request, xml.etree.ElementTree as ET
+import json, base64, hashlib, pathlib, re, shutil, urllib.request, xml.etree.ElementTree as ET
 
 manifest="2f91a1ccd8a14ab34358ef141bfb1fc68d200bb4"
 build="3d9c9aacdb6ca0b745b3048dad88d0db4680d50e"
@@ -24,9 +24,12 @@ def gitiles(project,path):
     except (OSError,ValueError) as e:
         print("UNRESOLVED",project,path,str(e)[:90])
         return
+    if path=="LICENSE":print("LICENSE",project," ".join(data.split())[:225])
+    if project=="device/generic/arm64":
+        assert "TARGET_NO_KERNEL := true" in data and "TARGET_NO_BOOTLOADER := true" in data
     matches=[s.strip()[:150] for s in data.splitlines()
-             if re.search(r'BoardConfig|TARGET_NO_|device/google/cuttlefish|goldfish|drm_hwcomposer|swiftshader|virtio|libGLES|allocator|llvmpipe|SPDX|[Ll]icense|permission is hereby',s,re.I)]
-    print("DETAIL",project,path," | ".join(matches[:6]))
+             if re.search(r'BoardConfig|TARGET_NO_|device/google/cuttlefish|goldfish|drm_hwcomposer|swiftshader|virtio|libGLES|allocator|llvmpipe|SPDX|license_kinds|ranchu|GALLIUM|gralloc|inherit-product|TARGET_BOARD_PLATFORM',s,re.I)]
+    print("DETAIL",project,path," | ".join(matches[:10]))
 
 ram=int(pathlib.Path("/proc/meminfo").read_text().splitlines()[0].split()[1])*1024
 limit=pathlib.Path("/sys/fs/cgroup/memory.max")
@@ -44,11 +47,22 @@ assert "TARGET_NO_KERNEL := true" in gsi and "TARGET_NO_BOOTLOADER := true" in b
 print("GSI_COMMON no kernel; inherited mainline no bootloader")
 for path,file in [
     ("device/generic/arm64","BoardConfig.mk"),("device/generic/common","gsi_arm64.mk"),
-    ("device/generic/mini-emulator-arm64","BoardConfig.mk"),
+
     ("device/google/trout","aosp_trout_arm64.mk"),
     ("external/minigbm","Android.bp"),("external/minigbm","LICENSE"),
-    ("external/drm_hwcomposer","Android.bp"),("external/drm_hwcomposer","LICENSE"),
+    ("external/drm_hwcomposer","Android.bp"),
     ("external/angle","LICENSE"),("external/swiftshader","LICENSE.txt"),
-    ("external/mesa3d","Android.bp"),("external/avb","LICENSE")]:
+    ("external/avb","LICENSE")]:
     if path in projects: gitiles(projects[path],file)
+for path in ["device/generic/mini-emulator-arm64","external/drm_hwcomposer","external/mesa3d","external/minigbm"]:
+    project=projects[path]
+    try:
+        listing=json.loads(fetch(f"https://android.googlesource.com/{project}/+/refs/tags/{tag}/?format=JSON").split("\n",1)[1])
+        names=[x["name"] for x in listing["entries"] if x["type"]=="blob"]
+        print("TREE",path,",".join(names)[:550])
+        for name in names:
+            if (path.startswith("device/") and name.endswith(".mk")) or name in ("NOTICE","virtgpu.c","Android.mk","LICENSE.rst","LICENSES","virtgpu_virgl.c","virtgpu_cross_domain.c"):
+                gitiles(project,name)
+    except (OSError,ValueError) as e:
+        print("UNRESOLVED",path,str(e)[:90])
 print("INVENTORY_ONLY no boot, no verified complete BSP or grant to redistribute an image")
