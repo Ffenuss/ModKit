@@ -1,3 +1,56 @@
+## Strict AArch64 allocator service link
+
+[52457156343](https://github.com/Ffenuss/ModKit/actions/runs/52457156343), e3ee297c22437f572224eaf3b2a1132a4bd7fbe0, hal success. [Text reports only](https://github.com/Ffenuss/ModKit/actions/runs/52457156343/artifacts/18117163444). Reference job skipped. Supersedes previous link failures below.
+
+Reproduce with hal in .github/workflows/virt-hal.yml using [aidl15] in the commit title. Clean Ubuntu 24.04 SDK runner, erofs-utils, bash host15.sh, bash aidl15.sh, bash archives.sh, bash reference.sh, bash allocator15.sh. Source pins in host15.sh, driver.lock, sources.lock, aidl15.lock and extra.lock. AOSP Android 15 r1 prebuilts/build-tools hidl-gen replaces Ubuntu generator. Enum collisions resolved without relaxing lld. Minigbm 4af8e07acaa379aea2c32e1d02ae709642056efe disposable clone omits only backend_mock registration. No mock source linked. Real VirtIO, driver, Gralloc4 utilities, NativeHandle and generated allocator linked with -z defs and --no-allow-shlib-undefined. AOSP HIDL and support Apache-2.0, minigbm Chromium BSD, libdrm permissive, LLVM libc++ Apache-2.0 with LLVM exception. Retain upstream notices. No SDK libraries redistributed.
+
+Cross-link only. To match std::__1, NDK r27 C++ headers use Clang r522817 default __config_site resolved via its x86_64 Linux symlink. Target remains AArch64. Not a vendor Soong configuration or proof of ABI layout. System and vendor reference DSOs from sdk_phone64_arm64 include platform liblog for versioned symbols. Dynamic imports expected. No signed vendor, linker namespace, SELinux integration, registration or allocation tested. Next validate with target Soong libc++ and vendor variants, build mapper.minigbm and check dma-buf interoperability on the authorized guest.
+
+```
+dbf10d96b476657061e5d3e10920becd9edfda858bcf101dccfeca092cbce84d  hostlib/libc++.so
+fe008a0ecae6b6753802a9fd321a1c3a3841e260e6b662e5db85e47929fbbe89  AllocationResult.o
+68c2e0050fcca2dcfe617540334f48e3714642c298c6a75bf79f8107d53b579f  BufferDescriptorInfo.o
+e5891330975f59f216c63da574bc7fd84b8243e1193af8b0e4e1801118eba502  liballocator_parcels.so
+34b10102c5c333f648e6655009899e7690901992fda227afc065fd6db399fe2d  allocator-v2.so
+52d51bdbdc32795f616dc3187954f176a29e77a0914c1e247d2aa9906fd3725a  hdr/android/hardware/graphics/mapper/4.0/IMapper.h
+66efb9d49e93277ad038c7d1316505bdf61f7edb5368d550bbde747b30c6e352  Main.o
+47374eb3ea347731de512bf1303041b2e6f5181f07d54e071837bf29dcaea61d  Allocator.o
+92a68825b1d98ff20ccd1d952299f1a34e5bc6e09a42526293f1a9c30274975c  combined.o
+574b2f7b2ae2473413de39836fb2485c2f489ee81553b817b337fd94d7630fbc  CrosGralloc4Utils.o
+1a17be82f72c0f8561c8c21a765a9bd28f8770f7f3a2afbb4fb845d96b91c580  NativeHandle.o
+ce5251448927adf503b5690090dd6a13896583707a5cc753ab871672d6b33275  cros_gralloc_buffer.o
+ab25e7e461b9c811f472872927398b2de1337e00ea73c4f0b7fdc5e7eb85b1a5  cros_gralloc_driver.o
+16e04b8e4d6794a6c9bc7b2cae9c55dbd68e77351931648f4badb480f2155299  cros_gralloc_helpers.o
+7d20b39791b268369819cbee64a01d63aee8712cb794c3cbc838cb0f157a6cc3  drv.o
+59d9d3766e669944496110489b2b516341fc343cbad0ef0467b645bdfed7bf0f  drv_array_helpers.o
+96f59e7642b52c8b0c36065c9b1725e8e1478e5b3344d39605fe0397d53ca11f  drv_helpers.o
+2c41f3bc454583c53ea3d91cd26ad080663158c687c1175159f84148f3b9070c  dumb_driver.o
+0f843e033624fca46489d28887aeea2cb83257f27651faa9e478d6c7c3a472e4  virtgpu.o
+08f97a26d9d8a49b457aa170c1d282064da872e7c860db0c05e465b0f091fe6e  virtgpu_cross_domain.o
+becd9869e58c4b142d23e25795125f95f12b96681aa251e03988b1484b70d581  virtgpu_virgl.o
+80ef3aaea996b8048b5436514696006e18d9e62706ff082d295a10f80e3656ae  ref/system/system/lib64/liblog.so
+44be99638677ee45a4eebd8215b1cca91d4b7f20effb1cc8822177242a0209cf  ref/vendor/lib64/libdrm.so
+8c3f0a3894ee5a06692ae5cf2861725105225957ffe28cb2bd4a67ba7cf591ac  ref/vendor/lib64/libbase.so
+2d856e4588b3244818ff25e912cb6508dfaf0c5821c7ce63ebaf736b8d13a472  ref/system/system/lib64/libbinder_ndk.so
+6c390ce7f89afaeffe7f3fb390eb03705b1670da03de10df8b04bb07eb66ba4f  ref/vendor/lib64/libcutils.so
+1d920089919fa16792ffb70da76fba42ca4b76835f1d63b4c54e0509bd2d073f  ref/vendor/lib64/libgralloctypes.so
+80c1cfe2d42b95865777a9ac1c91fc97f8716a1ac61b4959020c547a002fb747  ref/vendor/lib64/libhidlbase.so
+a75486a04f30331d32c16fe49d4493c51476e8a7be0cd390de9213e07d794186  ref/system/system/lib64/libsync.so
+d0d5f1dcff2fe5e9bea9bde379c94fed0a67805cc964aeac6566a7c419477b35  allocator-service
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdrm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbinder_ndk.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgralloctypes.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libhidlbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libsync.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+```
+
 ## ARM64 compile checkpoint 57bd8dac41c944dcb944bc65433d8b7508648909
 
 CI 52452225183 and pinned replay [52452746712](https://github.com/Ffenuss/ModKit/actions/runs/52452746712) compiled both original Android 15 minigbm translation units with identical SHA256. Both jobs FAILED at final service link. Supersedes the earlier missing-header result below. Run bash aidl15.sh then bash allocator15.sh on a fresh Ubuntu 24.04 SDK runner. See [dependency files and undefined symbols](https://github.com/Ffenuss/ModKit/actions/runs/52452746712/artifacts/18116577123). Locks cover system/core graphics-base 1.0–1.2, libhardware, nativewindow, AIDL common support, HIDL inputs and gralloc types (AOSP Apache 2.0 with upstream per-file notices, minigbm BSD, libdrm permissive). No vendor binaries redistributed.
