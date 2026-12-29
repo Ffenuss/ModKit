@@ -2,6 +2,11 @@
 import subprocess,sys,re,hashlib,urllib.request,urllib.error,base64
 from pathlib import Path
 roots={
+"fmq":["system/libfmq/include"],
+
+"meminfo":["system/memory/libmeminfo/include"],
+"nativebase":["frameworks/native/libs/nativebase/include"],
+"sys":["bionic/libc/include"],
 "utils":["system/core/libutils/binder/include","system/core/libutils/include"],
 "cutils":["system/core/libcutils/include"],
 "android-base":["system/libbase/include"],
