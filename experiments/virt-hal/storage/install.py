@@ -34,3 +34,18 @@ assert patch==patchline(Path('ref/vendor/build.prop'))
 print('SDK vendor input',patch)
 with (root/'build.prop').open('a') as out:
     print(patch,file=out)
+
+# The SDK system imports these exact services at init time.
+props=(stock/'build.prop').read_text().splitlines()
+for s in props:
+    if s.startswith(('ro.zygote=', 'ro.product.cpu.', 'ro.vendor.product.cpu.', 'ro.product.vendor.cpu.', 'ro.hardware.egl=')):
+        print("SDK",s)
+z,=[s for s in props if s.startswith('ro.zygote=')]
+assert z=='ro.zygote=zygote64'
+assert z in Path('ref/vendor/build.prop').read_text().splitlines()
+for name in ('init.zygote64.rc','init.boringssl.zygote64.rc'):
+    p=Path('ref/system/system/etc/init/hw')/name
+    print(p,digest(p),p.read_text()[:340])
+with (root/'build.prop').open('a') as out:
+    for s in props:
+        if s.startswith(('ro.zygote=', 'ro.vendor.product.cpu.abilist')): print(s,file=out)

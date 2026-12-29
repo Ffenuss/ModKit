@@ -55,6 +55,11 @@ grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
 sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
 sed -i 's/python3 vendor-v1.py/python3 with-storage.py/' vendor-only.sh
 sed -i '/^git -C hal-src rev-parse HEAD/,/^git -C sepolicy show HEAD:vendor/d' vendor-only.sh
+grep -EH '^(ro.zygote|ro.*cpu.abilist|ro.hardware.egl)=' ref/{system/system,vendor}/build.prop || true
+grep -E 'CONFIG_DRM(=|_VIRTIO_GPU)' virt-v1.config || true
+grep -E 'dri/|gpu' ref/system/system/etc/ueventd.rc ref/vendor/etc/ueventd.rc || true
+readelf -d A/allocator-service | grep NEEDED
+strings A/allocator-service | grep -E '(/dev/dri|failed to|Failed to)' | head -25 || true
 bash -eu -o pipefail vendor-only.sh
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
 sha256sum target/vendor/etc/fstab.virt

@@ -23,6 +23,12 @@ jobs:
           key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
       - working-directory: experiments/virt-hal
         run: bash storage/vendor.sh
       - uses: actions/cache/save@v4
