@@ -16,7 +16,7 @@ def get(repo,name):
         return
     data=base64.b64decode(raw,validate=True)
     print("INPUT",hashlib.sha256(data).hexdigest(),repo,name)
-    Path(name.split("/")[-1]).write_bytes(data)
+    Path((repo.split("/")[-1]+"-" if name.endswith("Android.bp") else "")+name.split("/")[-1]).write_bytes(data)
     if name.endswith(".py"):
         print("IMPORTS",[l for l in data.decode().splitlines() if l.startswith(("import ","from "))][:25])
     if name.endswith("Android.bp"):
@@ -29,8 +29,8 @@ for project,files in [
     ("platform/external/avb",["avbtool.py"]),
     ("platform/system/tools/mkbootimg",["mkbootimg.py","gki/generate_gki_certificate.py"]),
     ("platform/hardware/interfaces",["compatibility_matrices/","compatibility_matrices/compatibility_matrix.202404.xml"]),
-    ("kernel/configs",["./","android-6.6/","android-6.6/android-base.config","android-6.6/android-base-conditional.xml"]),
+    ("kernel/configs",["v/","v/android-6.6/","v/android-6.6/android-base.config","v/android-6.6/android-base-conditional.xml"]),
     ("platform/external/drm_hwcomposer",["Android.bp"]),
     ("platform/external/minigbm",["Android.bp"]),
-    ("platform/prebuilts/build-tools",["linux-x86/bin/"])]:
+    ("platform/hardware/interfaces",["graphics/composer/aidl/default/Android.bp","graphics/composer/aidl/default/"])]:
     for file in files:get(project,file)

@@ -8,7 +8,7 @@ permissions:
 jobs:
   bsp:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: experiments/virt-ack
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python3 -u sources.py
+      - run: python3 -u sources.py && sha256sum -c inputs.sha256
       - run: |
           curl -fLsS --retry 2 --max-time 210 https://codeload.github.com/aosp-mirror/kernel_common/tar.gz/3883774301afca050e47c8c864fcdc74ee0116ea -o ack.tar.gz
           sha256sum ack.tar.gz
@@ -24,3 +24,10 @@ jobs:
           tar -xOf ack.tar.gz kernel_common-3883774301afca050e47c8c864fcdc74ee0116ea/arch/arm64/configs/gki_defconfig | sha256sum
           df -B1 .
           free -b
+      - name: Build own virt kernel from pinned ACK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-18 lld-18 llvm-18 flex bison bc libssl-dev libelf-dev dwarves zstd
+          bash board.sh
+      - name: Offline AVB verification with a fresh ephemeral test identity
+        run: bash sign.sh
