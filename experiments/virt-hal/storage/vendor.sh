@@ -7,11 +7,8 @@ pathlib.Path('virt-v1.config').write_bytes(zlib.decompress(data[data.index(b'IKC
 PY
 echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.config' | sha256sum -c -
 grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
-export GIT_HTTP_VERSION=HTTP/1.1
 bash repro-graphics.sh
 mkdir -p images report/public
-# SDK software implementation uses the standard Gatekeeper domain.
-echo '/vendor/bin/hw/android\.hardware\.gatekeeper@1\.0-service\.software u:object_r:hal_gatekeeper_default_exec:s0' >> bsp/sepolicy/file_contexts
 grep -E 'CONFIG_(DM_DEFAULT_KEY|FS_ENCRYPTION|FS_VERITY|BLK_INLINE_ENCRYPTION|DM_CRYPT)=' virt-v1.config
 cat ref/vendor/etc/init/hw/init.ranchu.rc | sed -n '1,10p'
 /usr/bin/dd if=vendor.img bs=1M skip=1 count=100 of=stock.ext4 status=none
