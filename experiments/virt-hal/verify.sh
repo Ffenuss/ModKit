@@ -14,7 +14,9 @@ for p in system product system_ext vendor odm; do
 done
 ota/bin/apexd_host --help 2>&1 | head -30 || true
 status=0
-PATH="$PWD/ota/bin:$PATH" ota/bin/apexd_host --tool_path "$PWD/ota/bin" --image_dir "$PWD/tree" >apex.txt 2>&1 || status=$?
+PATH="$PWD/ota/bin:$PATH" ota/bin/apexd_host --tool_path "$PWD/ota" --apex_path "$PWD/tree/apex" \
+  --system_path "$PWD/tree/system" --product_path "$PWD/tree/product" --system_ext_path "$PWD/tree/system_ext" \
+  --vendor_path "$PWD/tree/vendor" --odm_path "$PWD/tree/odm" >apex.txt 2>&1 || status=$?
 echo APEX_STATUS "$status"
 tail -8 apex.txt
 for mode in system vendor compat; do
