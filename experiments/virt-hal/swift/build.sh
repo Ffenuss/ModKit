@@ -28,14 +28,20 @@ grep -n -E 'LINUX|ANDROID|VULKAN_LINKER_FLAGS|OS_LIBS|export_map' src/Vulkan/CMa
 ls ../core/libsystem/include/system
 sed -i '843i elseif(ANDROID)\n    target_compile_definitions(vk_base INTERFACE VK_USE_PLATFORM_ANDROID_KHR)' CMakeLists.txt
 sed -i 's/^elseif(FUCHSIA)$/elseif(FUCHSIA OR ANDROID)/;s@^set_shared_library_export_map(vk_swiftshader .*)@target_link_options(vk_swiftshader PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/android_vk_swiftshader.lds" "-Wl,-Bsymbolic" "-Wl,--no-undefined")@' src/Vulkan/CMakeLists.txt
+sed -i 's/-DANDROID_NDK_BUILD/-D_GNU_SOURCE/' CMakeLists.txt
+python3 src/commit_id.py gen "$PWD/src/Vulkan/commit.h"
+grep -B6 'exportAndroidHardwareBuffer' src/Vulkan/VkDeviceMemory.hpp
+grep -nEi 'EXTERNAL|ANDROID' src/Vulkan/VkConfig.hpp
 cat >> CMakeLists.txt <<'EOF'
 set_target_properties(vk_swiftshader PROPERTIES PREFIX "" OUTPUT_NAME vulkan.pastel)
 target_link_libraries(vk_swiftshader PRIVATE log nativewindow sync android)
 foreach(mod vk_system vk_device vk_pipeline vk_wsi vk_swiftshader)
+ target_compile_options(${mod} PRIVATE -Wno-missing-field-initializers)
  target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libsystem/include ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
 endforeach()
 EOF
 cmake -B out -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-35 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DSWIFTSHADER_BUILD_TESTS=OFF -DSWIFTSHADER_BUILD_BENCHMARKS=OFF
 ninja -C out -t targets all | grep VkGetProcAddress.cpp
 ninja -C out -j3 -k4 $(ninja -C out -t targets all | awk -F: '/(VkGetProcAddress|libVulkan|VkImage|VkPhysicalDevice)\.cpp.o:/{print $1}') >build.log 2>&1 || { grep -E 'FAILED:|error:|In file included' build.log | tail -45; exit 1; }
+find out -name 'Vk*.o' -exec sha256sum {} +
 ninja -C out -j4 -k5 vk_swiftshader >full.log 2>&1 || { grep -E 'FAILED:|error:|undefined symbol|fatal:' full.log | tail -35 | cut -c1-320; exit 1; }
