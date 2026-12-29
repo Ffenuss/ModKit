@@ -37,11 +37,15 @@ if [[ $status == 0 ]]; then
   cp Allocator.d allocator-deps.txt
   "$(dirname "$cxx")/ld.lld" -r Main.o Allocator.o -o combined.o
   sha256sum combined.o
-  for src in $(find gbm/cros_gralloc -regextype posix-extended -regex '.*/(cros_gralloc_driver|cros_gralloc_buffer|cros_gralloc_helpers|CrosGralloc4Utils)\.(cc|cpp)'); do
+  sources=(gbm/cros_gralloc/{cros_gralloc_driver,cros_gralloc_buffer,cros_gralloc_helpers,gralloc4/CrosGralloc4Utils}.cc)
+  python3 driver.py "$cxx" "${sources[@]}"
+  for src in "${sources[@]}"; do
     echo SOURCE "$src"
     "$cxx" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
   done
-  "$cxx" combined.o $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  sha256sum *.o
+  nm -uC *.o >>imports.txt
+  "$cxx" -Wl,--error-limit=0 combined.o $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
   readelf -h -d allocator-service
 fi
 exit "$status"
