@@ -1,0 +1,26 @@
+name: Android 15 virt ACK and vendor boundary
+on:
+  push:
+    branches: [experiment/virt-ack-f132d59]
+    paths: ['experiments/virt-ack/**','.github/workflows/virt-ack.yml']
+permissions:
+  contents: read
+jobs:
+  bsp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/virt-ack
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -u sources.py
+      - run: |
+          curl -fLsS --retry 2 --max-time 210 https://codeload.github.com/aosp-mirror/kernel_common/tar.gz/3883774301afca050e47c8c864fcdc74ee0116ea -o ack.tar.gz
+          sha256sum ack.tar.gz
+          ls -lh ack.tar.gz
+          tar -xOf ack.tar.gz kernel_common-3883774301afca050e47c8c864fcdc74ee0116ea/arch/arm64/configs/gki_defconfig | sha256sum
+          df -B1 .
+          free -b
