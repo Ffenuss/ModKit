@@ -1,0 +1,24 @@
+name: Android 15 tethering evidence
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/capex/**','.github/workflows/capex.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52529834450
+          name: mount-logs
+          github-token: ${{ github.token }}
+          path: experiments/virt-hal/capex
+      - working-directory: experiments/virt-hal/capex
+        run: bash audit.sh
