@@ -21,5 +21,5 @@ service virt-crashlog /system/bin/sh -c "exec /system/bin/logcat -b crash -b mai
     group shell log
     seclabel u:r:shell:s0
 
-on property:ro.debuggable=1 && property:init.svc.logd=running
+on zygote-start && property:ro.debuggable=1
     start virt-crashlog
