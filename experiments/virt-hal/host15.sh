@@ -37,4 +37,10 @@ git -C gbm diff
 git -c http.version=HTTP/1.1 clone -q --depth 1 -b android-15.0.0_r1 https://android.googlesource.com/platform/external/libcxx libcxx
 git -C libcxx rev-parse HEAD
 find libcxx -name '*config_site*'
-grep -nE 'config_site|ABI_NAMESPACE|ABI_VERSION|HARDENING' libcxx/Android.bp
+ls libcxx
+for arch in aarch64-linux-android aarch64-unknown-linux-android x86_64-unknown-linux-gnu; do
+ curl -fsSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/refs/tags/android-15.0.0_r1/clang-r522817/include/$arch/c++/v1/__config_site?format=TEXT" | base64 -d > found || continue
+ echo "$arch"
+ sha256sum found
+ grep -E 'ABI_NAMESPACE|ABI_VERSION|HARDENING' found
+done
