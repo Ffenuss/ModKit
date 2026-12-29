@@ -1,0 +1,77 @@
+name: Encrypted data and APEX activation
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/storage/boot.sh','experiments/virt-hal/storage/check.sh','.github/workflows/apexboot.yml']
+permissions:
+  contents: read
+jobs:
+  activation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-ack-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal/fulldisk
+        run: |
+          echo '3862e62370033f16c2877f6e2105677838900aecff825e095b14be51c4f60c7f  ../../virt-ack/Image' | sha256sum -c -
+          echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
+          cp ../../virt-ack/Image .
+          echo '4f2a2fc64fae7886ed94be53bff4b7643a708e8c236f8b284b603c5b6271e70a  ../images/vendor.img' | sha256sum -c -
+          cp ../firststage/prepare.py .
+          sed 's/androidboot.hardware=virt /androidboot.hardware=virt androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
+          bash ../storage/boot.sh
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          cd experiments/virt-hal/fulldisk
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p classes lib/x86_64
+          cp ../index/{AndroidManifest.xml,Indices.java} .
+          cp ../../qemu/libvirtprobe.so lib/x86_64/
+          sha256sum assets/rom.bin lib/x86_64/libvirtprobe.so
+          echo "package dev.modkit.indexprobe; final class Pin { static final String SHA = \"$(openssl dgst -sha256 -binary assets/rom.bin | base64)\"; }" > Pin.java
+          javac --release 11 -cp "$jar" -d classes *.java
+          d8 --min-api 29 --lib "$jar" --output . classes/dev/modkit/indexprobe/*.class
+          aapt2 link -I "$jar" --manifest AndroidManifest.xml -o base.apk
+          zip -q base.apk classes.dex assets/rom.bin lib/x86_64/libvirtprobe.so
+          keytool -genkeypair -alias probe -keyalg RSA -keystore "$RUNNER_TEMP/test.p12" -storepass temporary -dname CN=Probe
+          apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:temporary base.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          ram-size: 4096M
+          disk-size: 6144M
+          arch: x86_64
+          target: default
+          script: bash experiments/virt-hal/storage/check.sh
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: activation-logs
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            experiments/virt-hal/fulldisk/good.log
+            experiments/virt-hal/fulldisk/android.log
+            experiments/virt-hal/fulldisk/rss.txt
