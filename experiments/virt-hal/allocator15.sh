@@ -17,9 +17,9 @@ PY
 grep '^#include' Main.cpp Allocator.h
 cxx="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
 sudo apt-get update -qq
-sudo apt-get install -y hidl-gen
+sudo apt-get install -y hidl-gen=10.0.0+r36-3.1
 dpkg-query -W hidl-gen
-sha256sum "$(command -v hidl-gen)"
+echo '56ac53b00f2418b3ceab7547eec395e80a7a4ca77ed22924207dd74c1bd44924  /usr/bin/hidl-gen' | sha256sum -c -
 for pkg in android.hidl.base@1.0 android.hardware.graphics.common@1.{0,1,2} android.hardware.graphics.mapper@4.0; do
   hidl-gen -Lc++-headers -ohdr -randroid.hardware:hardware/interfaces -randroid.hidl:transport "$pkg"
 done

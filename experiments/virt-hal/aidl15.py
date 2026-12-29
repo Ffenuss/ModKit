@@ -48,3 +48,18 @@ for v in ("1.0","1.1","1.2"):
 for name in ("IBase","types"):
     f="base/1.0/"+name+".hal"
     get("system/libhidl","transport/"+f,Path("transport",f))
+
+for name in ("graphics.allocator.AllocationError","graphics.common.BlendMode","graphics.common.Dataspace"):
+    visit("android.hardware."+name)
+for file in ("drv.h","cros_gralloc/cros_gralloc_buffer.h","cros_gralloc/cros_gralloc_handle.h","cros_gralloc/gralloc4/CrosGralloc4Utils.h"):
+    get("external/minigbm",file,Path(file))
+for repo,base,names in [
+    ("system/libhidl","base/include","hidl/HidlSupport.h hidl/Status.h"),
+    ("system/libhidl","transport/include","hidl/HidlTransportSupport.h"),
+    ("frameworks/native","libs/binder/ndk/include_platform","android/binder_ibinder_platform.h"),
+    ("system/libbase","include","android-base/logging.h"),
+    ("system/logging","liblog/include","log/log.h"),
+    ("system/core","libcutils/include","cutils/native_handle.h"),
+    ("system/core","libutils/include","utils/Errors.h utils/RefBase.h utils/StrongPointer.h")]:
+    for file in names.split():
+        get(repo,base+"/"+file,Path("platform",file))
