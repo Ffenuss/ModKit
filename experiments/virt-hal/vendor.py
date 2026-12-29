@@ -14,7 +14,8 @@ queue=[]
 for c,src in zip(doc['components'],['composer3','pair/allocator-service','pair/mapper.minigbm.so'],strict=True):
     dst=Path('target',c['path'])
     print("BUILD",src,digest(Path(src)),"historic",c["sha256"])
-    install(src,dst,digest(Path(src)))
+    pins=json.loads(Path('joint.json').read_text())
+    install(src,dst,pins[src])
     queue.append(dst)
 print("HAL_HASHES_OK",flush=True)
 for path,sha in doc['upstreamDeclarations'].items():
@@ -30,6 +31,7 @@ for path,sha in doc['upstreamDeclarations'].items():
         print('DECL',hal.findtext('name'),hal.findtext('version'),hal.findtext('interface/instance'))
     install(src,dst,sha)
 (root/'etc/vintf/manifest.xml').write_text('<manifest version="8.0" type="device" target-level="202404"/>\n')
+install("device-matrix.xml",root/"etc/vintf/compatibility_matrix.xml")
 # Only copy transitive vendor DSOs. Never borrow a device manifest, APEX or policy.
 with open('report/needed.txt','w') as log:
     for obj in queue:

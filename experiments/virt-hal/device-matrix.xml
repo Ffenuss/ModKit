@@ -1,0 +1,5 @@
+<!-- Graphics-only BSP explicitly requires the Android 15 system SDK.
+     Extend with the full device's framework HAL dependencies before deployment. -->
+<compatibility-matrix version="1.0" type="device">
+    <system-sdk><version>35</version></system-sdk>
+</compatibility-matrix>

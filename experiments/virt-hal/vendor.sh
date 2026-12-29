@@ -26,5 +26,24 @@ tail -16 report/compat.txt
 find ref/system/system ref/product ref/system_ext -name 'lib*EGL*.so' -o -name 'lib*GLES*.so' -o -name '*swiftshader*' | tee report/egl.txt
 find target/vendor -type f -printf '%m %s %p\n' | sort >report/tree.txt
 du -sh target/vendor
-test "$one" = 0 && test "$full" = 0
-test -f target/vendor/etc/selinux/vendor_sepolicy.cil
+grep -A12 '<system-sdk' ref/system/system/etc/vintf/manifest.xml || true
+grep -iE 'error|incompatible' report/compat.txt | tail -8 || true
+awk '$3=="unresolved/APEX"{print $2}' report/needed.txt | sort -u | while read -r so;do
+ echo "APEX_CANDIDATE $so $(find target/apex -name "$so" | head -2)"
+done | tee report/apex-deps.txt
+git -C hal-src rev-parse HEAD
+for item in system/sepolicy:ad1c4255c49d57fe885894a8b690c0dfd542100b external/swiftshader:86756f910f829bd2347dae22b33fda5158db464a;do
+  repo=${item%:*}
+  dst=${repo##*/}
+  git -c http.version=HTTP/1.1 clone --depth 1 --no-checkout --filter=blob:none -q -b android-15.0.0_r1 https://android.googlesource.com/platform/$repo "$dst"
+  test "$(git -C "$dst" rev-parse HEAD)" = "${item#*:}"
+done
+git -C swiftshader show HEAD:src/Android.bp | grep -E 'name:|stem:|vendor:' | head -50 | tee report/software.txt
+git -C sepolicy show HEAD:vendor/file_contexts | grep -E 'hal_graphics_(composer|allocator)_default_exec' | tee report/labels.txt
+for gate in etc/selinux/vendor_sepolicy.cil etc/selinux/vendor_file_contexts etc/fstab.virt lib64/egl;do
+  if [[ ! -e target/vendor/$gate ]]; then echo "BLOCKED $gate";fi
+done | tee report/blockers.txt
+echo "BLOCKED runtime linker namespace and vendor VNDK access unverified" | tee -a report/blockers.txt
+test "$one" = 0
+test "$full" = 0
+test ! -s report/blockers.txt
