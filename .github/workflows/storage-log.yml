@@ -22,7 +22,9 @@ jobs:
           path: experiments/virt-hal/storage-log
       - working-directory: experiments/virt-hal/storage-log
         run: |
-          sha256sum android.log
+          echo 'c29bca8c42608b888ca10b081907cd31e6140f4a0e52892ff4d449ac45a90068  android.log' | sha256sum -c -
+          grep -Ei 'EXT4-fs .*dm-|mounted filesystem .*rw|fs_mgr.* /data|fscrypt:|encryptFstab|bpfloader.*status 0|keystore2:.*KeyMint' android.log | cut -c1-240 | head -35 || true
+          grep -F 'fscrypt: AES-256-XTS' android.log
           grep -Ei 'ro.zygote|init.zygote|zygote-start|graphics.allocator|CANNOT LINK|metadata encrypt|default-key|fscrypt|encryptFstab|dm-[0-9]+ .* /data|/data .*dm-|mounted .* /data|IKeyMintDevice|zygote.*not found|SystemServer' android.log | cut -c1-270 | sed -n '1,80p'
           grep -F 'hal_keymint_default:s0) Found android.hardware.security.keymint.IKeyMintDevice/default' android.log
           grep -E 'cryptfs init_user0.*exited with status 0' android.log
