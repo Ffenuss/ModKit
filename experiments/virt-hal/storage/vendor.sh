@@ -9,6 +9,10 @@ echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.
 grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
 bash repro-graphics.sh
 mkdir -p images report/public
+# SDK software implementation uses the standard Gatekeeper domain.
+echo '/vendor/bin/hw/android\.hardware\.gatekeeper@1\.0-service\.software u:object_r:hal_gatekeeper_default_exec:s0' >> bsp/sepolicy/file_contexts
+grep -E 'CONFIG_(DM_DEFAULT_KEY|FS_ENCRYPTION|FS_VERITY|BLK_INLINE_ENCRYPTION|DM_CRYPT)=' virt-v1.config
+cat ref/vendor/etc/init/hw/init.ranchu.rc | sed -n '1,10p'
 echo '18db155908e85dd933cf2097bf9fa06469a30741f7fc38cb9e9bbbc467cf11d2  partitions/vendor.img' | sha256sum -c -
 sed '/^# Only copy transitive/i exec(compile(Path("storage/install.py").read_text(), "storage/install.py", "exec"))' vendor-v1.py > with-storage.py
 sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,/' bsp/fstab.virt
