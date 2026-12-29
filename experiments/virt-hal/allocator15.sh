@@ -26,6 +26,7 @@ done
 sha256sum hdr/android/hardware/graphics/mapper/4.0/IMapper.h
 grep '^#include' cros_gralloc/*.h cros_gralloc/aidl/Allocator.cpp
 cp Allocator.h cros_gralloc/aidl/
+python3 headers.py "$cxx"
 status=0
 for src in Main.cpp cros_gralloc/aidl/Allocator.cpp; do
   "$cxx" -std=c++17 -fPIC -I. -Iplatform -Ihdr -c "$src" || status=$?
