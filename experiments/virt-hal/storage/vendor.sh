@@ -7,7 +7,25 @@ pathlib.Path('virt-v1.config').write_bytes(zlib.decompress(data[data.index(b'IKC
 PY
 echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.config' | sha256sum -c -
 grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
-bash repro-graphics.sh
+# Reuse the verified graphics binaries after the clean duplicate build in 52594148394.
+echo '4f2a2fc64fae7886ed94be53bff4b7643a708e8c236f8b284b603c5b6271e70a  images/vendor.img' | sha256sum -c -
+sudo apt-get update -qq
+sudo apt-get install -y erofs-utils gdisk fdisk cpio lz4
+mv images/vendor.img input.erofs
+/usr/bin/fsck.erofs --extract="$PWD/verified" input.erofs
+mkdir A
+cp verified/bin/hw/android.hardware.composer.hwc3-service.drm composer3
+cp verified/bin/hw/android.hardware.graphics.allocator-service.minigbm A/allocator-service
+cp verified/lib64/hw/mapper.minigbm.so A/
+python3 - <<'PY'
+import pathlib,json,shutil
+for p in json.load(open('graphics15.json'))['upstreamDeclarations']:
+    dst=pathlib.Path(p)
+    dst.parent.mkdir(exist_ok=True,parents=True)
+    shutil.copyfile(next(pathlib.Path('verified/etc').rglob(dst.name)),dst)
+PY
+bash archives.sh
+bash reference.sh
 mkdir -p images report/public
 # Exact GPT numbers from fulldisk/disk.py. No new allow rules.
 cat >> bsp/sepolicy/file_contexts <<'CTX'
@@ -33,6 +51,7 @@ sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,
 grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
 sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
 sed -i 's/python3 vendor-v1.py/python3 with-storage.py/' vendor-only.sh
+sed -i '/^git -C hal-src rev-parse HEAD/,/^git -C sepolicy show HEAD:vendor/d' vendor-only.sh
 bash -eu -o pipefail vendor-only.sh
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
 sha256sum target/vendor/etc/fstab.virt
