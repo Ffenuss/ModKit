@@ -18,5 +18,8 @@ grep -n 'cil_android' sx/libsepol/Android.bp || true
 head -55 sx/libsepol/src/Makefile
 head -32 se/tools/checkfc.c
 make -C sx/libsepol/src -j4 libsepol.a >make.log
-cc -Isx/libsepol/include -Isx/libsepol/cil/include/sepol se/tools/version_policy.c sx/libsepol/src/libsepol.a -o version_policy
+find sx -path '*/cil/android.h'
+cc -Isx/libsepol/include/sepol -Isx/libsepol/include -Isx/libsepol/cil/include/sepol se/tools/version_policy.c sx/libsepol/src/libsepol.a -o version_policy
 ./version_policy -h || true
+cc -Isx/libsepol/include se/tools/checkfc.c sx/libsepol/src/libsepol.a -lselinux -o checkfc
+./checkfc -h || true
