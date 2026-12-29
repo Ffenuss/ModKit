@@ -1,3 +1,30 @@
+## Android 15 virt static GPT and offline component checks
+
+No bootable disk yet. Single-slot GPT, /dev/block/by-name entries in bsp/fstab.virt. Firmware must supply correct boot device identity, hardware=virt, DTB, verified AVB handoff and trusted rollback storage. First-stage fstab placed in vendor ramdisk and /vendor/etc. Each guest must own both metadata (64 MiB) and userdata (2 GiB), never share keys, never autoformat existing user data. Requires official KeyMint, vold, FBE v2 and dm-default-key provisioning. Neither formatting nor encryption was run. No actual confidential data.
+
+* 52467346763, 52467576505: SDK 35 original generic ramdisk static ARM64 init, mkbootimg v4 init_boot and vendor_boot round-trip, fstab byte comparison. Original system SHA256_RSA2048 + SHA256 hashtree checked offline using embedded key; SDK product/system_ext/system_dlkm have unsigned footers with SHA1 trees. Their provenance relies on pinned SDK digest; not a trusted boot chain.
+* 52467576505: full ACK rebuild 1117 s, 6.6.30-4k, 36362752 bytes and exact prior config, but SHA256 8bbbf9d6ae52b755c12f488f80c300e3b0ea22d3a896ca4e5713d0cb0b252163 differs from 854747a33f3eaa4c81b4a86e18f2c8bdf0b6f2d4c9942935fce55d4a3158a8a7. Full boot gate failed closed. No new trusted boot.img/vbmeta. No firmware boot.
+* [52471000270](https://github.com/Ffenuss/ModKit/actions/runs/52471000270), [metadata only](https://github.com/Ffenuss/ModKit/actions/runs/52471000270/artifacts/18124385689). Component-only job verified the three below with fresh ephemeral RSA4096 before failing at GPT tool selection. Unsigned hashes precede verification, signed hashes follow. New keys and salts change signed hashes. Never upload keys or SDK images.
+* 52471883912: allocator digest 338f40696755c7b9974043aa388cc4f62b6ffcbffbc754a0d1830b983cd87d10 diverged from joint.json, staging stopped. Prior reproducibility limited to recorded runs. Pin runner/compiler and inspect generated object differences and kernel build IDs before considering any digest change.
+* [52472718222](https://github.com/Ffenuss/ModKit/actions/runs/52472718222) ea08ee899c84e905f746d05ae0eb61764c0be54a: standalone layout.py --plan using measured lengths. Two distinct empty GPTs checked by gdisk and sfdisk, 11 entries each, independent GUIDs, 3930222592 logical bytes each, 40960 allocated each. Not populated disks. Combined run after fix still pending.
+
+Workflow [composer15] on dedicated branch for full attempt, add [parts] for independent component checks or [layout-only] for empty GPT only. Remaining EGL and linker gates unchanged.
+
+```
+f95583495e073dd9c90bab662991b0a9941c30c4b9a37c6fc8c8bcd0e00b0fe8  images/init_boot.img
+d8903a7c882d2055f7f72cb3aac59e90ed98685844ea97e0cbb3af98adad0849  images/vendor.img
+c7dfd5301911bf005abf437489d52d068ffec562e1ae2c11fac3254519493528  images/vendor_boot.img
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in images/init_boot.img
+init_boot: Successfully verified sha256 hash of images/init_boot.img for image of 2084864 bytes
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in images/vendor_boot.img
+vendor_boot: Successfully verified sha256 hash of images/vendor_boot.img for image of 12288 bytes
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in images/vendor.img
+vendor: Successfully verified sha256 hashtree of images/vendor.img for image of 11223040 bytes
+6e5505da6d5fa72fb93e02df5226dc607f466bc8e6ba2d2cb1a03c6cf5de1b89  images/init_boot.img
+ac6e3cfaad1c35cd3af5824b14e826697d9cb22255b47f75cd6005f047ac4ee7  images/vendor.img
+efb7581d693b3d9faf63fcf5b924284ecd9f4cbaf11d35bf0c6a0ece1cebed63  images/vendor_boot.img
+```
+
 ## Vendor policy and kernel-aware target check
 
 [CI 52466017538](https://github.com/Ffenuss/ModKit/actions/runs/52466017538) b62884e599798ac925f05ad89a3b328cc3d46b0b. [Evidence 18120524295](https://github.com/Ffenuss/ModKit/actions/runs/52466017538/artifacts/18120524295) includes installed.txt (final tree hashes), policy.txt, compat.txt, vendor-only.txt, linker.txt and blockers.txt. Overall failure is intentional at the readiness gate. Vendor check-one 0. System/vendor check-compat with --kernel 6.6.30 and ro.product.first_api_level=35 returned 0 COMPATIBLE. No missing HAL error reported by VINTF. This does not test service availability.
