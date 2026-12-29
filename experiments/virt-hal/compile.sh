@@ -19,7 +19,7 @@ secilc -m -M true -G -c 30 -o full.bin -f full.fc full.cil se/private/technical_
 sha256sum full.bin
 
 for mode in mask public combined; do
- dirs=(prebuilts/api/202404/public reqd_mask)
+ dirs=(public reqd_mask)
  [[ $mode != mask ]] || dirs=(reqd_mask)
  [[ $mode != combined ]] || dirs+=(vendor)
  flags+=( -Dtarget_board_api_level=202404 )

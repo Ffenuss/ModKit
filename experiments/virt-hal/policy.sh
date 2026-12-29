@@ -27,6 +27,7 @@ for m in public combined;do
 done
 awk 'NR==FNR{a[$0]=1;next}!($0 in a)' public.versioned combined.versioned >vendor.cil
 sha256sum public.versioned
+git -C se grep -n 'mounton' -- prebuilts/api/202404/public/domain.te public/domain.te | head -18 || true
 bash archives.sh
 bash reference.sh
 bash link-policy.sh
