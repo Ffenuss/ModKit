@@ -9,3 +9,6 @@ echo '{ global: AIMapper_loadIMapper; ANDROID_HAL_MAPPER_VERSION; local: *; };' 
 sha256sum Mapper.o mapper.minigbm.so
 readelf -h -d -W --dyn-syms mapper.minigbm.so >service-mapper.txt
 grep -E 'Machine:|SONAME|NEEDED|AIMapper_loadIMapper|ANDROID_HAL_MAPPER_VERSION' service-mapper.txt
+
+python3 audit.py
+grep -nE 'DRM_FORMAT_(ABGR8888|MOD_LINEAR)|format_modifier|pixel_format_modifier|PixelFormatModifier|convertToCrosDescriptor|cros_gralloc_convert_handle' gbm/cros_gralloc/{mapper_stablec/Mapper.cpp,aidl/Allocator.cpp,cros_gralloc_driver.cc,gralloc4/CrosGralloc4Utils.cc} gbm/virtgpu*.c | tee service-formats.txt
