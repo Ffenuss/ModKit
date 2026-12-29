@@ -22,7 +22,11 @@ jobs:
           path: experiments/virt-hal/storage-log
       - working-directory: experiments/virt-hal/storage-log
         run: |
-          sha256sum android.log
+          echo '8cf5f252dfaf06700b95dea1de76218e3fea3f98545b10ee7c9eef304cb09449  android.log' | sha256sum -c -
+          for term in 'CANNOT LINK' 'Abort message:' 'IAllocator/default' 'SystemServer' 'system_server' "started service 'vendor.graphics.allocator'" "started service 'vendor.hwcomposer-3'" "started service 'surfaceflinger'" "started service 'zygote'" 'received signal 6' 'EGL_NOT_INITIALIZED'; do
+            echo "COUNT $term $(grep -Fc "$term" android.log || true)"
+          done
+          grep -Ei 'CANNOT LINK|Abort message:|IAllocator/default|SystemServer|system_server|EGL_NOT_INITIALIZED|fatal signal' android.log | cut -c1-330 | head -20 || true
           grep -Ei 'abort message|fatal signal|CANNOT LINK|egl|gralloc|allocat(or|ion)|mapper|composer|drm|zygote|system_server|SystemServer|avc: *denied|[Ss]urface[Ff]linger' android.log | cut -c1-330 | sed -n '1,110p'
           grep -E 'NetBpfLoad: success|cryptfs init_user0.*status 0|started service .zygote. has pid|started service .surfaceflinger. has pid' android.log
           tail -6 android.log
