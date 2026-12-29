@@ -7,3 +7,6 @@ ls se/prebuilts/api/202404 || true
 ls se/reqd_mask
 cat se/Android.bp | grep -C4 'vendor_sepolicy.conf' | head -42
 bash compile.sh
+curl -fsSL 'https://android.googlesource.com/platform/prebuilts/build-tools/+/refs/tags/android-15.0.0_r1/linux-x86/bin/?format=JSON' | grep -E 'policy|cil|checkfc|sefcontext' || true
+git -C se grep -n 'version_policy' -- tools | head -18 || true
+head -22 se/prebuilts/api/202404/202404_mapping.cil
