@@ -9,6 +9,12 @@ wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
 test -s "$trace"
+grep -Ei ' [VIWEDFA] (libEGL|EGL|ANGLE|vulkan|RenderEngine|Gralloc|mapper|hwcomposer|composer|drmhwc|SurfaceFlinger|minigbm|GraphicBufferAllocator|SystemServer|Zygote|linker)' "$trace" | cut -c1-300 | sed -n '1,85p' || true
+for event in "started service 'surfaceflinger'" "started service 'zygote'" "started service 'vendor.hwcomposer-3'" "received signal 6" ; do
+    echo "BOOT COUNT $event $(grep -Fc "$event" android.log || true)"
+done
+grep -E "started service '(surfaceflinger|zygote)'|Service '(surfaceflinger|zygote)' .*signal" android.log | head -12 || true
+echo "SYSTEMSERVER LINES $(grep -Ec ' I SystemServer *:' "$trace" || true)"
 grep -Ei 'keymint|keystore2.*(signal|exited)|mount_all|fs_mgr|bpfload|netbpfload|/data/apex|user0|failed to mount|tethering|CANNOT LINK|keystore2/src|sharedsecret|binder transaction error|apexd.status|secureclock|keystore2: |vendor.keymint|reboot:|ro.crypto|avc: *denied' android.log | cut -c1-250 | head -120 || true
 grep -Ei 'metadata_encryption|keymaster|keymint|vold:|keystore2:|/data/.*(failed|failure)|crypto|avc: *denied|/dev/block/vda11|bpfloader' android.log | sed -n '1,85p' | cut -c1-295 || true
 grep -iE 'mount_all|by-name/userdata|vda11|encryptFstab|cryptfs|keymint|gatekeeper|keymaster|decompress|com.android.tethering|bpfload|apexd.status|avc: denied|SystemServer|zygote|powerctl|reboot:|metadata encryption|fscrypt|device-mapper: default-key' android.log | cut -c1-290 | tail -150 || true
@@ -23,3 +29,19 @@ grep -F "started service 'zygote' has pid" android.log
 grep -Ei "vendor.graphics.allocator|Service 'surfaceflinger'|SystemServer|system_server|abort message|renderD128|name=.card0|CANNOT LINK" android.log | cut -c1-350 | tail -40 || true
 if grep -E "Service 'vendor.graphics.allocator'.*(exited|received signal)|avc:.*hal_graphics_allocator_default.*(gpu_device|:device:)" android.log; then exit 1; fi
 grep -F "started service 'vendor.graphics.allocator' has pid" android.log
+
+# Require a sustained interval from service start until the last kernel
+# timestamp. This is a necessary lifecycle gate, not proof of a frame.
+python3 - <<'PY'
+import re
+s=open('android.log').read()
+end=float(re.findall(r'^\[\s*([\d.]+)\]',s,re.M)[-1])
+ok=True
+for name in ('zygote','surfaceflinger','vendor.graphics.allocator','vendor.hwcomposer-3'):
+    t=re.findall(r"^\[\s*([\d.]+)\].*started service '"+re.escape(name)+r"' has pid",s,re.M)
+    exits=re.findall(r"Service '"+re.escape(name)+r"' .*?(?:received signal|exited with)",s)
+    print(name,'starts',len(t),'exits',len(exits),'first to last log',end-float(t[0]) if t else None)
+    ok &= len(t)==1 and not exits and end-float(t[0])>=60
+assert ok,'guest service lifecycle not stable'
+PY
+grep -qE ' I SystemServer *:' "$trace"

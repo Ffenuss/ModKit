@@ -25,7 +25,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: storage-vendor-81f017dd3b7e49a639db9283c730986bffa5b50a
+          key: storage-vendor-6b8114f26c06be2e0271932dbbc7dde57a418de0
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal/fulldisk
@@ -33,7 +33,7 @@ jobs:
           echo '3862e62370033f16c2877f6e2105677838900aecff825e095b14be51c4f60c7f  ../../virt-ack/Image' | sha256sum -c -
           echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
           cp ../../virt-ack/Image .
-          echo '353db325fa3102b71b495265c9c15edfef5fc870b2a5c8eb5864045f998669e1  ../images/vendor.img' | sha256sum -c -
+          echo 'd33854572e95a9cd15d176b77c10c69d30847fcd4d514dd5c55c3d16880660e2  ../images/vendor.img' | sha256sum -c -
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           bash ../storage/boot.sh
