@@ -1,0 +1,26 @@
+name: Full disk vendor inputs
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/fulldisk/vendor.sh','.github/workflows/diskvendor.yml']
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-ack-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal
+        run: bash fulldisk/vendor.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: verified-vendor-${{ github.sha }}
+          path: experiments/virt-hal/images/vendor.img
