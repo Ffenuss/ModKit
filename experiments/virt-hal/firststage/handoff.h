@@ -10,6 +10,13 @@ static void normal_irqs(void) {
     void *dist=(void *)0x08000000;
     writel(BIT(27)|BIT(30)|0xffff, dist+0x80);
     writel(BIT(1)|BIT(3)|BIT(4)|BIT(5)|BIT(6), dist+0x84);
+    // GICv2m MSI range 80..143 and virt RTC.
+    writel(0xffff0000,dist+0x88);
+    writel(0xffffffff,dist+0x8c);
+    writel(0x0000ffff,dist+0x90);
+    writel(readl(dist+0x84)|BIT(2),dist+0x84);
+    // GICv2 nonsecure PMR writes require a nonsecure priority at entry.
+    writel(0xff,(void *)0x08010004);
     asm volatile("dsb sy" ::: "memory");
 }
 
@@ -42,7 +49,7 @@ static void handoff(AvbSlotVerifyData *d) {
     memcpy((void *)0x50000000,vendor,vr);
     memcpy((void *)(0x50000000UL+vr),init,rd);
     char args[2048],cmd[100];
-    int len=snprintf(args,sizeof(args),"console=ttyAMA0,115200 earlycon=pl011,0x9000000 keep_bootcon loglevel=8 panic=0 androidboot.hardware=virt androidboot.console=ttyAMA0 %s",d->cmdline?d->cmdline:"");
+    int len=snprintf(args,sizeof(args),"console=ttyAMA0,115200 earlycon=pl011,0x9000000 loglevel=7 initcall_debug panic=0 androidboot.hardware=virt androidboot.console=ttyAMA0 %s",d->cmdline?d->cmdline:"");
     if (len<0 || len>=sizeof(args) || env_set("bootargs",args)) { printf("handoff refused at %d\n",__LINE__); return; }
     snprintf(cmd,sizeof(cmd),"booti 42000000 50000000:%x 49000000",vr+rd);
     // Read-only trial: no commit capability requested. Host closes its
