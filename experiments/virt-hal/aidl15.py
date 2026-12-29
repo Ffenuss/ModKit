@@ -34,3 +34,10 @@ for t in ("AllocationResult","BufferDescriptorInfo"):
     visit("android.hardware.graphics.allocator."+t)
 
 get("system/core","libvendorsupport/include_llndk/android/llndk-versioning.h",Path("platform/android/llndk-versioning.h"))
+
+visit("android.hardware.graphics.allocator.IAllocator")
+get("hardware/interfaces","graphics/allocator/aidl/aidl_api/android.hardware.graphics.allocator/2/.hash",Path("v2.hash"))
+for f in ("cros_gralloc_driver.h","cros_gralloc_helpers.h","aidl/Allocator.cpp"):
+    get("external/minigbm","cros_gralloc/"+f,Path("cros_gralloc",f))
+for f in ("IMapper.hal","types.hal"):
+    get("hardware/interfaces","graphics/mapper/4.0/"+f,Path("hardware/interfaces/graphics/mapper/4.0",f))

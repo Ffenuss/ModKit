@@ -6,10 +6,15 @@ if [[ ${1:-all} != platform ]]; then
 echo "9f66f710d044e7b8539441d75a34a873445f6e803c6377f15dda1377495172e6  $aidl" | sha256sum -c -
 "$aidl" --help 2>&1 | head -14 || true
 python3 -u aidl15.py | tee fetched.lock
-diff -u aidl15.lock fetched.lock
+head -8 fetched.lock | diff -u aidl15.lock -
+cat v2.hash
+grep import hardware/interfaces/graphics/mapper/4.0/*.hal
+apt-cache search hidl-gen
 mkdir gen hdr
 for file in $(find api -name '*.aidl' | sort); do
-  "$aidl" --lang=ndk --structured --stability=vintf --min_sdk_version=35 -Iapi --out=gen --header_out=hdr "$file"
+  opts=()
+  if [[ $file == */IAllocator.aidl ]]; then opts=(--version=2 --hash="$(tail -1 v2.hash)"); fi
+  "$aidl" "${opts[@]}" --lang=ndk --structured --stability=vintf --min_sdk_version=35 -Iapi --out=gen --header_out=hdr "$file"
 done
 find hdr -name '*.h' -exec sha256sum {} +
 cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
@@ -19,6 +24,9 @@ sha256sum *.o
 "$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs *.o gen/android/hardware/common/NativeHandle.cpp gen/android/hardware/graphics/common/ExtendableType.cpp -lbinder_ndk -o liballocator_parcels.so
 readelf -h -d liballocator_parcels.so | grep -E 'Machine:|NEEDED'
 sha256sum liballocator_parcels.so
+"$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs $(find gen -name '*.cpp') -lbinder_ndk -o allocator-v2.so
+sha256sum allocator-v2.so
+readelf -h -d allocator-v2.so | grep -E 'Machine:|NEEDED'
 fi
 cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
 if [[ ${1:-all} == parcels ]]; then exit 0; fi
