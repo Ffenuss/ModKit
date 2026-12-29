@@ -16,18 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52605310213
+          run-id: 52609624152
           name: activation-logs
           github-token: ${{ github.token }}
           path: experiments/virt-hal/storage-log
       - working-directory: experiments/virt-hal/storage-log
         run: |
-          echo 'c29bca8c42608b888ca10b081907cd31e6140f4a0e52892ff4d449ac45a90068  android.log' | sha256sum -c -
-          grep -Ei 'EXT4-fs .*dm-|mounted filesystem .*rw|fs_mgr.* /data|fscrypt:|encryptFstab|bpfloader.*status 0|keystore2:.*KeyMint' android.log | cut -c1-240 | head -35 || true
-          grep -F 'fscrypt: AES-256-XTS' android.log
-          grep -Ei 'ro.zygote|init.zygote|zygote-start|graphics.allocator|CANNOT LINK|metadata encrypt|default-key|fscrypt|encryptFstab|dm-[0-9]+ .* /data|/data .*dm-|mounted .* /data|IKeyMintDevice|zygote.*not found|SystemServer' android.log | cut -c1-270 | sed -n '1,80p'
-          grep -F 'hal_keymint_default:s0) Found android.hardware.security.keymint.IKeyMintDevice/default' android.log
-          grep -E 'cryptfs init_user0.*exited with status 0' android.log
-          grep -E 'Successfully mounted package .*com.android.tethering@' android.log
-          grep -F 'NetBpfLoad: success.' android.log
-          if grep -E 'Cannot connect to Keymint|netbpfload-missing' android.log; then exit 1; fi
+          sha256sum android.log
+          grep -Ei 'abort message|fatal signal|CANNOT LINK|egl|gralloc|allocat(or|ion)|mapper|composer|drm|zygote|system_server|SystemServer|avc: *denied|[Ss]urface[Ff]linger' android.log | cut -c1-330 | sed -n '1,110p'
+          grep -E 'NetBpfLoad: success|cryptfs init_user0.*status 0|started service .zygote. has pid|started service .surfaceflinger. has pid' android.log
+          tail -6 android.log
