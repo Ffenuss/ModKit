@@ -32,7 +32,10 @@ cat >> bsp/sepolicy/file_contexts <<'CTX'
 /dev/block/vda10 u:object_r:metadata_block_device:s0
 /dev/block/vda11 u:object_r:userdata_block_device:s0
 CTX
-grep -r -n 'service wait_for_keymaster' ref/system/system/etc/init || true
+if grep -r -n 'service wait_for_keymaster' ref/system/system/etc/init ; then echo "Recheck SDK init ordering"; exit 1; fi
+find ref/system/system -name '*keymaster*' | head -20
+cat ref/system/system/etc/init/keystore2.rc || true
+grep -E 'ro.hardware|ro.vendor.build.version.sdk|ro.vndk|ro.crypto|ro.board.api' ref/vendor/build.prop || true
 grep -nE 'ro.crypto|first_api_level' ref/vendor/build.prop || true
 grep -nE 'class_start early_hal|on late-fs|on early-fs' ref/system/system/etc/init/hw/init.rc
 ls ref/system/system/bin | grep -Ei 'keymaster|keymint|mke2fs'
