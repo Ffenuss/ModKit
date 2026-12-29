@@ -17,17 +17,7 @@ find sx -name android.c
 grep -n 'cil_android' sx/libsepol/Android.bp || true
 head -55 sx/libsepol/src/Makefile
 head -32 se/tools/checkfc.c
-make -C sx/libsepol/src -j4 libsepol.a >make.log
-find sx -path '*/cil/android.h'
-cc -Isx/libsepol/cil/include -Isx/libsepol/include -Isx/libsepol/cil/include/sepol se/tools/version_policy.c sx/libsepol/src/libsepol.a -o version_policy
-./version_policy -h || true
-for m in public combined;do
-  awk 'NR==FNR{a[$0]=1;next}!($0 in a)&&!/^;/' mask.cil "$m.cil" >"$m.raw"
-  ./version_policy -b public.raw -t "$m.raw" -n 202404 -o "$m.versioned"
-done
-awk 'NR==FNR{a[$0]=1;next}!($0 in a)' public.versioned combined.versioned >vendor.cil
-sha256sum public.versioned
-git -C se grep -n 'mounton' -- prebuilts/api/202404/public/domain.te public/domain.te | head -18 || true
-bash archives.sh
-bash reference.sh
-bash link-policy.sh
+ls sx/libselinux/src | grep -E 'label|android'
+grep -nE 'ANDROID|LABEL_BACKEND|android' sx/libselinux/src/{label.c,Makefile} | head -35
+grep -n 'SELABEL' se/tools/checkfc.c
+grep -nE 'host|label|android' sx/libselinux/Android.bp | head -65
