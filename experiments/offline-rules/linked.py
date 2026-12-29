@@ -22,8 +22,8 @@ def enable(title):
 ctx=runpy.run_path("../godot/link/check.py")
 sh,adb,tap,locate,manager=[ctx[k] for k in ("sh","adb","tap","locate","manager")]
 game="dev.modkit.offline.exercise"
-def verify():
-    digest=hashlib.sha256(Path("waves.apk").read_bytes()).hexdigest()
+def verify(file="waves.apk"):
+    digest=hashlib.sha256(Path(file).read_bytes()).hexdigest()
     assert sh("sha256sum",sh("pm","path",game).split("package:")[1]).split()[0]==digest
     print("WAVES_APK",digest,flush=True)
 
@@ -36,7 +36,7 @@ def open_game():
 def form(slot):
     tap("Создать "+slot)
     tap("android.widget.EditText")
-    sh("input","text","Wide" if slot=="A" else "Auto")
+    sh("input","text","Wide" if slot=="A" else "Auto" if slot=="B" else "Drill")
     if "mInputShown=true" in sh("dumpsys","input_method"):
         sh("input","keyevent","4")
 
@@ -199,3 +199,104 @@ tap("Арена")
 read_arena(False)
 verify()
 print("FOUR_OK original=1/10 A=3/30 B=2/30; pending clear discarded",flush=True)
+
+# In-place update, same package and ephemeral signer. No app data cleared.
+assert "Success" in adb("install","-r","match.apk")
+verify("match.apk")
+open_game()
+tap("Обновить A")
+tap("Отмена")
+open_game()
+locate("Wide · устарел")
+assert "Запустить A · Wide" not in sh("cat","/data/local/tmp/link.xml")
+for slot in ("A","B"):
+    tap("Обновить "+slot)
+    tap("Подтвердить обновление")
+    time.sleep(.6)
+    assert not sh("pidof",game,"||","true")
+tap("Запустить A · Wide")
+state(3,30)
+tap("Арена")
+tap("Держать позицию")
+locate("Щит 80 · башня 85 · путь 0 м\nВремя 1000 мс · навык 0 мс")
+locate("Очки 10 · опыт 5 · дрон 300 м · карты 0")
+
+def pixels(frozen):
+    import struct,subprocess
+    time.sleep(1.1)
+    tree=ET.fromstring(sh("cat","/data/local/tmp/link.xml"))
+    view,=[v for v in tree.iter("node") if v.get("content-desc")=="Арена"]
+    x,y,r,b=map(int,re.findall(r"\d+",view.get("bounds")))
+    buf=subprocess.check_output(["adb","exec-out","screencap"])
+    width,height,fmt=struct.unpack_from("<III",buf)
+    start=len(buf)-width*height*4
+    assert start in (12,16) and fmt in (1,2)
+    def rgb(u,v):
+        i=start+4*(int(y+v*(b-y))*width+int(x+u*(r-x)))
+        return list(buf[i:i+3])
+    drone=rgb(.76 if frozen else .66,.34)
+    gem=rgb(.30,.55)
+    assert drone==[236,114,223] and (gem==[255,213,73])== (not frozen),(drone,gem)
+    if frozen:assert rgb(.06,.88)==rgb(.12,.88)==[131,235,167]
+    print("MATCH_RGB",drone,gem,"frozen",frozen,flush=True)
+
+pixels(False)
+open_game()
+tap("Запустить B · Auto")
+state(2,30)
+tap("Арена")
+locate("Победа")
+open_game()
+tap("К вариантам C и D")
+form("C")
+def reveal(label):
+    for _ in range(7):
+        sh("uiautomator","dump","/data/local/tmp/link.xml")
+        nodes=ET.fromstring(sh("cat","/data/local/tmp/link.xml")).iter("node")
+        for node in nodes:
+            if label in (node.get("text"),node.get("content-desc")):
+                x,y,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
+                if b-y>=48:return
+        scroll()
+    raise AssertionError(label)
+reveal("Парный")
+tap("Парный")
+reveal("Неуязвимость")
+enable("Неуязвимость")
+for title in ["Очки","Опыт"]:
+    current,(x,y,r,b)=slider(title)
+    assert current==title+" · 100%"
+    sh("input","tap",r-4,(y+b)//2)
+    time.sleep(.4)
+    assert slider(title)[0]==title+" · 200%"
+for title in ["Магнит","Две карты","Пауза дрона"]:
+    reveal(title)
+    enable(title)
+tap("Сохранить")
+tap("Запустить C · Drill")
+tap("Арена")
+tap("Держать позицию")
+locate("Очки 40 · опыт 20 · дрон 350 м · карты 0")
+tap("Ствол +5")
+tap("Тяжёлый ствол +10")
+locate("Нужен опыт и свободное место. Два ствола несовместимы.")
+tap("Броня · половина урона")
+locate("Очки 40 · опыт 20 · дрон 350 м · карты 2")
+open_game()
+tap("К вариантам C и D")
+tap("Запустить C · Drill")
+tap("Арена")
+tap("Держать позицию")
+locate("Щит 100 · башня 60 · путь 0 м\nВремя 2000 мс · навык 0 мс")
+locate("Очки 60 · опыт 30 · дрон 350 м · карты 2")
+pixels(True)
+open_game()
+tap("Запустить A · Wide")
+tap("Арена")
+locate("Очки 10 · опыт 5 · дрон 300 м · карты 0")
+original()
+state(1,10)
+tap("Арена")
+read_arena(False)
+verify("match.apk")
+print("MATCH_OK cancel, migration A/B, C cold paired shot, original intact",flush=True)

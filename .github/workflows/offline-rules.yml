@@ -1,7 +1,7 @@
-name: Offline rules v2 arena and v1 regression
+name: Offline rules v3 match and v1 regression
 on:
   push:
-    branches: [experiment/waves-arena-a584165]
+    branches: [experiment/waves-match-d370eee]
     paths: ['experiments/isolation/**','experiments/slots/**','experiments/offline-rules/**','.github/workflows/offline-rules.yml']
 permissions:
   contents: read
@@ -63,9 +63,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           mkdir build
           python3 stage.py
-          WAVES=2 ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
+          WAVES=3 ORBIT_SCRIPT=link ORBIT_LOCAL=1 bash godot/export.sh
           cd build
-          sha256sum orbit.apk control.apk game.apk game2.apk reader.apk waves.apk > fixture.sha256
+          sha256sum orbit.apk control.apk game.apk game2.apk reader.apk waves.apk match.apk > fixture.sha256
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
