@@ -1,0 +1,47 @@
+BUDGET 95860125696 bytes free 16463364096 bytes RAM ceiling meets published baseline False
+SOURCE eed673ff9df4230494ce0623451a891eebca7917cec3cc8f33ac9e3d54294a3c https://raw.githubusercontent.com/aosp-mirror/platform_manifest/2f91a1ccd8a14ab34358ef141bfb1fc68d200bb4/default.xml
+GENERIC ['device/generic/arm64', 'device/generic/armv7-a-neon', 'device/generic/art', 'device/generic/car', 'device/generic/common', 'device/generic/goldfish', 'device/generic/goldfish-opengl', 'device/generic/mini-emulator-arm64', 'device/generic/mini-emulator-armv7-a-neon', 'device/generic/mini-emulator-x86', 'device/generic/mini-emulator-x86_64', 'device/generic/opengl-transport', 'device/generic/trusty', 'device/generic/uml', 'device/generic/vulkan-cereal', 'device/generic/x86', 'device/generic/x86_64']
+COMPONENT external/minigbm platform/external/minigbm
+COMPONENT external/drm_hwcomposer platform/external/drm_hwcomposer
+COMPONENT external/angle platform/external/angle
+COMPONENT external/swiftshader platform/external/swiftshader
+COMPONENT external/mesa3d platform/external/mesa3d
+COMPONENT external/avb platform/external/avb
+SOURCE 64650fb330f3dbff1500045a3d00863a7f0c78c6596db2a966b957deb0eb8d5d https://raw.githubusercontent.com/aosp-mirror/platform_build/3d9c9aacdb6ca0b745b3048dad88d0db4680d50e/target/board/BoardConfigGsiCommon.mk
+SOURCE 40708e2380c7f05cef63600d56b871ba4c0950a595223f949df6e8c7d72a7043 https://raw.githubusercontent.com/aosp-mirror/platform_build/3d9c9aacdb6ca0b745b3048dad88d0db4680d50e/target/board/BoardConfigMainlineCommon.mk
+GSI_COMMON no kernel; inherited mainline no bootloader
+SOURCE b2a307b133c8c3254516efa9dec45b6a972a7828369c06e1dd5904f68e8c1569 https://android.googlesource.com/device/generic/arm64/+/refs/tags/android-15.0.0_r1/BoardConfig.mk?format=TEXT
+DETAIL device/generic/arm64 BoardConfig.mk TARGET_NO_BOOTLOADER := true | TARGET_NO_KERNEL := true
+SOURCE 5f89fa5aa0c1ba8f73536b324f72fd140367d74b36e4dffe1982d5877a5e74ca https://android.googlesource.com/device/generic/common/+/refs/tags/android-15.0.0_r1/gsi_arm64.mk?format=TEXT
+DETAIL device/generic/common gsi_arm64.mk $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk) | $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_system.mk) | $(call inherit-product, device/generic/common/gsi_system_ext.mk) | $(call inherit-product, packages/modules/Virtualization/apex/product_packages.mk) | $(call inherit-product, device/generic/common/gsi_product.mk) | $(call inherit-product, $(SRC_TARGET_DIR)/product/gsi_release.mk)
+SOURCE 545dc07f2437a8465af9838eb72c0c3136d4a40cd0470d385301106e44865dd2 https://android.googlesource.com/device/google/trout/+/refs/tags/android-15.0.0_r1/aosp_trout_arm64.mk?format=TEXT
+DETAIL device/google/trout aosp_trout_arm64.mk $(call inherit-product, device/google/cuttlefish/vsoc_arm64_only/auto/aosp_cf.mk) | # TODO: turn back on goldfish HAL and HFP | # will disable Ranchu and turn on the legacy | # Ranchu from upstream Cuttlefish
+SOURCE 4cfaa59c4c9ed636ebf5e69368f494dce2ab51643fa7c57b2eec3af69f6694f7 https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/Android.bp?format=TEXT
+DETAIL platform/external/minigbm Android.bp license_kinds: [ | "SPDX-license-identifier-Apache-2.0", | "SPDX-license-identifier-BSD", | "SPDX-license-identifier-MIT", | name: "minigbm_gralloc_common_files", | "cros_gralloc/cros_gralloc_buffer.cc", | "cros_gralloc/cros_gralloc_helpers.cc", | "cros_gralloc/cros_gralloc_driver.cc", | name: "minigbm_gralloc0_files", | srcs: ["cros_gralloc/gralloc0/gralloc0.cc"],
+SOURCE 8610954adbca6c6b85d8b1ae5613b44b0014e437d32fcad6683bb27541411686 https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/LICENSE?format=TEXT
+DETAIL platform/external/minigbm LICENSE 
+SOURCE 769abab953a601a8f15a8de64fa1464d7a4c2f11f3428b625c0eba9a065b529e https://android.googlesource.com/platform/external/drm_hwcomposer/+/refs/tags/android-15.0.0_r1/Android.bp?format=TEXT
+DETAIL platform/external/drm_hwcomposer Android.bp default_applicable_licenses: ["external_drm_hwcomposer_license"], | name: "external_drm_hwcomposer_license", | license_kinds: [ | "SPDX-license-identifier-Apache-2.0", | name: "drm_hwcomposer_headers", | header_libs: ["drm_hwcomposer_headers"], | name: "drm_hwcomposer_fd", | name: "drm_hwcomposer_common", | name: "drm_hwcomposer", | srcs: [":drm_hwcomposer_common"],
+SOURCE bf4da21bd20bcfb5b60b7ecc67fa864a79be049e21d6178076887f178dd6c71a https://android.googlesource.com/platform/external/angle/+/refs/tags/android-15.0.0_r1/LICENSE?format=TEXT
+DETAIL platform/external/angle LICENSE 
+SOURCE 3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5 https://android.googlesource.com/platform/external/swiftshader/+/refs/tags/android-15.0.0_r1/LICENSE.txt?format=TEXT
+DETAIL platform/external/swiftshader LICENSE.txt 
+SOURCE 7b64210dc457e50fdcdf49c44d3efa19d78d6f49aa141862592ac31b700c19d2 https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/LICENSE?format=TEXT
+DETAIL platform/external/avb LICENSE 
+TREE_URL https://android.googlesource.com/device/generic/mini-emulator-arm64/+/refs/tags/android-15.0.0_r1/?format=JSON
+TREE device/generic/mini-emulator-arm64 METADATA
+TREE_URL https://android.googlesource.com/platform/external/drm_hwcomposer/+/refs/tags/android-15.0.0_r1/?format=JSON
+TREE external/drm_hwcomposer .clang-format,.clang-tidy,.gitlab-ci.yml,Android.bp,METADATA,MODULE_LICENSE_APACHE2,Makefile,NOTICE,OWNERS,README.md,meson.build
+SOURCE 8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac https://android.googlesource.com/platform/external/drm_hwcomposer/+/refs/tags/android-15.0.0_r1/NOTICE?format=TEXT
+DETAIL platform/external/drm_hwcomposer NOTICE 
+TREE_URL https://android.googlesource.com/platform/external/mesa3d/+/refs/tags/android-15.0.0_r1/?format=JSON
+TREE external/mesa3d .clang-format,.clang-format-ignore,.clang-format-include,.dir-locals.el,.editorconfig,.git-blame-ignore-revs,.gitattributes,.gitignore,.gitlab-ci.yml,.graphqlrc.yml,.mailmap,.pick_status.json,Android.gen.bp,CODEOWNERS,LICENSE,METADATA,MODULE_LICENSE_MIT,OWNERS,README.rst,VERSION,WORKSPACE.bazel,meson.build,meson_options.txt
+TREE_URL https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/?format=JSON
+TREE external/minigbm .clang-format,Android.bp,DIR_METADATA,LICENSE,METADATA,MODULE_LICENSE_BSD,Makefile,OWNERS,OWNERS.android,PRESUBMIT.cfg,amdgpu.c,backend_mock.c,common.mk,dri.c,dri.h,drv.c,drv.h,drv_array_helpers.c,drv_array_helpers.h,drv_helpers.c,drv_helpers.h,drv_priv.h,dumb_driver.c,gbm.c,gbm.h,gbm.pc,gbm_helpers.c,gbm_helpers.h,gbm_priv.h,gbm_unittest.cc,i915.c,mediatek.c,minigbm_helpers.c,minigbm_helpers.h,msm.c,presubmit.sh,rockchip.c,testrunner.cc,util.h,vc4.c,virtgpu.c,virtgpu.h,virtgpu_cross_domain.c,virtgpu_virgl.c
+SOURCE 7361c5127f257d7d500f15d5f76d5165ae409a674fc26fde4ff0d7d0dcd66979 https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/virtgpu.c?format=TEXT
+DETAIL platform/external/minigbm virtgpu.c .name = "virtio_gpu",
+SOURCE 8832030bbfb64b740372b10c7615a8ad9d1cee74e9bab48da43ab97e580a6f87 https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/virtgpu_cross_domain.c?format=TEXT
+DETAIL platform/external/minigbm virtgpu_cross_domain.c if ((params[param_supported_capset_ids].value & (1 << VIRTIO_GPU_CAPSET_CROSS_DOMAIN)) == 0) | args.cap_set_id = VIRTIO_GPU_CAPSET_CROSS_DOMAIN; | ctx_set_params[0].value = VIRTIO_GPU_CAPSET_CROSS_DOMAIN;
+SOURCE f90201e939e7ac0a28f7e6cb1769ad09516493e17250e9ce769366b39017c754 https://android.googlesource.com/platform/external/minigbm/+/refs/tags/android-15.0.0_r1/virtgpu_virgl.c?format=TEXT
+DETAIL platform/external/minigbm virtgpu_virgl.c // This comes from a combination of SwiftShader's VkPhysicalDeviceLimits::maxFramebufferWidth and | #define ANGLE_ON_SWIFTSHADER_MAX_TEXTURE_2D_SIZE 8192 | MIN(ANGLE_ON_SWIFTSHADER_MAX_TEXTURE_2D_SIZE, MESA_LLVMPIPE_MAX_TEXTURE_2D_SIZE) | struct virtio_transfers_params { | struct virtio_transfers_params *xfer_params) | // For virtio backends that do not support formats natively (e.g. multi-planar formats are not | // Only enable emulation on non-gbm virtio backends. | // combination is supported by the virtio backend. | // combination supported by the virtio backend. | width = ALIGN(width, MESA_LLVMPIPE_TILE_SIZE);
+INVENTORY_ONLY no boot, no verified complete BSP or grant to redistribute an image
