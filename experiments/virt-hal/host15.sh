@@ -24,6 +24,7 @@ fetch() {
 mkdir site
 fetch hardware/interfaces common/support/NativeHandle.cpp NativeHandle.cpp a571bf181d65f710d449a6605a129215f3575add52b47ddbd555cd3fcff2e763
 fetch prebuilts/clang/host/linux-x86 clang-r522817/include/c++/v1/__config_site site/__config_site 0abe5dbd76f116330d3ac6569d40bbb9bcabd41b2cfb2bc374a89bf16bd66859
+fetch prebuilts/clang/host/linux-x86 clang-r522817/include/x86_64-unknown-linux-gnu/c++/v1/__config_site site/__config_site f5ffe3b09de60442dd928301ad6c104111f72f7532ddc166d33dd4db0ded2dc3
 cat site/__config_site
 python3 - <<'PY'
 from pathlib import Path
@@ -34,13 +35,3 @@ assert n==1 and '&backend_virtgpu' in s
 p.write_text(s)
 PY
 git -C gbm diff
-git -c http.version=HTTP/1.1 clone -q --depth 1 -b android-15.0.0_r1 https://android.googlesource.com/platform/external/libcxx libcxx
-git -C libcxx rev-parse HEAD
-find libcxx -name '*config_site*'
-ls libcxx
-for arch in aarch64-linux-android aarch64-unknown-linux-android x86_64-unknown-linux-gnu; do
- curl -fsSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/refs/tags/android-15.0.0_r1/clang-r522817/include/$arch/c++/v1/__config_site?format=TEXT" | base64 -d > found || continue
- echo "$arch"
- sha256sum found
- grep -E 'ABI_NAMESPACE|ABI_VERSION|HARDENING' found
-done
