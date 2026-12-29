@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 sudo apt-get update -qq
-sudo apt-get install -y gcc-aarch64-linux-gnu qemu-system-arm flex bison libssl-dev libgnutls28-dev python3-pyelftools swig gdisk xxd
+sudo apt-get install -y gcc-aarch64-linux-gnu qemu-system-arm flex bison libssl-dev libgnutls28-dev python3-pyelftools swig gdisk xxd cpio
 git clone -q --depth 1 -b v2025.01 https://github.com/u-boot/u-boot.git fw
 test "$(git -C fw rev-parse HEAD)" = 6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
 curl -fsSL --retry 3 'https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/avbtool.py?format=TEXT' | base64 -d > avbtool.py
@@ -19,6 +19,7 @@ for pair in pass:7 fail:6; do
 done
 for f in root.bin pass.bin fail.bin; do xxd -i "$f"; done > fw/common/root.h
 cp gate.c fw/common/
+if [[ ${V4:-0} == 1 ]]; then echo 'CFLAGS_gate.o += -DPROBE_V4' >> fw/common/Makefile; fi
 echo 'obj-y += gate.o' >> fw/common/Makefile
 sed -i '/^\s*cli_init();/a\	extern void virt_gate(void); virt_gate();' fw/common/main.c
 export CROSS_COMPILE=aarch64-linux-gnu- SOURCE_DATE_EPOCH=1735689600
@@ -27,6 +28,7 @@ printf 'CONFIG_ANDROID_BOOT_IMAGE=y\nCONFIG_LIBAVB=y\nCONFIG_PARTITION_UUIDS=y\n
 make -C fw olddefconfig
 make -C fw -j4 >build.log
 cp fw/u-boot.bin assets/rom.bin
+if [[ ${V4:-0} == 1 ]]; then source v4.sh; exit 0; fi
 truncate -s 4M template.raw
 sgdisk --clear -U 11111111-2222-4333-8444-555555555555 -n 1:2048:+1M -c 1:boot -u 1:11111111-2222-4333-8444-555555555556 -n 2:4096:+1M -c 2:vbmeta -u 2:11111111-2222-4333-8444-555555555557 template.raw
 image() {

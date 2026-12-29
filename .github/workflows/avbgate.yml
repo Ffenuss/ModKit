@@ -14,13 +14,17 @@ jobs:
         with:
           persist-credentials: false
       - run: bash build.sh
+        env:
+          V4: ${{ contains(github.event.head_commit.message, '[v4-only]') && '1' || '0' }}
         working-directory: experiments/virt-hal/avbgate
-      - run: |
+      - if: "!contains(github.event.head_commit.message, '[v4-only]')"
+        run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
           cd experiments/qemu
           bash build.sh x86_64 > "$RUNNER_TEMP/build" 2>&1 || { tail -50 "$RUNNER_TEMP/build"; exit 1; }
-      - run: |
+      - if: "!contains(github.event.head_commit.message, '[v4-only]')"
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -40,7 +44,8 @@ jobs:
           zip -q base.apk classes.dex assets/*.raw assets/rom.bin lib/x86_64/libvirtprobe.so
           keytool -genkeypair -alias probe -keyalg RSA -keystore "$RUNNER_TEMP/test.p12" -storepass temporary -dname CN=Probe
           apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:temporary base.apk
-      - uses: reactivecircus/android-emulator-runner@v2
+      - if: "!contains(github.event.head_commit.message, '[v4-only]')"
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64

@@ -63,7 +63,11 @@ static AvbIOResult lock_state(AvbOps *o,bool *unlocked) {
     return AVB_IO_RESULT_OK;
 }
 static void gate(void) {
+    #ifdef PROBE_V4
+    const char *parts[]={"boot","init_boot","vendor_boot",NULL};
+#else
     const char *parts[]={"boot",NULL};
+#endif
     AvbSlotVerifyData *d=NULL;
     AvbOps ops={.read_from_partition=readpart,.get_size_of_partition=size_of,
         .get_unique_guid_for_partition=guid,.read_rollback_index=index_read,
@@ -78,6 +82,27 @@ static void gate(void) {
         AVB_HASHTREE_ERROR_MODE_RESTART_AND_INVALIDATE,&d);
     printf("LIBAVB result=%d floor=%llu\n",r,(unsigned long long)floor_index);
     if (r!=AVB_SLOT_VERIFY_RESULT_OK) { tx('0'+r); return; }
+#ifdef PROBE_V4
+    if (!d || d->num_loaded_partitions!=3 || d->num_vbmeta_images!=1 ||
+        d->rollback_indexes[0]!=9 || floor_index>=9) return;
+    unsigned seen=0;
+    for (int i=0;i<3;i++) {
+        AvbPartitionData *part=&d->loaded_partitions[i];
+        if (part->data_size<8192) return;
+        const u8 *b=part->data;
+        if (!strcmp(part->partition_name,"vendor_boot")) {
+            if (memcmp(b,"VNDRBOOT",8) || le32_to_cpu(*(u32 *)(b+8))!=4) return;
+            seen|=4;
+        } else {
+            if (memcmp(b,"ANDROID!",8) || le32_to_cpu(*(u32 *)(b+40))!=4) return;
+            if (!strcmp(part->partition_name,"boot")) seen|=1;
+            else if (!strcmp(part->partition_name,"init_boot")) seen|=2;
+            else return;
+        }
+        printf("V4 %s verified size=%lu\n",part->partition_name,(ulong)part->data_size);
+    }
+    if (seen==7) tx('V'); // verify only, never authorize an update
+#else
     if (!d || d->num_loaded_partitions!=1 || d->num_vbmeta_images!=1 ||
         strcmp(d->loaded_partitions[0].partition_name,"boot") ||
         d->loaded_partitions[0].data_size!=4096 ||
@@ -94,6 +119,7 @@ static void gate(void) {
     for (int i=0;i<32;i++) tx(rx());
     tx(d->rollback_indexes[0]);
     if (rx()=='C') printf("LEDGER acknowledged\n");
+#endif
 }
 void virt_gate(void) {
     gate();
