@@ -18,7 +18,7 @@ clone system/core core libutils libcutils libsystem libsync libvendorsupport
 clone system/libbase libbase include
 clone system/logging logging liblog
 clone hardware/libhardware hardware include_all
-clone external/libdrm libdrm include
+clone external/libdrm libdrm include android
 clone frameworks/native native libs
 clone system/libhidl hidl base transport
 clone system/libfmq fmq base include
@@ -43,6 +43,8 @@ for pkg in android.hidl.base@1.0 android.hidl.manager@1.0 android.hardware.graph
 done
 cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
 inc=(drm hdr core/{libutils/binder,libutils,libcutils,libsystem,libsync,libvendorsupport}/include core/libvendorsupport/include_llndk libbase/include logging/liblog/include hardware/include_all libdrm libdrm/include libdrm/include/drm native/libs/{binder/ndk/include_platform,nativebase/include,nativewindow/include,ui/include,gralloc/types/include,math/include,binder/include} hidl/{base,transport}/include fmq/base fmq/include hwb/include hal-src/common/support/include hal-src/graphics/mapper/stable-c/include)
+find . -name gralloc_handle.h -o -name ComposerResources.h
+inc+=(libdrm/android hal-src/graphics/composer/2.*/utils/*/include hal-src/graphics/composer/2.*/utils/include hardware/include_all/hardware)
 flags=(-std=c++17 -fPIC -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -DHWC2_INCLUDE_STRINGIFICATION -DHWC2_USE_CPP11 -DUSE_IMAPPER4_METADATA_API)
 for d in "${inc[@]}";do flags+=("-I$d");done
 mkdir objs
