@@ -15,7 +15,11 @@ jobs:
           persist-credentials: false
       - working-directory: experiments/virt-hal/swift
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          for attempt in 1 2; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" && break
+            sleep 8
+          done
+          grep -F 'Pkg.Revision = 27.2.12479018' "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
           bash build.sh
       - uses: actions/cache/save@v4
         with:
