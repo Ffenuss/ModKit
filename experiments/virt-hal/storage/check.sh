@@ -12,3 +12,6 @@ grep -F 'NetBpfLoad: success.' android.log
 grep -E 'cryptfs init_user0.*exited with status 0' android.log
 grep -E 'Initialized virtio_gpu|virtio_gpu.*scanouts' android.log
 grep -F "started service 'zygote' has pid" android.log
+grep -Ei "vendor.graphics.allocator|Service 'surfaceflinger'|SystemServer|system_server|abort message|renderD128|name=.card0|CANNOT LINK" android.log | cut -c1-350 | tail -40 || true
+if grep -E "Service 'vendor.graphics.allocator'.*(exited|received signal)|avc:.*hal_graphics_allocator_default.*(gpu_device|:device:)" android.log; then exit 1; fi
+grep -F "started service 'vendor.graphics.allocator' has pid" android.log
