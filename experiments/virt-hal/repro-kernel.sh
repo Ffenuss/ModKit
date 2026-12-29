@@ -13,11 +13,11 @@ sha256sum /usr/bin/{clang-18,ld.lld-18,pahole}
 df -h .
 src=kernel_common-3883774301afca050e47c8c864fcdc74ee0116ea
 for n in A B;do
- mkdir "$n"
- cp board.sh config.py virt.fragment "$n/"
- ln "$PWD/ack.tar.gz" "$n/ack.tar.gz"
+ mkdir fresh
+ cp board.sh config.py virt.fragment fresh/
+ ln "$PWD/ack.tar.gz" fresh/ack.tar.gz
  (
- cd "$n"
+ cd fresh
  sed '/^df -B1/,$d' board.sh | bash
  echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt.config' | sha256sum -c -
  cd "$src"
@@ -42,8 +42,19 @@ data=Path("arch/arm64/boot/Image").read_bytes()
 assert Path("certs/signing_key.x509").read_bytes() in data
 PY
  )
+ mv fresh "$n"
  df -h .
 done
 cmp A/$src/certs/signing_key.x509 B/$src/certs/signing_key.x509
+for n in A B;do
+ (cd "$n/$src"; find . -name '*.o' -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) >"$out/$n-objects.txt"
+done
+diff -u "$out/A-objects.txt" "$out/B-objects.txt" | head -35 || true
+python3 - "$src" <<'PY'
+import sys,pathlib
+a,b=(pathlib.Path(n,sys.argv[1],"arch/arm64/boot/Image").read_bytes() for n in "AB")
+delta=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+print("different bytes",len(delta),delta[:5],delta[-5:])
+PY
 cmp A/$src/arch/arm64/boot/Image B/$src/arch/arm64/boot/Image
 echo MATCH_KERNEL
