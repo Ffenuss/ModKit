@@ -24,8 +24,8 @@ cc -Isx/libsepol/cil/include -Isx/libsepol/include -Isx/libsepol/cil/include/sep
 python3 - <<'PY'
 from pathlib import Path
 pub=set(Path('public.cil').read_text().splitlines())
-delta=[s for s in Path('combined.cil').read_text().splitlines() if s not in pub]
-print("DELTA",len(delta),delta[:4])
+delta=[s for s in Path('combined.cil').read_text().splitlines() if s not in pub and not s.startswith(";")]
+print("DELTA",len(delta))
 Path("delta.cil").write_text("\n".join(delta)+"\n")
 PY
 ./version_policy -b public.cil -t delta.cil -n 202404 -o vendor.cil
