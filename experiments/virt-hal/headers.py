@@ -2,7 +2,7 @@
 import subprocess,sys,re,hashlib,urllib.request,urllib.error,base64
 from pathlib import Path
 roots={
-"fmq":["system/libfmq/include"],
+"fmq":["system/libfmq/base","system/libfmq/include","system/libfmq/base/include","system/libfmq/include_base"],
 
 "meminfo":["system/memory/libmeminfo/include"],
 "nativebase":["frameworks/native/libs/nativebase/include"],
@@ -20,6 +20,8 @@ roots={
 "hwbinder":["system/libhwbinder/include"],
 "android":["frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
 }
+bp="https://android.googlesource.com/platform/system/libfmq/+/refs/tags/android-15.0.0_r1/Android.bp?format=TEXT"
+print("FMQ", [s for s in base64.b64decode(urllib.request.urlopen(bp,timeout=12).read()).decode().splitlines() if "include" in s or "base" in s])
 for i in range(22):
     p=subprocess.run([sys.argv[1],"-std=c++17","-I.","-Iplatform","-Ihdr","-E","Main.cpp"],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     m=re.search("fatal error: '([a-zA-Z0-9_./-]+)' file not found",p.stderr)
