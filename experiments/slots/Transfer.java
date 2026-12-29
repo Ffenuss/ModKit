@@ -22,7 +22,7 @@ final class Transfer {
 
     byte[] bytes() throws Exception {
         String body=String.join("\n","MODKIT/1",pin.pkg,Long.toString(version),pin.cert,
-            pin.hash(version),pin.spec,name,wire)+"\n";
+            pin.hash(version),pin.declaration(version),name,wire)+"\n";
         byte[] encoded=(body+checksum(body)+"\n").getBytes(StandardCharsets.UTF_8);
         if (encoded.length>LIMIT) throw new IOException();
         return encoded;

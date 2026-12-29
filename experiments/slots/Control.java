@@ -100,7 +100,7 @@ public final class Control extends Screen {
     }
 
     private String key(long v, String id) {
-        return target+":"+pin.cert+":"+pin.spec+":"+CONTRACT+":"+id+":"+v+":"+pin.hash(v);
+        return target+":"+pin.cert+":"+pin.declaration(v)+":"+CONTRACT+":"+id+":"+v+":"+pin.hash(v);
     }
 
     private String saved(String id) {
@@ -109,7 +109,11 @@ public final class Control extends Screen {
     }
 
     private String preview(String id) {
-        try { return schema.summary(schema.decode(saved(id+".values"))); }
+        try {
+            String wire=saved(id+".values");
+            if(schema.match && key(1,id).equals(saved(id+".key"))) wire=schema.upgrade(wire);
+            return schema.summary(schema.decode(wire));
+        }
         catch (IllegalArgumentException e) { return null; }
     }
 
@@ -223,13 +227,20 @@ public final class Control extends Screen {
     }
 
     private void renew(String id,String name,long v) {
+        String before=snapshot(id);
+        boolean upgrade=schema.match;
         dialog = new AlertDialog.Builder(this).setTitle(id+" · "+name)
-            .setMessage("Версия 2 проверена. Перенести имя и настройки без запуска?")
+            .setMessage(upgrade ? "Проверена схема offline/3. Сохранить прежние параметры? Новые правила матча получат исходные значения. Запуск отдельно." : "Версия 2 проверена. Перенести имя и настройки без запуска?")
             .setNegativeButton("Отмена",null)
             .setPositiveButton("Подтвердить обновление", (d,w) -> {
-                if (archived(id) || v!=2 || verified()!=v || preview(id)==null || !name.equals(saved(id))
+                if (archived(id) || v!=2 || verified()!=v || upgrade!=schema.match || !before.equals(snapshot(id)) || preview(id)==null || !name.equals(saved(id))
                         || !key(1,id).equals(saved(id+".key"))) { render(); return; }
-                if (!records.edit().putString(id+".key",key(v,id)).commit()) { finish(); return; }
+                android.content.SharedPreferences.Editor write=records.edit();
+                if(upgrade){
+                    String old=saved(id+".values");
+                    write.putString(id+".offline2",old).putString(id+".values",schema.upgrade(old));
+                }
+                if (!write.putString(id+".key",key(v,id)).commit()) { finish(); return; }
                 render();
             }).show();
     }
@@ -244,7 +255,7 @@ public final class Control extends Screen {
         launching=true;
         try {
             startActivityForResult(new Intent(target+".v3."+id).setComponent(endpoint())
-                .putExtra("sha256",pin.hash(v)).putExtra("declaration",pin.spec)
+                .putExtra("sha256",pin.hash(v)).putExtra("declaration",pin.declaration(v))
                 .putExtra("identity",identity(id)).putExtra("settings",saved(id+".values"))
                 .putExtra("version",v).putExtra("name",name),1);
         } catch (RuntimeException e) {

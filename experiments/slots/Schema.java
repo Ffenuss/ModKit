@@ -17,7 +17,7 @@ public final class Schema {
             String[] args=p[2].split(",",-1);
             require(id.matches("[a-z][a-z0-9_]{0,15}"));
             if (type.equals("percent")) {
-                require(initial.equals("100") && Arrays.asList("100,200,10","50,150,50","50,200,50").contains(p[2]));
+                require(initial.equals("100") && Arrays.asList("100,200,10","100,200,100","50,150,50","50,200,50").contains(p[2]));
                 int end=Integer.parseInt(args[1]), step=Integer.parseInt(args[2]);
                 for(int i=Integer.parseInt(args[0]);i<=end;i+=step) options.add(Integer.toString(i));
             } else if (type.equals("int")) {
@@ -45,11 +45,13 @@ public final class Schema {
 
     public static final String WAVES="offline/1;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once";
     public static final String ARENA="offline/2;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once;incoming:percent:50,150,50:100:Входящий урон:Урон от башни:Арена;rate:percent:50,200,50:100:Скорость атаки:Частота выстрелов:Арена;move:percent:50,200,50:100:Передвижение:Скорость бега:Арена;cool:percent:50,150,50:100:Восстановление:Время до нового импульса:Арена;speed:percent:50,200,50:100:Темп:Скорость всей симуляции:Арена";
-    public final boolean waves,arena;
+    public static final String MATCH="offline/3;damage:int:100:200:10:100:percent:enabled;autoFight:bool:false;conflict:autoFight+damage.enabled;waveClear:confirm:session:once;incoming:percent:50,150,50:100:Входящий урон:Урон от башни:Арена;rate:percent:50,200,50:100:Скорость атаки:Частота выстрелов:Арена;move:percent:50,200,50:100:Передвижение:Скорость бега:Арена;cool:percent:50,150,50:100:Восстановление:Время до нового импульса:Арена;speed:percent:50,200,50:100:Темп:Скорость всей симуляции:Арена;hit:enum:Обычный,Парный:Обычный:Попадание:Парный удваивает второй удар:Матч;safe:bool:false,true:false:Неуязвимость:Тренировка без потери щита:Матч;points:percent:100,200,100:100:Очки:Только до конца боя:Матч;xp:percent:100,200,100:100:Опыт:Открывает карты в бою:Матч;magnet:bool:false,true:false:Магнит:Собирает кристаллы рядом:Матч;pair:bool:false,true:false:Две карты:Можно совместить ствол и броню:Матч;pause:bool:false,true:false:Пауза дрона:Только остановка движения:Матч";
+    public final boolean waves,arena,match;
     public final List<Field> fields;
     public Schema(String spec) {
-        require(spec!=null && spec.length()<=768);
-        arena=ARENA.equals(spec);
+        require(spec!=null && (spec.length()<=768 || MATCH.equals(spec)));
+        match=MATCH.equals(spec);
+        arena=match || ARENA.equals(spec);
         waves=arena || WAVES.equals(spec);
         if (waves) {
             // Only the pinned base policy is adapted. Actions never become fields.
@@ -60,7 +62,7 @@ public final class Schema {
                 +"auto:bool:false,true:false:Автобой:Удар при пропуске хода:Бой"+extra;
         }
         String[] parts=spec.split(";",-1);
-        require(parts.length>=2 && parts.length<=(arena?9:7) && parts[0].equals("v3"));
+        require(parts.length>=2 && parts.length<=(match?16:arena?9:7) && parts[0].equals("v3"));
         Set<String> unique=new HashSet<>();
         List<Field> parsed=new ArrayList<>();
         for (int i=1;i<parts.length;i++) {
@@ -77,7 +79,7 @@ public final class Schema {
             boolean boost="true".equals(values.get("enabled"));
             require(boost ? "false".equals(values.get("auto")) : "100".equals(values.get("percent")));
         }
-        StringBuilder out=new StringBuilder(arena?"offline/2":waves?"offline/1":"v3");
+        StringBuilder out=new StringBuilder(match?"offline/3":arena?"offline/2":waves?"offline/1":"v3");
         for (Field f:fields) {
             String v=values.get(f.id);
             require(f.choices.contains(v));
@@ -100,14 +102,22 @@ public final class Schema {
         return result;
     }
 
+    public String upgrade(String old){
+        require(match);
+        Map<String,String> values=new Schema(ARENA).decode(old);
+        for(Field f:fields) if(!values.containsKey(f.id)) values.put(f.id,f.initial);
+        return encode(values);
+    }
+
     public String summary(Map<String,String> values) {
         List<String> labels=new ArrayList<>();
         for (Field f:fields) {
             String value=values.get(f.id);
+            if(match && f.initial.equals(value)) continue;
             if (f.type.equals("bool")) {
                 if ("true".equals(value)) labels.add(f.title);
             } else labels.add((arena ? f.title+" " : "")+value+(f.type.equals("percent")?"%":f.type.equals("int") ? (f.id.equals("radius")?" px":" sp") : ""));
         }
-        return labels.isEmpty() ? "Все переключатели выключены" : String.join(" · ",labels);
+        return labels.isEmpty() ? (match?"Исходные правила":"Все переключатели выключены") : String.join(" · ",labels);
     }
 }
