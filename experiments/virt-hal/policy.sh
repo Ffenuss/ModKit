@@ -27,6 +27,26 @@ for m in public combined;do
 done
 awk 'NR==FNR{a[$0]=1;next}!($0 in a)' public.versioned combined.versioned >vendor.cil
 sha256sum public.versioned
-bash archives.sh
-bash reference.sh
 bash link-policy.sh
+test -s linked.bin
+if grep -Eh '^\(typepermissive ' public.versioned vendor.cil; then exit 1;fi
+dst=target/vendor/etc/selinux
+mkdir -p "$dst"
+cp public.versioned "$dst/plat_pub_versioned.cil"
+cp vendor.cil "$dst/vendor_sepolicy.cil"
+cat se/vendor/file_contexts bsp/sepolicy/file_contexts > "$dst/vendor_file_contexts"
+./checkfc linked.bin "$dst/vendor_file_contexts"
+printf '202404\n' >"$dst/plat_sepolicy_vers.txt"
+sha256sum "$dst"/* linked.bin full.bin checkfc version_policy > report/policy.txt
+cat report/policy.txt
+grep -A3 '<sepolicy>' ref/system/system/etc/vintf/compatibility_matrix.202404.xml || true
+python3 - <<'PY'
+from pathlib import Path
+import xml.etree.ElementTree as ET
+p=Path("target/vendor/etc/vintf/manifest.xml")
+doc=ET.parse(p)
+level=Path("target/vendor/etc/selinux/plat_sepolicy_vers.txt").read_text().strip()
+assert level==doc.getroot().get("target-level")
+ET.SubElement(ET.SubElement(doc.getroot(),"sepolicy"),"version").text=level+".0"
+doc.write(p)
+PY

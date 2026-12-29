@@ -8,18 +8,20 @@ for d in gbm hal-src site hidl-gen hostlib unique_fd.h NativeHandle.cpp ref; do 
  bash allocator15.sh
 )
 python3 vendor.py
+bash policy.sh
 grep 'unresolved' report/needed.txt | head -10 || true
 mkdir -p target/{odm,apex}
 export PATH="$PWD/ota/bin:$PATH"
 apexd_host --tool_path "$PWD/ota" --apex_path "$PWD/target/apex" --system_path "$PWD/ref/system/system" --product_path "$PWD/ref/product" --system_ext_path "$PWD/ref/system_ext" --vendor_path "$PWD/target/vendor" --odm_path "$PWD/target/odm" >report/apex.txt 2>&1
 test -s target/apex/apex-info-list.xml
+bash namespaces.sh
 args=(--dirmap "/vendor:$PWD/target/vendor")
 one=0
 checkvintf --check-one "${args[@]}" >report/vendor-only.txt 2>&1 || one=$?
 for p in apex odm; do args+=(--dirmap "/$p:$PWD/target/$p"); done
 for p in product system_ext system_dlkm; do args+=(--dirmap "/$p:$PWD/ref/$p"); done
 full=0
-checkvintf --check-compat "${args[@]}" --dirmap "/system:$PWD/ref/system/system" --property ro.product.first_api_level=35 >report/compat.txt 2>&1 || full=$?
+checkvintf --check-compat --kernel "6.6.30:$PWD/../virt-ack/virt.config" "${args[@]}" --dirmap "/system:$PWD/ref/system/system" --property ro.product.first_api_level=35 >report/compat.txt 2>&1 || full=$?
 echo "VENDOR_CHECK=$one SYSTEM_VENDOR=$full" | tee report/status.txt
 tail -12 report/vendor-only.txt
 tail -16 report/compat.txt
@@ -31,6 +33,7 @@ grep -iE 'error|incompatible' report/compat.txt | tail -8 || true
 awk '$3=="unresolved/APEX"{print $2}' report/needed.txt | sort -u | while read -r so;do
  echo "APEX_CANDIDATE $so $(find target/apex -name "$so" | head -2)"
 done | tee report/apex-deps.txt
+(cd target/vendor && find . -type f -print0 | sort -z | xargs -0 sha256sum) > report/installed.txt
 git -C hal-src rev-parse HEAD
 for item in system/sepolicy:ad1c4255c49d57fe885894a8b690c0dfd542100b external/swiftshader:86756f910f829bd2347dae22b33fda5158db464a;do
   repo=${item%:*}
