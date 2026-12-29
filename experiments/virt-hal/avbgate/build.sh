@@ -5,7 +5,7 @@ sudo apt-get install -y gcc-aarch64-linux-gnu qemu-system-arm flex bison libssl-
 git clone -q --depth 1 -b v2025.01 https://github.com/u-boot/u-boot.git fw
 test "$(git -C fw rev-parse HEAD)" = 6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
 curl -fsSL --retry 3 'https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/avbtool.py?format=TEXT' | base64 -d > avbtool.py
-sha256sum avbtool.py
+echo '78a50c8620985709f2e131cf948dcd66ecc43f09ed735e09d75751a7e21e4eb8  avbtool.py' | sha256sum -c -
 keys=$(mktemp -d)
 trap 'rm -f "$keys/root.pem" "$keys/other.pem"' EXIT
 for k in root other; do openssl genrsa -out "$keys/$k.pem" 4096; done

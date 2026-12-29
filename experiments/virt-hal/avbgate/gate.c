@@ -30,7 +30,7 @@ static AvbIOResult guid(AvbOps *o,const char *n,char *b,size_t len) {
 }
 static AvbIOResult readpart(AvbOps *o,const char *n,s64 off,size_t count,void *buf,size_t *got) {
     struct disk_partition p;
-    ALLOC_CACHE_ALIGN_BUFFER(u8,block,512);
+    u8 block[512] __aligned(128);
     *got=0;
     if (part_get_info_by_name(disk,n,&p)<0) return AVB_IO_RESULT_ERROR_NO_SUCH_PARTITION;
     if (p.start>disk->lba || p.size>disk->lba-p.start || p.size>8192)
