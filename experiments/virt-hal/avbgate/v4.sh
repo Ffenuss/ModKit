@@ -12,7 +12,7 @@ qemu-system-aarch64 -machine virt,secure=on,dumpdtb=virt.dtb -cpu cortex-a57 -m 
 python3 mkbootimg.py --header_version 4 --kernel pass.bin --output boot.img
 python3 mkbootimg.py --header_version 4 --ramdisk rd.cpio --output init_boot.img
 python3 mkbootimg.py --header_version 4 --vendor_ramdisk rd.cpio --dtb virt.dtb --vendor_boot vendor_boot.img
-truncate -s 10M assets/good.raw
+truncate -s 12M assets/good.raw
 args=()
 i=1
 for n in boot init_boot vendor_boot vbmeta; do
