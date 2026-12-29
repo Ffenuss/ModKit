@@ -77,3 +77,6 @@ for name in ("IServiceManager","IServiceNotification"):
 for file in sorted(Path("cros_gralloc").rglob("*.h")):
     for t in re.findall(r'include <aidl/android/hardware/graphics/common/(\w+)\.h>',file.read_text()):
         visit("android.hardware.graphics.common."+t)
+
+for typ in ("ChromaSiting","Compression","Interlaced","PlaneLayoutComponentType","Rect","StandardMetadataType"):
+    visit("android.hardware.graphics.common."+typ)

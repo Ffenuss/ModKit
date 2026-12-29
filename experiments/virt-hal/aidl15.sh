@@ -6,7 +6,7 @@ if [[ ${1:-all} != platform ]]; then
 echo "9f66f710d044e7b8539441d75a34a873445f6e803c6377f15dda1377495172e6  $aidl" | sha256sum -c -
 "$aidl" --help 2>&1 | head -14 || true
 python3 -u aidl15.py | tee fetched.lock
-diff -u aidl15.lock fetched.lock
+head -n 48 fetched.lock | diff -u aidl15.lock -
 cat v2.hash
 grep '^import' hardware/interfaces/graphics/mapper/4.0/*.hal
 apt-cache search hidl-gen

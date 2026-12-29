@@ -24,7 +24,7 @@ roots={
 "system":["system/core/libsystem/include","frameworks/native/libs/nativewindow/include"],
 "hardware":["hardware/libhardware/include_all"],
 "linux":["bionic/libc/kernel/uapi"],
-"aidlcommonsupport":["system/tools/aidl/aidl_to_ndk","system/tools/aidl/aidlcommonsupport/include","frameworks/native/libs/binder/ndk/include_cpp"],
+"aidlcommonsupport":["hardware/interfaces/common/support/include","hardware/interfaces/common/aidl/aidl_api","hardware/interfaces/common/aidl/support/include","system/tools/aidl/aidl_to_ndk","system/tools/aidl/aidlcommonsupport/include","frameworks/native/libs/binder/ndk/include_cpp"],
 "gralloctypes":["frameworks/native/libs/gralloc/types/include"],
 "hwbinder":["system/libhwbinder/include"],
 "android":["frameworks/native/libs/binder/ndk/include_platform","frameworks/native/libs/nativewindow/include-private","frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
@@ -39,7 +39,7 @@ for row in Path("extra.lock").read_text().splitlines():
     dst.parent.mkdir(parents=True,exist_ok=True)
     dst.write_bytes(data)
 
-roots.update({"ui":["frameworks/native/libs/ui/include"],"vndk":["frameworks/native/libs/nativewindow/include"],"sync":["system/core/libsync/include"],"nativewindow":["frameworks/native/libs/nativewindow/include"],"android-base":["system/libbase/include"]})
+roots.update({"apex":["frameworks/native/libs/nativewindow/include"],"ui":["frameworks/native/libs/ui/include"],"vndk":["frameworks/native/libs/nativewindow/include"],"sync":["system/core/libsync/include"],"nativewindow":["frameworks/native/libs/nativewindow/include"],"android-base":["system/libbase/include"]})
 from concurrent.futures import ThreadPoolExecutor
 def obtain(name):
     if name.startswith("graphics-"):name="system/"+name
@@ -57,6 +57,8 @@ def obtain(name):
         dst.write_bytes(data)
         return True
     return False
+for n in ("android/hardware_buffer.h","android/data_space.h","hardware/hardware.h","hardware/gralloc.h"):
+    obtain(n)
 seen=set()
 for i in range(12):
     missing=set()
