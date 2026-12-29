@@ -43,9 +43,15 @@ if [[ $status == 0 ]]; then
     echo SOURCE "$src"
     "$cxx" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
   done
+  core=()
+  for unit in drv drv_array_helpers drv_helpers dumb_driver virtgpu virtgpu_cross_domain virtgpu_virgl; do
+    if "${cxx%++}" -std=gnu11 -fPIC -D_GNU_SOURCE=1 -D_FILE_OFFSET_BITS=64 -Igbm -Iplatform -c "gbm/$unit.c"; then
+      core+=("$unit.o")
+    else status=1; fi
+  done
   sha256sum *.o
   nm -uC *.o >>imports.txt
-  "$cxx" -Wl,--error-limit=0 combined.o $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  "$cxx" -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
   readelf -h -d allocator-service
 fi
 exit "$status"
