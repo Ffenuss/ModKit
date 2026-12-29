@@ -69,6 +69,8 @@ done
 curl -fLsS --retry 2 --max-time 180 https://ci.android.com/builds/submitted/17174557/aosp_cf_x86_64_only_phone-userdebug/latest/raw/otatools.zip -o ota.zip
 echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  ota.zip' | sha256sum -c -
 unzip -oq ota.zip -d ota
+export PATH="$PWD/ota/bin:$PATH"
+command -v fec
 unzip -j sdk.zip '*/system.img'
 dd if=system.img bs=1M skip=2 count=1544 of=super.raw status=none
 mkdir partitions
