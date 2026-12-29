@@ -64,6 +64,11 @@ grep -E 'CONFIG_DRM(=|_VIRTIO_GPU)' virt-v1.config || true
 grep -E 'dri/|gpu' ref/system/system/etc/ueventd.rc ref/vendor/etc/ueventd.rc || true
 readelf -d A/allocator-service | grep NEEDED
 strings A/allocator-service | grep -E '(/dev/dri|failed to|Failed to)' | head -25 || true
+grep -E 'CONFIG_VIRTIO_CONSOLE|CONFIG_HVC' virt-v1.config || true
+grep -E 'console_device|ttyAMA|hvc[0-9]|/dev/console|/system/bin/logcat' ref/{system/system,vendor}/etc/selinux/*file_contexts || true
+grep -E 'ro.debuggable|ro.build.type' ref/system/system/build.prop
+find ref -iname 'lib*egl*.so' -o -name '*GLES*.so' -o -name '*swiftshader*' -o -name '*angle*.so'
+grep -A16 '^service console ' ref/system/system/etc/init/hw/init.rc || true
 bash -eu -o pipefail vendor-only.sh
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
 sha256sum target/vendor/etc/fstab.virt
