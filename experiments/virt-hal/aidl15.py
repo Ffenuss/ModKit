@@ -32,3 +32,5 @@ def visit(name):
         visit(dep)
 for t in ("AllocationResult","BufferDescriptorInfo"):
     visit("android.hardware.graphics.allocator."+t)
+
+get("system/core","libvendorsupport/include_llndk/android/llndk-versioning.h",Path("platform/android/llndk-versioning.h"))

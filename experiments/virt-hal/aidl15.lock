@@ -5,3 +5,4 @@ INPUT ffe29e599d317f119573fc19587131c3bb0eb7cdd690a722b73f1f8fbf0e482e hardware/
 INPUT cae3fa66ee695a65306bdd54e41fafe221a859d1d1916c935946af7d8bab12c2 hardware/interfaces graphics/common/aidl/aidl_api/android.hardware.graphics.common/5/android/hardware/graphics/common/BufferUsage.aidl
 INPUT b10c41ad30106c340765e35cb1046284cd900c37faa39e3bac41796d3cba15b4 hardware/interfaces graphics/common/aidl/aidl_api/android.hardware.graphics.common/5/android/hardware/graphics/common/ExtendableType.aidl
 INPUT 43454a3da125acd65e9b78b1b0300fb454b8085ab6d483b12ccc0c54b4e1ed36 hardware/interfaces graphics/common/aidl/aidl_api/android.hardware.graphics.common/5/android/hardware/graphics/common/PixelFormat.aidl
+INPUT b1b626909baf2fb45bbfcfb9f3482272309733c7d4caf8879942f7f21580921e system/core libvendorsupport/include_llndk/android/llndk-versioning.h
