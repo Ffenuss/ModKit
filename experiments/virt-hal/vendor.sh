@@ -47,6 +47,11 @@ git -C sepolicy show HEAD:vendor/file_contexts | grep -E 'hal_graphics_(composer
 test "$one" = 0
 test "$full" = 0
 bash boot-parts.sh
+if [[ ${PARTS_ONLY:-false} == true ]];then
+  bash verify-parts.sh
+  echo 'OFFLINE component test only. No boot.img, vbmeta or installed disk.'
+  exit 0
+fi
 bash avb-virt.sh
 for gate in etc/selinux/vendor_sepolicy.cil etc/selinux/vendor_file_contexts etc/fstab.virt lib64/egl;do
   if [[ ! -e target/vendor/$gate ]]; then echo "BLOCKED $gate";fi

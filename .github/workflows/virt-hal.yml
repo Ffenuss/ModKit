@@ -18,8 +18,13 @@ jobs:
         with:
           persist-credentials: false
       - run: bash kernel-config.sh
+        if: "!contains(github.event.head_commit.message, '[parts]')"
+      - if: contains(github.event.head_commit.message, '[parts]')
+        run: sudo apt-get update -qq && sudo apt-get install -y gdisk cpio lz4 && bash config-only.sh
       - run: bash composer.sh
       - run: bash vendor.sh
+        env:
+          PARTS_ONLY: ${{ contains(github.event.head_commit.message, '[parts]') }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
