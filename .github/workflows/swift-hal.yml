@@ -1,0 +1,17 @@
+name: ARM64 Android SwiftShader
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/swift/**','.github/workflows/swift-hal.yml']
+permissions:
+  contents: read
+jobs:
+  swift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/swift
+        run: bash build.sh
