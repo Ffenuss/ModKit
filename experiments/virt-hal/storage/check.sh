@@ -1,6 +1,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/../fulldisk"
+trap 'grep -Ei "virt-crashlog|hvc0|virtio_console|avc: .*shell" android.log | cut -c1-280 | head -20 || true' EXIT
 bash test.sh
+# Never upload raw logcat. Only display selected graphics and system diagnostics.
+adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
+trace="$RUNNER_TEMP/guest-trace"
+wc -c "$trace"
+sha256sum "$trace"
+grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
+test -s "$trace"
 grep -Ei 'keymint|keystore2.*(signal|exited)|mount_all|fs_mgr|bpfload|netbpfload|/data/apex|user0|failed to mount|tethering|CANNOT LINK|keystore2/src|sharedsecret|binder transaction error|apexd.status|secureclock|keystore2: |vendor.keymint|reboot:|ro.crypto|avc: *denied' android.log | cut -c1-250 | head -120 || true
 grep -Ei 'metadata_encryption|keymaster|keymint|vold:|keystore2:|/data/.*(failed|failure)|crypto|avc: *denied|/dev/block/vda11|bpfloader' android.log | sed -n '1,85p' | cut -c1-295 || true
 grep -iE 'mount_all|by-name/userdata|vda11|encryptFstab|cryptfs|keymint|gatekeeper|keymaster|decompress|com.android.tethering|bpfload|apexd.status|avc: denied|SystemServer|zygote|powerctl|reboot:|metadata encryption|fscrypt|device-mapper: default-key' android.log | cut -c1-290 | tail -150 || true
