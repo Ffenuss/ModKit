@@ -6,7 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
+  composer:
+    if: contains(github.event.head_commit.message, '[composer15]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/virt-hal
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash composer.sh
   hal:
+    if: "!contains(github.event.head_commit.message, '[composer15]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -38,7 +51,7 @@ jobs:
             experiments/virt-hal/imports.txt
             experiments/virt-hal/service-*.txt
   reference:
-    if: "!contains(github.event.head_commit.message, '[aidl15]')"
+    if: "!contains(github.event.head_commit.message, '[aidl15]') && !contains(github.event.head_commit.message, '[composer15]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
