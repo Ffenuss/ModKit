@@ -19,7 +19,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           python3 -m venv "$RUNNER_TEMP/tools"
           source "$RUNNER_TEMP/tools/bin/activate"
-          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          pip install Pillow==12.1.1 meson==1.5.2 ninja==1.11.1.1 packaging==24.2
           cd ../qemu && bash build.sh x86_64
       - name: Guest OS
         working-directory: experiments/linux-surface
@@ -43,14 +43,14 @@ jobs:
           api-level: 29
           arch: x86_64
           disable-animations: true
-          script: cd experiments/linux-surface && python3 test.py 29
+          script: cd experiments/linux-surface && "$RUNNER_TEMP/tools/bin/python" test.py 29
       - name: Android 35 two live guests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: cd experiments/linux-surface && python3 test.py 35
+          script: cd experiments/linux-surface && "$RUNNER_TEMP/tools/bin/python" test.py 35
       - uses: actions/upload-artifact@v4
         if: always()
         with:

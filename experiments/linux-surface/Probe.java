@@ -125,6 +125,7 @@ public final class Probe extends Activity {
                 "-drive","if=none,id=d,format=raw,file=state.raw","-device","virtio-blk-device,drive=d",
                 "-kernel","../Image","-initrd","../init.cpio","-append","console=ttyAMA0 loglevel=4 panic=-1 -- "+id);
             proc=pb.directory(dir).redirectErrorStream(true).start();
+            Log.i(TAG,"SPAWN "+id);
             guest=new BufferedReader(new InputStreamReader(proc.getInputStream()));
         }
         void kill(){if(proc.isAlive())proc.destroyForcibly();}

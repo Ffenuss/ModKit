@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-import sys,re,subprocess,time,struct,threading
+import sys,re,subprocess,time,threading,io
+from PIL import Image
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -48,15 +49,23 @@ def observe(n,expected):
         frames[name]=(color,fb)
     assert state==expected,(state,expected)
     time.sleep(.18)
-    raw=subprocess.check_output(["adb","exec-out","screencap"])
-    w,h,fmt=struct.unpack_from("<III",raw)
-    offset=len(raw)-4*w*h
-    assert fmt in (1,2) and offset in (12,16)
+    # Verify and retain the same lossless compositor capture. Raw screencap
+    # metadata varies by Android version and display configuration.
+    for attempt in range(3):
+        png=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
+        try:
+            with Image.open(io.BytesIO(png)) as image:
+                image.verify()
+            rgb=Image.open(io.BytesIO(png)).convert("RGB")
+            break
+        except (OSError,SyntaxError) as exc:
+            print("capture error",len(png),exc,flush=True)
+            if attempt==2:raise
     for name,(color,_) in frames.items():
-        x,y=coords[name]
-        pos=offset+4*(y*w+x)
-        assert raw[pos:pos+3].hex()==color,(name,raw[pos:pos+3].hex(),color)
-    (out/f"{api}-{total}.png").write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
+        actual=bytes(rgb.getpixel(coords[name])).hex()
+        assert actual==color,(name,actual,color)
+        print("COMPOSITOR",api,total,name,actual,flush=True)
+    (out/f"{api}-{total}.png").write_bytes(png)
 
 assert sh("getprop","ro.build.version.sdk")==api
 assert "Success" in adb("install","-R","probe.apk")
@@ -91,9 +100,10 @@ try:
     wait("STOPPED",2)
     assert not rss()
     tap(power)
-    time.sleep(.2)
+    wait("SPAWN A",3)
     tap(power)
-    wait("STOPPED",3)
+    last=wait("STOPPED",3)
+    assert last.count("REAPED A")==3 and last.count("REAPED B")==last.count("SPAWN B")
     assert not rss()
     print("SURFACE_OK",api,flush=True)
 finally:
