@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.waveskit.control" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <uses-permission android:name="dev.modkit.waveskit.game.SELECT"/>
+  <queries><package android:name="dev.modkit.waveskit.game"/></queries>
+  <application android:allowBackup="false" android:icon="@drawable/manager" android:label="ModKit · Волны" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".Control" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
