@@ -11,8 +11,7 @@ grep -c neverallow "$plat/plat_sepolicy.cil"
 ota/bin/secilc -m -M true -G -c 30 -o linked.bin -f linked.fc "$plat/plat_sepolicy.cil" "$plat/mapping/202404.cil" "${extra[@]}" public.versioned vendor.cil
 sha256sum linked.bin
 sed -n '113,145p' sx/libselinux/src/Makefile
-make -C sx/libselinux/src -j4 LABEL_BACKEND_ANDROID=y LABEL_BACKEND_ANDROIDT=y USE_PCRE2=y libselinux.a >labels.log
-cc -Isx/libsepol/include -Isx/libselinux/include se/tools/checkfc.c sx/libselinux/src/libselinux.a sx/libsepol/src/libsepol.a -lpcre2-8 -o checkfc
+cc -DBUILD_HOST -DNO_MEDIA_BACKEND -DNO_DB_BACKEND -DNO_X_BACKEND -DUSE_PCRE2 -DPCRE2_CODE_UNIT_WIDTH=8 -D_GNU_SOURCE -Isx/libsepol/include -Isx/libselinux/include -Isx/libselinux/src se/tools/checkfc.c sx/libselinux/src/{callbacks,freecon,label,label_file,label_backends_android,regex,label_support,matchpathcon,setrans_client,sha1,booleans}.c sx/libsepol/src/libsepol.a -lpcre2-8 -o checkfc
 sed -n '448,468p' se/tools/checkfc.c
 ./checkfc linked.bin bsp/sepolicy/file_contexts
 ./checkfc -s linked.bin "$plat/plat_service_contexts"
