@@ -34,3 +34,7 @@ assert n==1 and '&backend_virtgpu' in s
 p.write_text(s)
 PY
 git -C gbm diff
+git -c http.version=HTTP/1.1 clone -q --depth 1 -b android-15.0.0_r1 https://android.googlesource.com/platform/external/libcxx libcxx
+git -C libcxx rev-parse HEAD
+find libcxx -name '*config_site*'
+grep -nE 'config_site|ABI_NAMESPACE|ABI_VERSION|HARDENING' libcxx/Android.bp
