@@ -35,3 +35,15 @@ assert n==1 and '&backend_virtgpu' in s
 p.write_text(s)
 PY
 git -C gbm diff
+
+dir=gbm/cros_gralloc/mapper_stablec
+ls "$dir"
+cat "$dir/Android.bp"
+grep -E '^#include|AIMapper|ANDROID_HAL' "$dir"/*cpp
+git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none --sparse -q -b android-15.0.0_r1 https://android.googlesource.com/platform/hardware/interfaces hal-src
+git -C hal-src sparse-checkout set graphics/mapper/stable-c
+git -C hal-src rev-parse HEAD
+cd hal-src/graphics/mapper/stable-c
+find . -type f
+cat Android.bp
+ls /dev/dri /dev/dma_heap || true
