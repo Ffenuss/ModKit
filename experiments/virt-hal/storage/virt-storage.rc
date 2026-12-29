@@ -10,3 +10,16 @@ on fs
 
 on late-fs
     mount_all /vendor/etc/fstab.virt --late
+
+# Disposable userdebug VM only. hvc0 is a QEMU file sink, never a socket.
+# Fixed noninteractive command. No input, no adb, no shell prompt.
+service virt-crashlog /system/bin/sh -c "exec /system/bin/logcat -b crash -b main -b system -v threadtime </dev/null"
+    disabled
+    oneshot
+    console hvc0
+    user shell
+    group shell log
+    seclabel u:r:shell:s0
+
+on property:ro.debuggable=1 && property:init.svc.logd=running
+    start virt-crashlog

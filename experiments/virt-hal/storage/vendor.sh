@@ -29,6 +29,7 @@ bash reference.sh
 mkdir -p images report/public
 # Exact GPT numbers from fulldisk/disk.py. No new allow rules.
 cat >> bsp/sepolicy/file_contexts <<'CTX'
+/dev/hvc0 u:object_r:console_device:s0
 /dev/dri u:object_r:gpu_device:s0
 /dev/dri/card0 u:object_r:gpu_device:s0
 /dev/dri/renderD128 u:object_r:gpu_device:s0
@@ -67,6 +68,8 @@ strings A/allocator-service | grep -E '(/dev/dri|failed to|Failed to)' | head -2
 grep -E 'CONFIG_VIRTIO_CONSOLE|CONFIG_HVC' virt-v1.config || true
 grep -E 'console_device|ttyAMA|hvc[0-9]|/dev/console|/system/bin/logcat' ref/{system/system,vendor}/etc/selinux/*file_contexts || true
 grep -E 'ro.debuggable|ro.build.type' ref/system/system/build.prop
+find ref -iname '*vulkan*so' -o -iname '*swiftshader*'
+readelf -d ref/system/system/lib64/libEGL_angle.so | grep NEEDED
 find ref -iname 'lib*egl*.so' -o -name '*GLES*.so' -o -name '*swiftshader*' -o -name '*angle*.so'
 grep -A16 '^service console ' ref/system/system/etc/init/hw/init.rc || true
 bash -eu -o pipefail vendor-only.sh
