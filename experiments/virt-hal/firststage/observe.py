@@ -48,4 +48,4 @@ for name,off,expect in [('wrong',256000,b'5'),('kernel',2048,b'3'),('init',19865
             p.kill()
             p.wait()
             print(name,'elapsed_s',time.monotonic()-start,'peak_sample_kib',peak)
-            print(log.read_text(errors='replace')[-5000:])
+            print(log.read_text(errors='replace')[-65000 if not off else -1100:])

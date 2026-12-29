@@ -42,7 +42,7 @@ static void handoff(AvbSlotVerifyData *d) {
     memcpy((void *)0x50000000,vendor,vr);
     memcpy((void *)(0x50000000UL+vr),init,rd);
     char args[2048],cmd[100];
-    int len=snprintf(args,sizeof(args),"console=ttyAMA0,115200 earlycon=pl011,0x9000000 loglevel=7 panic=0 androidboot.hardware=virt androidboot.console=ttyAMA0 %s",d->cmdline?d->cmdline:"");
+    int len=snprintf(args,sizeof(args),"console=ttyAMA0,115200 earlycon=pl011,0x9000000 keep_bootcon loglevel=8 panic=0 androidboot.hardware=virt androidboot.console=ttyAMA0 %s",d->cmdline?d->cmdline:"");
     if (len<0 || len>=sizeof(args) || env_set("bootargs",args)) { printf("handoff refused at %d\n",__LINE__); return; }
     snprintf(cmd,sizeof(cmd),"booti 42000000 50000000:%x 49000000",vr+rd);
     // Read-only trial: no commit capability requested. Host closes its
