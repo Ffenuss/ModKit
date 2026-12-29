@@ -70,6 +70,7 @@ if [[ $status == 0 ]]; then
   readelf -W --dyn-syms allocator-service > service-imports.txt
   sha256sum *.o ref/system/system/lib64/libc++.so "${libs[@]}" > service-hashes.txt
   if nm allocator-service | grep backend_mock; then exit 1; fi
+  source mapper15.sh
   exit "$status"
 fi
 exit "$status"

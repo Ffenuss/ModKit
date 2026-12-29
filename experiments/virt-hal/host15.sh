@@ -43,7 +43,9 @@ grep -E '^#include|AIMapper|ANDROID_HAL' "$dir"/*cpp
 git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none --sparse -q -b android-15.0.0_r1 https://android.googlesource.com/platform/hardware/interfaces hal-src
 git -C hal-src sparse-checkout set graphics/mapper/stable-c
 git -C hal-src rev-parse HEAD
-cd hal-src/graphics/mapper/stable-c
-find . -type f
-cat Android.bp
+test "$(git -C hal-src rev-parse HEAD)" = 488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6
+cat hal-src/graphics/mapper/stable-c/imapper.map.txt
+grep '^#include' hal-src/graphics/mapper/stable-c/implutils/include/android/hardware/graphics/mapper/utils/*.h | cut -d: -f2 | sort -u
 ls /dev/dri /dev/dma_heap || true
+curl -fsSL --retry 3 'https://android.googlesource.com/platform/system/libbase/+/refs/tags/android-15.0.0_r1/include/android-base/unique_fd.h?format=TEXT' | base64 -d >unique_fd.h
+sha256sum unique_fd.h
