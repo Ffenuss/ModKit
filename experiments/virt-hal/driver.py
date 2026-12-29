@@ -30,7 +30,7 @@ roots={
 "android":["frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
 }
 
-roots.update({"xf86drm.h":["external/libdrm/."],"xf86drmMode.h":["external/libdrm/."],"drm":["external/libdrm/include"],"gralloc":["hardware/libhardware/include_all"],"android":["frameworks/native/libs/nativewindow/include"]})
+roots.update({"sync":["system/core/libsync/include","system/core/libsync/include_ndk","system/core/libsync/include_private","system/core/libsync/include_legacy","frameworks/native/libs/sync/include"],"xf86drm.h":["external/libdrm/."],"xf86drmMode.h":["external/libdrm/."],"drm":["external/libdrm/include"],"gralloc":["hardware/libhardware/include_all"],"android":["frameworks/native/libs/nativewindow/include"]})
 seen=set()
 for i in range(14):
     todo=set()
@@ -47,8 +47,8 @@ for i in range(14):
             try:
                 url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
                 data=base64.b64decode(urllib.request.urlopen(url,timeout=15).read(),validate=True)
-            except OSError:continue
-            if data.startswith(b".."):continue
+            except OSError as e:print(url,e);continue
+            if data.startswith(b".."):print(data);continue
             print("EXTRA",hashlib.sha256(data).hexdigest(),root,name)
             dst=Path("platform",name)
             dst.parent.mkdir(parents=True,exist_ok=True)

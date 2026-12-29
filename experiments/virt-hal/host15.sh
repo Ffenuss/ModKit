@@ -15,3 +15,4 @@ git -c http.version=HTTP/1.1 clone --depth 1 -q -b android-15.0.0_r1 https://and
 git -C gbm rev-parse HEAD
 test "$(git -C gbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
 find gbm/cros_gralloc -type f | sort
+head -140 gbm/Android.bp
