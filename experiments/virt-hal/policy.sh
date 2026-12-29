@@ -21,16 +21,12 @@ make -C sx/libsepol/src -j4 libsepol.a >make.log
 find sx -path '*/cil/android.h'
 cc -Isx/libsepol/cil/include -Isx/libsepol/include -Isx/libsepol/cil/include/sepol se/tools/version_policy.c sx/libsepol/src/libsepol.a -o version_policy
 ./version_policy -h || true
-python3 - <<'PY'
-from pathlib import Path
-pub=set(Path('public.cil').read_text().splitlines())
-delta=[s for s in Path('combined.cil').read_text().splitlines() if s not in pub and not s.startswith(";")]
-print("DELTA",len(delta))
-Path("delta.cil").write_text("\n".join(delta)+"\n")
-PY
-./version_policy -b public.cil -t delta.cil -n 202404 -o vendor.cil
-grep hal_graphics_composer_default vendor.cil | head
-sed -n '778,785p' vendor.cil | cut -c1-240
+for m in public combined;do
+  awk 'NR==FNR{a[$0]=1;next}!($0 in a)&&!/^;/' mask.cil "$m.cil" >"$m.raw"
+  ./version_policy -b public.raw -t "$m.raw" -n 202404 -o "$m.versioned"
+done
+awk 'NR==FNR{a[$0]=1;next}!($0 in a)' public.versioned combined.versioned >vendor.cil
+sha256sum public.versioned
 bash archives.sh
 bash reference.sh
 bash link-policy.sh
