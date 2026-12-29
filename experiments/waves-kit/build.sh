@@ -28,7 +28,8 @@ package_apk(){
     "$BT/aapt2" link -I "$sdk" --manifest "$dir/AndroidManifest.xml" -o "$dir/base.apk" "$tmp/res.zip"
     zip -jq "$dir/base.apk" "$dir/classes.dex"
     "$BT/zipalign" -f 4 "$dir/base.apk" "$dir/aligned.apk"
-    "$BT/apksigner" sign --v2-signing-enabled true --v3-signing-enabled true --ks "$ks" --ks-pass env:TEST_PASS --out "$3" "$dir/aligned.apk"
+    "$BT/apksigner" sign --v2-signing-enabled true --v3-signing-enabled true --ks "$ks" --ks-pass env:TEST_PASS --out "$dir/signed.apk" "$dir/aligned.apk"
+    cp "$dir/signed.apk" "$3"
     "$BT/zipalign" -c 4 "$3"
 }
 compile game "$tmp"/{Certificate,Rules,Main,Variant,Arena,Track,Match,Schema}.java

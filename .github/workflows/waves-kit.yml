@@ -56,6 +56,7 @@ jobs:
         working-directory: experiments/waves-kit/kit
         run: |
           sha256sum -c SHA256SUMS
+          ls -la . ../screens
           test "$(ls -A | wc -l)" = 7
           test "$(ls ../screens/*.png | wc -l)" = 14
           wc -c *
