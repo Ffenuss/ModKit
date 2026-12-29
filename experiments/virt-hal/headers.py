@@ -20,8 +20,15 @@ roots={
 "hwbinder":["system/libhwbinder/include"],
 "android":["frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
 }
-bp="https://android.googlesource.com/platform/system/libfmq/+/refs/tags/android-15.0.0_r1/Android.bp?format=TEXT"
-print("FMQ", [s for s in base64.b64decode(urllib.request.urlopen(bp,timeout=12).read()).decode().splitlines() if "include" in s or "base" in s])
+for row in Path("extra.lock").read_text().splitlines():
+    sha,root,name=row.split()
+    org,repo,base=root.split("/",2)
+    url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
+    data=base64.b64decode(urllib.request.urlopen(url,timeout=15).read(),validate=True)
+    if hashlib.sha256(data).hexdigest()!=sha:raise ValueError(name)
+    dst=Path("platform",name)
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    dst.write_bytes(data)
 for i in range(22):
     p=subprocess.run([sys.argv[1],"-std=c++17","-I.","-Iplatform","-Ihdr","-E","Main.cpp"],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     m=re.search("fatal error: '([a-zA-Z0-9_./-]+)' file not found",p.stderr)

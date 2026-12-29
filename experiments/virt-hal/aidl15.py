@@ -69,3 +69,7 @@ for file in sorted(Path("platform/utils").glob("*.h")):
     if target=="../../binder/include/utils/"+file.name:
         get("system/core","libutils/binder/include/utils/"+file.name,file)
 get("system/libhidl","base/include/hidl/HidlInternal.h",Path("platform/hidl/HidlInternal.h"))
+
+for name in ("IServiceManager","IServiceNotification"):
+    f="manager/1.0/"+name+".hal"
+    get("system/libhidl","transport/"+f,Path("transport",f))
