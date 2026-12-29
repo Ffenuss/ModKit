@@ -40,7 +40,9 @@ def inspect(file,pkg,version,policy=None):
     print("KIT_AUDIT",apk.name,apk.stat().st_size,digest,pkg,version,"SDK 29..35 target, DEX-only, cert",cert)
     if policy:
         guard,=xml.findall("permission")
-        assert guard.get(a+"name")==permission and guard.get(a+"protectionLevel")=="signature"
+        level=guard.get(a+"protectionLevel")
+        print("GUARD",guard.get(a+"name"),level)
+        assert guard.get(a+"name")==permission and (level=="signature" or int(level,0)==2),guard.attrib
         entry=activities[".Variant"]
         assert entry.get(a+"permission")==permission and entry.get(a+"exported")=="true"
         data,=entry.findall("meta-data")
