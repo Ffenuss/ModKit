@@ -1,0 +1,8 @@
+ModKit Waves test kit
+Copyright 2026 ModKit contributors
+Derived from Ffenuss/ModKit 12298ca803bb4b66c9199831ba52f00cd56941e5.
+See COMMIT for the exact distribution source. The dedicated build changes application IDs,
+navigation, resources and the pinned catalog. Source: experiments/waves-kit/stage.py.
+Manager and shared schema: Apache-2.0. Offline exercise sources marked MIT: MIT.
+Android platform classes are provided by the device. This package contains only the
+two test applications, documentation, identifiers and checksums. No third-party game assets.

@@ -1,0 +1,81 @@
+name: Waves kit acceptance
+on:
+  push:
+    branches: [experiment/waves-kit-12298ca]
+    paths: ['experiments/waves-kit/**','.github/workflows/waves-kit.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: JVM rules, coexistence fixture and signed pair
+        working-directory: experiments/offline-rules
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+          bash test.sh
+          bash build.sh
+          bash ../waves-kit/build.sh
+          sudo chmod 666 /dev/kvm
+      - name: API 29 clean
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          avd-name: kit29clean
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd experiments/waves-kit && python3 ui.py 29 clean
+      - name: API 35 clean
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          avd-name: kit35clean
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd experiments/waves-kit && python3 ui.py 35 clean
+      - name: API 35 upgrade
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          avd-name: kit35upgrade
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd experiments/waves-kit && python3 ui.py 35 upgrade
+      - name: Check exact shipping files
+        working-directory: experiments/waves-kit/kit
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(ls -A | wc -l)" = 7
+          test "$(ls ../screens/*.png | wc -l)" = 14
+          wc -c *
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Waves-UI
+          path: experiments/waves-kit/screens/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModKit-Waves-1.0
+          path: |
+            experiments/waves-kit/kit/ModKit-Waves-1.0.apk
+            experiments/waves-kit/kit/Waves-2.0.apk
+            experiments/waves-kit/kit/README-RU.txt
+            experiments/waves-kit/kit/LICENSE
+            experiments/waves-kit/kit/NOTICE
+            experiments/waves-kit/kit/COMMIT
+            experiments/waves-kit/kit/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
