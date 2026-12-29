@@ -5,7 +5,7 @@ sha256sum ref/system/system/etc/vintf/compatibility_matrix.202404.xml
 find ota/bin -iname '*apex*'
 grep target-level ref/vendor/etc/vintf/manifest.xml
 grep -hE '^ro.(product.first_api_level|vendor.build.fingerprint)=' ref/vendor/build.prop || true
-mkdir tree
+mkdir -p tree/apex
 for p in system product system_ext vendor odm; do
   path=ref/$p
   if [[ $p == system ]]; then path=ref/system/system; fi
