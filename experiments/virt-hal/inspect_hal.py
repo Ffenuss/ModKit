@@ -23,7 +23,14 @@ def fetch(repo,rev,path,expected=None):
 
 for row in Path("sources.lock").read_text().splitlines():
     sha,repo,rev,path=row.split()
-    fetch(repo,rev,path,sha)
+    import time, urllib.error
+    for attempt in range(4):
+        try:
+            fetch(repo,rev,path,sha)
+            break
+        except urllib.error.HTTPError as exc:
+            if attempt==3 or exc.code not in (429,502,503,504):raise
+            time.sleep(2**attempt)
 
 root=Path('source/platform')
 matrix=ET.parse(root/'hardware/interfaces/compatibility_matrices/compatibility_matrix.202404.xml').getroot()
