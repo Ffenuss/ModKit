@@ -18,4 +18,5 @@ sha256sum *.o
 "$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs *.o gen/android/hardware/common/NativeHandle.cpp gen/android/hardware/graphics/common/ExtendableType.cpp -lbinder_ndk -o liballocator_parcels.so
 readelf -h -d liballocator_parcels.so | grep -E 'Machine:|NEEDED'
 sha256sum liballocator_parcels.so
+python3 -c 'from aidl15 import get,Path; get("bionic","libc/include/android/llndk-versioning.h",Path("platform/android/llndk-versioning.h"))'
 printf '#include <android/binder_manager.h>\n' | "$cxx" -std=c++17 -Iplatform -x c++ -fsyntax-only -
