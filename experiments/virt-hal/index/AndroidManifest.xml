@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.indexprobe">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
-    <application android:allowBackup="false" android:debuggable="true"/>
+    <application android:extractNativeLibs="true" android:allowBackup="false" android:debuggable="true"/>
     <instrumentation android:name=".Probe" android:targetPackage="dev.modkit.indexprobe"/>
 </manifest>

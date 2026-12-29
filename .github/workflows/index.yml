@@ -8,7 +8,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -18,6 +18,11 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          cd experiments/qemu
+          bash build.sh x86_64 > "$RUNNER_TEMP/build" 2>&1 || { tail -50 "$RUNNER_TEMP/build"; exit 1; }
+      - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -25,11 +30,16 @@ jobs:
           cd experiments/virt-hal/index
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
-          mkdir classes
+          mkdir classes assets -p lib/x86_64
+          bin="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$bin/clang" --target=aarch64-none-elf -nostdlib -Wl,-Ttext=0,--oformat=binary rom.S -o assets/rom.bin
+          "$bin/llvm-strip" -o lib/x86_64/libvirtprobe.so ../../qemu/build-x86_64/qbuild/qemu-system-aarch64
+          sha256sum assets/rom.bin lib/x86_64/libvirtprobe.so
+          echo "package dev.modkit.indexprobe; final class Pin { static final String SHA = \"$(openssl dgst -sha256 -binary assets/rom.bin | base64)\"; }" > Pin.java
           javac --release 11 -cp "$jar" -d classes *.java
           d8 --min-api 29 --lib "$jar" --output . classes/dev/modkit/indexprobe/*.class
           aapt2 link -I "$jar" --manifest AndroidManifest.xml -o base.apk
-          zip -q base.apk classes.dex
+          zip -q base.apk classes.dex assets/rom.bin lib/x86_64/libvirtprobe.so
           keytool -genkeypair -alias probe -keyalg RSA -keystore "$RUNNER_TEMP/test.p12" -storepass temporary -dname CN=Probe
           apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:temporary base.apk
       - uses: reactivecircus/android-emulator-runner@v2

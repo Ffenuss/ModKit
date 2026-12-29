@@ -41,7 +41,7 @@ public final class Probe extends Instrumentation {
                 result.putString("proof","SEEDED_3");
             } else if ("advance".equals(phase)) {
                 check(db.read(0)==3);
-                db.advance(0,9);
+                result.putString("uart",Channel.run(getTargetContext(),db));
                 db.advance(1,Long.MIN_VALUE);
                 reject("rollback", () -> db.advance(1,Long.MAX_VALUE));
                 try (RandomAccessFile raw = new RandomAccessFile(disk.toFile(),"rw")) {
