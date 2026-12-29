@@ -1,0 +1,17 @@
+name: AVB virt gate
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/avbgate/**','.github/workflows/avbgate.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash build.sh
+        working-directory: experiments/virt-hal/avbgate
