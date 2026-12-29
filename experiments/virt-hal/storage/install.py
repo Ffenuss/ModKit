@@ -54,3 +54,11 @@ with (root/'build.prop').open('a') as out:
 modes=[s for s in (stock/'etc/ueventd.rc').read_text().splitlines() if s.split()[:1] in (['/dev/dri/card0'],['/dev/dri/renderD128'])]
 assert sorted(' '.join(s.split()) for s in modes)==['/dev/dri/card0 0660 system graphics','/dev/dri/renderD128 0666 system graphics']
 (root/'etc/ueventd.rc').write_text('\n'.join(modes)+'\n')
+
+# Select Android's system ANGLE implementation only if the actual
+# AOSP EGL/GLES front-end is present. No Vulkan driver or feature claim.
+for soname in ('libEGL_angle.so','libGLESv2_angle.so','libGLESv1_CM_angle.so'):
+    p=Path('ref/system/system/lib64')/soname
+    print('SYSTEM ANGLE',soname,digest(p))
+with (root/'build.prop').open('a') as out:
+    print('ro.hardware.egl=angle',file=out)
