@@ -14,12 +14,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 52612563097
-          name: activation-logs
-          github-token: ${{ github.token }}
-          path: experiments/virt-hal/storage-log
-      - working-directory: experiments/virt-hal/storage-log
-        run: |
-          grep -Ei 'virt-storage|virt-crashlog|hvc|virtio.console|logd|invalid keyword|could not parse|console |vendor_init|avc:.*denied' android.log | cut -c1-260 | head -50 || true
+      - run: |
+          git grep -niE 'swiftshader|vulkan.pastel|vulkan.ranchu|ro.hardware.egl' -- experiments | cut -c1-210 | head -40 || true
+          git grep -nE 'aosp_cf_arm64|cf_arm64_phone|aosp_cf_aarch64' experiments | cut -c1-230 | head -15 || true
