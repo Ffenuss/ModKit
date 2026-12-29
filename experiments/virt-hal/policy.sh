@@ -30,6 +30,7 @@ Path("delta.cil").write_text("\n".join(delta)+"\n")
 PY
 ./version_policy -b public.cil -t delta.cil -n 202404 -o vendor.cil
 grep hal_graphics_composer_default vendor.cil | head
+sed -n '778,785p' vendor.cil | cut -c1-240
 bash archives.sh
 bash reference.sh
 bash link-policy.sh
