@@ -16,7 +16,11 @@ def inspect(file,pkg,version,policy=None):
     apk=Path(file)
     sign=subprocess.check_output([bt/"apksigner","verify","--verbose","--print-certs",apk],text=True)
     assert re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})",sign)==[cert]
-    assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sign
+    print(sign)
+    assert re.search(r"Verified using v3.*: true",sign)
+    # The default minSdk=29 verifier can skip v2 when v3 is valid.
+    v2=subprocess.check_output([bt/"apksigner","verify","--min-sdk-version","24","--max-sdk-version","27","--verbose","--print-certs",apk],text=True)
+    assert re.search(r"Verified using v2.*: true",v2) and cert in v2, v2
     xml=ET.fromstring(subprocess.check_output([apktool,"manifest","print",apk]))
     assert xml.get("package")==pkg and xml.get(a+"versionCode")==str(version)
     sdk=xml.find("uses-sdk")
