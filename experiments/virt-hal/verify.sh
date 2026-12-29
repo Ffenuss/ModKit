@@ -5,6 +5,18 @@ sha256sum ref/system/system/etc/vintf/compatibility_matrix.202404.xml
 find ota/bin -iname '*apex*'
 grep target-level ref/vendor/etc/vintf/manifest.xml
 grep -hE '^ro.(product.first_api_level|vendor.build.fingerprint)=' ref/vendor/build.prop || true
+mkdir tree
+for p in system product system_ext vendor odm; do
+  path=ref/$p
+  if [[ $p == system ]]; then path=ref/system/system; fi
+  if [[ $p == odm ]]; then path=ref/vendor/odm; fi
+  ln -s "$PWD/$path" tree/$p
+done
+ota/bin/apexd_host --help 2>&1 | head -30 || true
+status=0
+PATH="$PWD/ota/bin:$PATH" ota/bin/apexd_host --tool_path "$PWD/ota/bin" --image_dir "$PWD/tree" >apex.txt 2>&1 || status=$?
+echo APEX_STATUS "$status"
+tail -8 apex.txt
 for mode in system vendor compat; do
   args=(--check-one --dirmap "/$mode:$PWD/ref/$mode")
   if [[ $mode == system ]]; then args=(--check-one --dirmap "/system:$PWD/ref/system/system"); fi
@@ -13,9 +25,14 @@ for mode in system vendor compat; do
     args=(--check-compat --property "ro.product.first_api_level=$api" --dirmap "/system:$PWD/ref/system/system" --dirmap "/odm:$PWD/ref/vendor/odm")
     for p in vendor product system_ext system_dlkm; do args+=(--dirmap "/$p:$PWD/ref/$p"); done
   fi
+  if [[ $mode == compat && -f tree/apex/apex-info-list.xml ]]; then
+    args+=(--dirmap "/apex:$PWD/tree/apex")
+    sha256sum tree/apex/apex-info-list.xml
+  fi
   status=0
   ota/bin/checkvintf "${args[@]}" >"$mode.txt" 2>&1 || status=$?
   echo VINTF_STATUS "$mode" "$status"
+  grep -Ei 'apex-info|error:|incompatible' "$mode.txt" | cut -c1-200 | tail -5 || true
   tail -3 "$mode.txt"
 done
 ndk="$ANDROID_HOME/ndk/27.2.12479018"
