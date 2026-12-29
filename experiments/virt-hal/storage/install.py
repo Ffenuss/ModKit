@@ -20,3 +20,4 @@ for name in ('android.hardware.security.keymint-service','android.hardware.secur
     install(stock/rel,root/rel)
     print((stock/rel).read_text())
 install(Path('storage/virt-storage.rc'),root/'etc/init/virt-storage.rc')
+(root/'build.prop').write_text('ro.crypto.dm_default_key.options_format.version=2\nro.product.first_api_level=35\n')

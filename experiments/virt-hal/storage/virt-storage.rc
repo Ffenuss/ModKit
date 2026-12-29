@@ -3,4 +3,5 @@ on fs
     mount_all /vendor/etc/fstab.virt --early
 
 on late-fs
+    exec_start wait_for_keymaster
     mount_all /vendor/etc/fstab.virt --late

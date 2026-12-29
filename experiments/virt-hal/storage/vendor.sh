@@ -9,6 +9,15 @@ echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.
 grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
 bash repro-graphics.sh
 mkdir -p images report/public
+# Exact GPT numbers from fulldisk/disk.py. No new allow rules.
+cat >> bsp/sepolicy/file_contexts <<'CTX'
+/dev/block/vda10 u:object_r:metadata_block_device:s0
+/dev/block/vda11 u:object_r:userdata_block_device:s0
+CTX
+grep -r -n 'service wait_for_keymaster' ref/system/system/etc/init || true
+grep -nE 'ro.crypto|first_api_level' ref/vendor/build.prop || true
+grep -nE 'class_start early_hal|on late-fs|on early-fs' ref/system/system/etc/init/hw/init.rc
+ls ref/system/system/bin | grep -Ei 'keymaster|keymint|mke2fs'
 grep -E 'CONFIG_(DM_DEFAULT_KEY|FS_ENCRYPTION|FS_VERITY|BLK_INLINE_ENCRYPTION|DM_CRYPT)=' virt-v1.config
 cat ref/vendor/etc/init/hw/init.ranchu.rc | sed -n '1,10p'
 /usr/bin/dd if=vendor.img bs=1M skip=1 count=100 of=stock.ext4 status=none
