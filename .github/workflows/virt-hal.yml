@@ -1,0 +1,19 @@
+name: AOSP 15 VirtIO HAL inventory
+on:
+  push:
+    branches: [experiment/virt-hal-75c9ddf]
+    paths: ['experiments/virt-hal/**','.github/workflows/virt-hal.yml']
+permissions:
+  contents: read
+jobs:
+  hal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/virt-hal
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -u discover.py
