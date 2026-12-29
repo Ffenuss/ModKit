@@ -30,6 +30,7 @@ def verify():
 def open_game():
     sh("am","force-stop",game)
     manager()
+    print("FOCUS",[s for s in sh("dumpsys","window").splitlines() if "mCurrentFocus" in s][:1],flush=True)
     tap("Открыть Волны")
 
 def form(slot):
@@ -103,8 +104,13 @@ def original():
     sh("am","start","-W","-n",game+"/dev.modkit.offline.Main")
     tap("Оригинал")
 
+# The last Godot cold start is still foreground. Finish our own fixture
+# before changing display metrics so its surface cannot reclaim the task.
+sh("am","force-stop",ctx["pkg"])
+sh("input","keyevent","HOME")
 sh("wm","size","1080x3000")
 sh("wm","density","240")
+time.sleep(2)
 assert "Success" in adb("install","-R","waves.apk")
 verify()
 original()
