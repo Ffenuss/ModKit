@@ -32,3 +32,9 @@ grep -rnEi 'netbpfload|bpfloader|load_bpf_programs|perform_apex_config|apexd.sta
 find network -iname '*bpf*' | head -40
 file network/bin/netbpfload
 test -s network/bin/netbpfload
+sha256sum network/bin/netbpfload network/etc/netbpfload.35rc
+grep -nE '^service |^ *override|reboot_on_failure' network/etc/netbpfload.35rc
+grep -q '^service bpfloader /apex/com.android.tethering/bin/netbpfload' network/etc/netbpfload.35rc
+grep -Eq '^ +override' network/etc/netbpfload.35rc
+grep -nE 'mkdir /data/apex|restart apexd|perform_apex_config|trigger load_bpf_programs|trigger zygote-start' rcs/init/hw/init.rc
+grep -iE 'read-only file system|/data/|decompress|apexd.status|keymint|/system/bin/false' android.log | cut -c1-210 | sed -n '1,24p'
