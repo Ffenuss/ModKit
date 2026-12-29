@@ -50,6 +50,7 @@ ls /dev/dri /dev/dma_heap || true
 curl -fsSL --retry 3 'https://android.googlesource.com/platform/system/libbase/+/refs/tags/android-15.0.0_r1/include/android-base/unique_fd.h?format=TEXT' | base64 -d >unique_fd.h
 sha256sum unique_fd.h
 echo '670ee4419c5f8768121fc8dbcffa88b861e05a5a6e5adfb96dec0746e8c5db84  unique_fd.h' | sha256sum -c -
+if [[ ${HAL_SOURCE_ONLY:-0} == 1 ]]; then exit 0; fi
 uname -m
 ls -l /dev/dma_heap/system /dev/dri/card0
 readlink -f /sys/class/drm/card0/device/driver || true

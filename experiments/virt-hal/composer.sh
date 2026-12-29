@@ -5,7 +5,7 @@ base=https://android.googlesource.com/platform
 git init -q drm
 git -C drm fetch -q --depth 1 "$base/external/drm_hwcomposer" 6e158615ef02ea7b3da95ef8028ef3369125efca
 git -C drm checkout -q FETCH_HEAD
-sed '/^uname -m/,$d' host15.sh | bash
+HAL_SOURCE_ONLY=1 bash host15.sh
 git -C hal-src sparse-checkout set graphics common
 clone() {
  local repo=$1 dst=$2
@@ -45,7 +45,7 @@ cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clan
 inc=(drm hdr core/{libutils/binder,libutils,libcutils,libsystem,libsync,libvendorsupport}/include core/libvendorsupport/include_llndk libbase/include logging/liblog/include hardware/include_all libdrm libdrm/include libdrm/include/drm native/libs/{binder/ndk/include_platform,nativebase/include,nativewindow/include,ui/include,gralloc/types/include,math/include,binder/include} hidl/{base,transport}/include fmq/base fmq/include hwb/include hal-src/common/support/include hal-src/graphics/mapper/stable-c/include)
 find . -name gralloc_handle.h -o -name ComposerResources.h
 inc+=(libdrm/android hal-src/graphics/composer/2.*/utils/*/include hal-src/graphics/composer/2.*/utils/include hardware/include_all/hardware)
-flags=(-std=c++17 -fPIC -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -DHWC2_INCLUDE_STRINGIFICATION -DHWC2_USE_CPP11 -DUSE_IMAPPER4_METADATA_API)
+flags=(-std=c++17 -fno-rtti -fPIC -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -DHWC2_INCLUDE_STRINGIFICATION -DHWC2_USE_CPP11 -DUSE_IMAPPER4_METADATA_API)
 for d in "${inc[@]}";do flags+=("-I$d");done
 mkdir objs
 sed -n '/name: "drm_hwcomposer_common"/,/name: "drm_hwcomposer_init_rc"/p' drm/Android.bp | grep -oE '[A-Za-z0-9_/]+\.cpp' >units
@@ -72,3 +72,7 @@ sha256sum "${libs[@]}" | tee composer-libs.txt
 sha256sum composer3
 readelf -h -d composer3 | tee composer-elf.txt
 readelf --dyn-syms -W composer3 > composer-symbols.txt
+
+sha256sum drm/hwc3/hwc3-drm.{rc,xml} gbm/cros_gralloc/aidl/allocator.{rc,xml} gbm/cros_gralloc/mapper_stablec/mapper.minigbm.xml | tee composer-declarations.txt
+cat drm/hwc3/hwc3-drm.{rc,xml} gbm/cros_gralloc/aidl/allocator.rc
+grep -nE 'Mapper|Metadata|GetInstance|Legacy|GetBufferInfo|fourcc|modifier' drm/bufferinfo/{BufferInfoGetter,BufferInfoMapperMetadata}.cpp | tee composer-metadata.txt
