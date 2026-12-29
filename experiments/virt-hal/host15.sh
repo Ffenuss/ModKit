@@ -17,14 +17,20 @@ test "$(git -C gbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
 find gbm/cros_gralloc -type f | sort
 head -140 gbm/Android.bp
 grep -C8 backend_mock gbm/drv.c
-for path in hardware/interfaces/common/support/NativeHandle.cpp hardware/interfaces/common/support/Android.bp prebuilts/clang/host/linux-x86/clang-r522817/include/c++/v1/__config_site external/libcxx/include/__config_site external/libcxx/include/__config_site.in; do
-  case "$path" in
-    prebuilts*) repo=prebuilts/clang/host/linux-x86;;
-    *) repo=$(cut -d/ -f1-2 <<< "$path");;
-  esac
-  if curl -fsSL "https://android.googlesource.com/platform/$repo/+/refs/tags/android-15.0.0_r1/${path#"$repo"/}?format=TEXT" | base64 -d > checked; then
-    echo GOT "$path"
-    sha256sum checked
-    grep -E 'ABI_NAMESPACE|ABI_VERSION|\.cpp|#include' checked | head -16 || true
-  fi
-done
+fetch() {
+ curl -fsSL --retry 3 "https://android.googlesource.com/platform/$1/+/refs/tags/android-15.0.0_r1/$2?format=TEXT" | base64 -d > "$3"
+ echo "$4  $3" | sha256sum -c -
+}
+mkdir site
+fetch hardware/interfaces common/support/NativeHandle.cpp NativeHandle.cpp a571bf181d65f710d449a6605a129215f3575add52b47ddbd555cd3fcff2e763
+fetch prebuilts/clang/host/linux-x86 clang-r522817/include/c++/v1/__config_site site/__config_site 0abe5dbd76f116330d3ac6569d40bbb9bcabd41b2cfb2bc374a89bf16bd66859
+cat site/__config_site
+python3 - <<'PY'
+from pathlib import Path
+import re
+p=Path("gbm/drv.c")
+s,n=re.subn(r'&backend_vkms,\s*&backend_mock', '&backend_vkms', p.read_text())
+assert n==1 and '&backend_virtgpu' in s
+p.write_text(s)
+PY
+git -C gbm diff

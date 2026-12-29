@@ -23,9 +23,11 @@ sha256sum hdr/android/hardware/graphics/mapper/4.0/IMapper.h
 grep '^#include' cros_gralloc/*.h cros_gralloc/aidl/Allocator.cpp
 cp Allocator.h cros_gralloc/aidl/
 python3 headers.py "$cxx"
+flags=(-nostdinc++ -isystem "$PWD/site" -isystem "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1")
+grep ABI_ "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1/__config_site" | head
 status=0
 for src in Main.cpp cros_gralloc/aidl/Allocator.cpp; do
-  "$cxx" -std=c++17 -fPIC -I. -Iplatform -Ihdr -MD -c "$src" || status=$?
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -I. -Iplatform -Ihdr -MD -c "$src" || status=$?
 done
 if [[ $status == 0 ]]; then
   file Main.o Allocator.o
@@ -41,7 +43,7 @@ if [[ $status == 0 ]]; then
   python3 driver.py "$cxx" "${sources[@]}"
   for src in "${sources[@]}"; do
     echo SOURCE "$src"
-    "$cxx" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
+    "$cxx" "${flags[@]}" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
   done
   core=()
   for unit in drv drv_array_helpers drv_helpers dumb_driver virtgpu virtgpu_cross_domain virtgpu_virgl; do
@@ -49,6 +51,7 @@ if [[ $status == 0 ]]; then
       core+=("$unit.o")
     else status=1; fi
   done
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Iplatform -Ihdr -c NativeHandle.cpp
   sha256sum *.o
   nm -uC *.o >>imports.txt
   libs=()
@@ -61,7 +64,9 @@ if [[ $status == 0 ]]; then
       fi
     done
   done
-  "$cxx" -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so "${libs[@]}" -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") NativeHandle.o $(find gen -name "*.cpp") "${libs[@]}" ref/system/system/lib64/libc++.so -llog -Wl,-z,defs -o allocator-service
+  sha256sum allocator-service
   readelf -h -d allocator-service
+  exit "$status"
 fi
 exit "$status"
