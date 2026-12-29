@@ -5,7 +5,7 @@ base=https://android.googlesource.com/platform
 git init -q drm
 git -C drm fetch -q --depth 1 "$base/external/drm_hwcomposer" 6e158615ef02ea7b3da95ef8028ef3369125efca
 git -C drm checkout -q FETCH_HEAD
-bash host15.sh
+sed '/^uname -m/,$d' host15.sh | bash
 git -C hal-src sparse-checkout set graphics common
 clone() {
  local repo=$1 dst=$2
