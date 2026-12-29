@@ -63,3 +63,9 @@ for repo,base,names in [
     ("system/core","libutils/include","utils/Errors.h utils/RefBase.h utils/StrongPointer.h")]:
     for file in names.split():
         get(repo,base+"/"+file,Path("platform",file))
+
+for file in sorted(Path("platform/utils").glob("*.h")):
+    target=file.read_text().strip()
+    if target=="../../binder/include/utils/"+file.name:
+        get("system/core","libutils/binder/include/utils/"+file.name,file)
+get("system/libhidl","base/include/hidl/HidlInternal.h",Path("platform/hidl/HidlInternal.h"))
