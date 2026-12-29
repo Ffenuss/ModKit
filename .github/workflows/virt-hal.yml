@@ -16,5 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: python3 -u probe.py
+      - run: python3 -u inspect_hal.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y erofs-utils
       - run: bash archives.sh
+      - run: bash reference.sh
