@@ -1,0 +1,56 @@
+INPUT 78a50c8620985709f2e131cf948dcd66ecc43f09ed735e09d75751a7e21e4eb8 platform/external/avb avbtool.py
+INPUT 37d84b3d162e0bc62e36c1f4e1c63c85ea0caa9f29be023eb2f8efe006ad948c platform/system/tools/mkbootimg mkbootimg.py
+INPUT 6ee0b2e3c3323ae8fccf326bf9a526451eac977005efabf7d129b3063bcfb945 platform/system/tools/mkbootimg gki/generate_gki_certificate.py
+INPUT f9033fded8583f81fa20165f0eb3dc1b6a4b18649406d281dd60a1897f28fb14 platform/hardware/interfaces compatibility_matrices/compatibility_matrix.202404.xml
+HAL android.hardware.gatekeeper ['1'] None
+HAL android.hardware.graphics.allocator ['1-2'] None
+HAL android.hardware.graphics.composer3 ['3'] None
+HAL android.hardware.security.secretkeeper ['1'] None
+HAL android.hardware.security.keymint ['1-3'] None
+HAL android.hardware.security.keymint ['1-3'] None
+HAL android.hardware.security.authgraph ['1'] None
+HAL android.hardware.security.secureclock ['1'] None
+HAL android.hardware.security.sharedsecret ['1'] None
+INPUT 97c6974716e9af832be3c69a2b568ddb5420891e59ef3e8bfea767537d521a60 kernel/configs v/android-6.6/android-base.config
+INPUT 78947c4fdec235c19b734a45c88f176b0097a8d25518826cf670bf7900af6e4a kernel/configs v/android-6.6/android-base-conditional.xml
+INPUT 769abab953a601a8f15a8de64fa1464d7a4c2f11f3428b625c0eba9a065b529e platform/external/drm_hwcomposer Android.bp
+GRAPHICS ['name: "external_drm_hwcomposer_license",', 'name: "drm_hwcomposer_headers",', 'name: "hwcomposer.drm_defaults",', '"libdrm",', 'name: "drm_hwcomposer_fd",', 'name: "drm_hwcomposer_common",', 'name: "drm_hwcomposer",', 'name: "hwcomposer.drm",', 'name: "hwcomposer.drm_minigbm",', 'name: "drm_hwcomposer_platformimagination",', 'name: "drm_hwcomposer_platformhisi",', 'name: "drm_hwcomposer_platformmeson",', 'name: "drm_hwcomposer_platformmediatek",']
+INPUT 4cfaa59c4c9ed636ebf5e69368f494dce2ab51643fa7c57b2eec3af69f6694f7 platform/external/minigbm Android.bp
+GRAPHICS ['name: "external_minigbm_license",', 'name: "minigbm_core_files",', 'name: "minigbm_gralloc_common_files",', 'name: "minigbm_gralloc0_files",', 'name: "minigbm_defaults",', 'name: "minigbm_headers",', 'name: "minigbm_cros_gralloc_defaults",', '"libdrm",', 'name: "minigbm_cros_gralloc_library_defaults",', 'name: "minigbm_cros_gralloc0_defaults",', 'name: "libgbm",', '// Avoid linking to another host copy of libdrm; this library will cause', '// to a system copy of libdrm, which conflicts with the AOSP one', 'header_libs: ["libdrm_headers"],', '"libdrm",', 'name: "libgbm_sys",', 'crate_name: "gbm_sys",', 'name: "libminigbm_gralloc",', 'name: "gralloc.minigbm",', 'name: "libminigbm_gralloc_headers",', 'name: "libminigbm_gralloc_intel",', 'name: "gralloc.minigbm_intel",', 'name: "libminigbm_gralloc_meson",', 'name: "gralloc.minigbm_meson",', 'name: "libminigbm_gralloc_msm",', 'name: "gralloc.minigbm_msm",', 'name: "libminigbm_gralloc_arcvm",', 'name: "gralloc.minigbm_arcvm",']
+UNAVAILABLE https://android.googlesource.com/platform/hardware/interfaces/+/refs/tags/android-15.0.0_r1/graphics/composer/aidl/default/Android.bp?format=TEXT HTTP Error 404: Not Found
+UNAVAILABLE https://android.googlesource.com/platform/hardware/interfaces/+/refs/tags/android-15.0.0_r1/graphics/composer/aidl/default/?format=JSON HTTP Error 404: Not Found
+67c1da758751629804166918ef90042e7b5024f9bdc71b30a9204f5e125d4386  ack.tar.gz
+d6af88cb62a7739635d0316cc5ec0ff02893ccc48070ecc3e3257204c10f208c  -
+/dev/root      154894188544 64015753216 90861658112  42% /
+Mem:     16760320000  1078173696 14988910592    45191168  1035882496 15682146304
+CONFIG ../virt.fragment count 27 different 0 []
+CONFIG ../android-base.config count 259 different 0 []
+GPU KMS y
+6.6.30-4k
+/dev/root      154894188544 65549524992 89327886336  43% /
+IMAGE_SECONDS 717
+3.2G	.
+/dev/root      154894188544 67344568320 87532843008  44% /
+854747a33f3eaa4c81b4a86e18f2c8bdf0b6f2d4c9942935fce55d4a3158a8a7  Image
+7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt.config
+36362752 Image
+Algorithm:                SHA256_RSA4096
+Rollback Index:           0
+Flags:                    0
+Rollback Index Location:  0
+Release String:           'avbtool 1.3.0'
+Verifying image boot.img using key at /tmp/tmp.a2o7kf5hpQ/pub.pem
+vbmeta: Successfully verified footer and SHA256_RSA4096 vbmeta struct in boot.img
+boot: Successfully verified sha256 hash of boot.img for image of 36368384 bytes
+Algorithm:                SHA256_RSA4096
+Rollback Index:           0
+Flags:                    0
+Rollback Index Location:  0
+Release String:           'avbtool 1.3.0'
+Verifying image vbmeta.img using key at /tmp/tmp.a2o7kf5hpQ/pub.pem
+vbmeta: Successfully verified SHA256_RSA4096 vbmeta struct in vbmeta.img
+boot: Successfully verified sha256 hash of boot.img for image of 36368384 bytes
+f57e8df2d05cd45796e3b83229a0a4057601fd97375d0533eac0cfffb07efca8  boot.img
+b0a73dde4683446f323c966e9e8040b3e440253d7931cd46c96d1db414ec576e  vbmeta.img
+9ec118d8e2167ae74112e9daf02f94ed6900a3e2b20f6c6847c3f17ecca712a3  /tmp/tmp.a2o7kf5hpQ/pub.pem
+OFFLINE_BOOT_ONLY no firmware, init_boot, vendor_boot or vendor trusted at runtime
