@@ -22,32 +22,33 @@ static void handoff(AvbSlotVerifyData *d) {
         size_t avail=part->data_size-4096;
         if (!strcmp(part->partition_name,"boot")) {
             k=le32_to_cpu(*(u32 *)(b+8));
-            if (k<64 || k>avail || k>0x05000000 || memcmp(b+4096+56,"ARM\x64",4)) return;
+            if (k<64 || k>avail || k>0x05000000 || memcmp(b+4096+56,"ARM\x64",4)) { printf("handoff refused at %d\n",__LINE__); return; }
             kernel=b+4096;
         } else if (!strcmp(part->partition_name,"init_boot")) {
             rd=le32_to_cpu(*(u32 *)(b+12));
-            if (!rd || rd>avail || rd>0x02000000) return;
+            if (!rd || rd>avail || rd>0x02000000) { printf("handoff refused at %d\n",__LINE__); return; }
             init=b+4096;
         } else if (!strcmp(part->partition_name,"vendor_boot")) {
             vr=le32_to_cpu(*(u32 *)(b+24));
-            if (le32_to_cpu(*(u32 *)(b+12))!=4096 || !vr || vr>avail || vr>0x00400000) return;
+            printf("vendor page=%u ramdisk=%u\n",le32_to_cpu(*(u32 *)(b+12)),vr);
+            if (le32_to_cpu(*(u32 *)(b+12))!=4096 || !vr || vr>avail || vr>0x00400000) { printf("handoff refused at %d\n",__LINE__); return; }
             vendor=b+4096;
         }
     }
-    if (!kernel || !init || !vendor || fdt_check_header(gd->fdt_blob)) return;
+    if (!kernel || !init || !vendor || fdt_check_header(gd->fdt_blob)) { printf("handoff refused at %d\n",__LINE__); return; }
     // Use trusted host QEMU DT, not disk-provided device addresses.
-    if (fdt_open_into(gd->fdt_blob,(void *)0x49000000,0x300000)) return;
+    if (fdt_open_into(gd->fdt_blob,(void *)0x49000000,0x300000)) { printf("handoff refused at %d\n",__LINE__); return; }
     memcpy((void *)0x42000000,kernel,k);
     memcpy((void *)0x50000000,vendor,vr);
     memcpy((void *)(0x50000000UL+vr),init,rd);
     char args[2048],cmd[100];
     int len=snprintf(args,sizeof(args),"console=ttyAMA0,115200 earlycon=pl011,0x9000000 loglevel=7 panic=0 androidboot.hardware=virt androidboot.console=ttyAMA0 %s",d->cmdline?d->cmdline:"");
-    if (len<0 || len>=sizeof(args) || env_set("bootargs",args)) return;
+    if (len<0 || len>=sizeof(args) || env_set("bootargs",args)) { printf("handoff refused at %d\n",__LINE__); return; }
     snprintf(cmd,sizeof(cmd),"booti 42000000 50000000:%x 49000000",vr+rd);
     // Read-only trial: no commit capability requested. Host closes its
     // request decoder before granting permission to leave the gate.
     tx('V');
-    if (rx()!='C') return;
+    if (rx()!='C') { printf("handoff refused at %d\n",__LINE__); return; }
     printf("CHANNEL CLOSED floor=%llu kernel=%u init=%u vendor=%u\n",(unsigned long long)floor_index,k,rd,vr);
     normal_irqs();
     run_command(cmd,0);

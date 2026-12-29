@@ -55,7 +55,7 @@ cp ../bsp/fstab.virt ram/first_stage_ramdisk/
 (cd ram && find first_stage_ramdisk | cpio -o -H newc) | lz4 -l -c >vendor.lz4
 python3 mkbootimg.py --header_version 4 --kernel Image --output boot.img
 python3 mkbootimg.py --header_version 4 --ramdisk ramdisk.img --output init_boot.img
-python3 mkbootimg.py --header_version 4 --vendor_ramdisk vendor.lz4 --vendor_boot vendor_boot.img
+python3 mkbootimg.py --header_version 4 --pagesize 4096 --vendor_ramdisk vendor.lz4 --vendor_boot vendor_boot.img
 truncate -s 136M assets/good.raw
 sgdisk -n 1:2048:+96M -c 1:boot -n 2:198656:+24M -c 2:init_boot -n 3:247808:+4M -c 3:vendor_boot -n 4:256000:+2M -c 4:vbmeta assets/good.raw
 args=()
