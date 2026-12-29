@@ -6,6 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
+  inspect:
+    if: contains(github.event.head_commit.message, '[inspect]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: |
+          bash config-only.sh
+          grep -E 'MODULE_SIG|SYSTEM_TRUSTED|RANDSTRUCT|BUILD_SALT|IKHEADERS|BTF|KALLSYMS' ../virt-ack/virt.config
+          grep -n 'signing_key' ../virt-ack/kernel_common-*/certs/Makefile
   layout:
     if: contains(github.event.head_commit.message, '[layout-only]')
     runs-on: ubuntu-24.04
@@ -20,7 +32,7 @@ jobs:
           python3 layout.py --plan
           cat report/gpt-a.txt
   composer:
-    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[layout-only]')
+    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[inspect]') && !contains(github.event.head_commit.message, '[layout-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 48
     defaults:
