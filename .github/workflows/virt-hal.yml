@@ -17,8 +17,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: bash composer.sh
-      - run: bash vendor.sh
+      - run: bash policy.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with:
