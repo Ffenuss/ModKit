@@ -1,3 +1,2 @@
-set -eu
-grep -Ei 'keymint|keymaster|genuine|keystore2|sharedsecret|secureclock|key.?mint|27.06|android.hardware.security|avc: *denied|init: .*error|linker:.*error|late-fs|binder.*error|denied|HAL service' android.log | grep -vE 'pc 0+|\.so \(|Waited one second|as a lazy|interface_start|does not exist|trying to start' | cut -c1-260 | head -90 || true
-grep -E '(^\[ +1[789]\.|^\[ +20\.)' android.log | cut -c1-195 | head -65
+set -euo pipefail
+grep -E '^\[ +([12][0-9]|3[0-4])\.' android.log | grep -viE 'ethernet|lazy|one second|interface_start| pc 00|scanning|loop|activated|apexd-bootstrap|mounted|Starting parsing|[Pp]arsing|e2fsck|class_start' | head -165 | cut -c1-198 || true
