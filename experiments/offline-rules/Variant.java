@@ -28,7 +28,8 @@ public final class Variant extends Main {
                 || pm.checkSignatures(HOST,GAME)!=PackageManager.SIGNATURE_MATCH
                 || pm.checkPermission(permission,HOST)!=PackageManager.PERMISSION_GRANTED
                 || pm.getPackageInfo(HOST,0).getLongVersionCode()!=1
-                || !(Schema.WAVES.equals(spec) || Schema.ARENA.equals(spec))
+                || !(Schema.WAVES.equals(spec) || Schema.ARENA.equals(spec) || Schema.MATCH.equals(spec))
+                || apk.versionCode()!=(Schema.MATCH.equals(spec)?2:1)
                 || !hashSpec(spec).equals(i.getStringExtra("declaration"))
                 || !apk.apk().equals(i.getStringExtra("sha256"))
                 || apk.versionCode()!=i.getLongExtra("version",-1)
@@ -37,7 +38,8 @@ public final class Variant extends Main {
                 || !name.equals(name.trim()) || !Arrays.asList(GAME+".v3.A",GAME+".v3.B",GAME+".v3.C",GAME+".v3.D").contains(i.getAction()))
                 throw new SecurityException();
             Map<String,String> v=new Schema(spec).decode(i.getStringExtra("settings"));
-            if(Schema.ARENA.equals(spec)) tuning=Arena.Tuning.from(v);
+            if(Schema.MATCH.equals(spec)) configure(v);
+            if(Schema.ARENA.equals(spec) || Schema.MATCH.equals(spec)) tuning=Arena.Tuning.from(v);
             UUID id=UUID.nameUUIDFromBytes((i.getAction()+":"+token).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             play(new Profile(id,name,apk,Boolean.parseBoolean(v.get("enabled")),
                 Integer.parseInt(v.get("percent")),Boolean.parseBoolean(v.get("auto"))),false);

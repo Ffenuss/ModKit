@@ -20,6 +20,7 @@ public final class Arena {
     static final Tuning BASE=new Tuning(100,100,100,100,100);
     final Tuning rules;
     final int damage;
+    Match match;
     int hp=100, tower=100, distance, ticks, charge, recovery;
     Arena(Tuning t,int damage,String saved){
         rules=t;
@@ -54,13 +55,16 @@ public final class Arena {
             ticks++;
             if(recovery>0) recovery--;
             if(advance) distance=Math.min(800,distance+rules.move/10);
+            if(match!=null) match.step(distance);
             charge+=rules.rate;
             if(charge>=2000){
                 charge-=2000;
-                tower=Math.max(0,tower-damage);
+                tower=Math.max(0,tower-(match==null ? damage : match.hit(damage)));
             }
-            if(tower>0 && ticks%20==0 && distance<600)
-                hp=Math.max(0,hp-20*rules.incoming/100);
+            if(tower>0 && ticks%20==0){
+                int loss=distance<600?20*rules.incoming/100:0;
+                hp=Math.max(0,hp-(match==null ? loss : match.incoming(loss,distance)));
+            }
         }
     }
     String status(){

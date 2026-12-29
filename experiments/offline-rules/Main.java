@@ -16,6 +16,8 @@ public class Main extends Activity {
     private LinearLayout panel;
     private Identity installed;
     protected Arena.Tuning tuning=Arena.BASE;
+    private Match.Policy policy;
+    protected final void configure(Map<String,String> decoded){ policy=Match.from(decoded); }
     private Exercise game;
     private AlertDialog dialog;
 
@@ -27,12 +29,12 @@ public class Main extends Activity {
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             Signature[] certs=info.signingInfo.getApkContentsSigners();
             require(certs.length==1 && Pin.CERT.equals(hex(hash.digest(certs[0].toByteArray())))
-                && info.getLongVersionCode()==1 && info.applicationInfo.splitSourceDirs==null,"identity");
+                && (info.getLongVersionCode()==1 || info.getLongVersionCode()==2) && info.applicationInfo.splitSourceDirs==null,"identity");
             try(FileInputStream in=new FileInputStream(info.applicationInfo.sourceDir)){
                 byte[] buf=new byte[32768];
                 for(int n;(n=in.read(buf))!=-1;) hash.update(buf,0,n);
             }
-            installed=new Identity(info.packageName,1,Pin.CERT,hex(hash.digest()),1,contractHash());
+            installed=new Identity(info.packageName,info.getLongVersionCode(),Pin.CERT,hex(hash.digest()),1,contractHash());
             enter(installed);
         } catch(Exception invalid) {
             page("Ошибка проверки игры или данных");
@@ -209,14 +211,18 @@ public class Main extends Activity {
         page("Арена · "+p.name());
         String slot="arena:"+key;
         Arena model;
-        try { model=new Arena(tuning,p.hit(),db.getString(slot,null)); }
+        try { model=new Arena(tuning,p.hit(),db.getString(slot,null));
+            if(policy!=null) model.match=new Match(policy,db.getString(slot+":match",null));
+        }
         catch(IllegalArgumentException e){ page("Повреждено сохранение арены"); return; }
         Track track=new Track(this,model);
         panel.addView(track,-1,(int)(120*getResources().getDisplayMetrics().density));
         TextView result=label(model.status());
+        TextView stats=policy==null?null:label("");
         TextView note=label("");
         Runnable refresh=()->{
             result.setText(model.status());
+            if(stats!=null) stats.setText(model.match.summary());
             note.setText(model.done() ? (model.hp==0?"Щит разбит":"Победа") :
                 "Стрельба автоматическая. На отметке 300 м начинается укрытие. Импульс снимает 30 здоровья башни.");
         };
@@ -230,7 +236,9 @@ public class Main extends Activity {
                 int old=model.distance;
                 next=now+1000;
                 model.turn(forward,pulse);
-                if(!db.edit().putString(slot,model.save()).commit()){ page("Ошибка записи"); return; }
+                SharedPreferences.Editor write=db.edit().putString(slot,model.save());
+                if(policy!=null) write.putString(slot+":match",model.match.save());
+                if(!write.commit()){ page("Ошибка записи"); return; }
                 track.animateFrom(old);
                 refresh.run();
             }
@@ -239,11 +247,28 @@ public class Main extends Activity {
         button("Импульс и бег",()->move.run(true,true));
         button("Бежать",()->move.run(true,false));
         button("Держать позицию",()->move.run(false,false));
+        if(policy!=null){
+            label("Золото — кристаллы, розовый — дрон. За 60 очков даётся знак матча. Каждые 10 опыта открывают выбор карты в пределах правил боя.");
+            if(policy.training()) label("Тренировка · щит защищён");
+            String[] titles={"Ствол +5","Броня · половина урона","Тяжёлый ствол +10"};
+            for(int i=0;i<titles.length;i++){
+                final int card=1<<i;
+                button(titles[i],()->{
+                    if(model.done() || !model.match.pick(card)){
+                        note.setText("Нужен опыт и свободное место. Два ствола несовместимы.");
+                        return;
+                    }
+                    if(!db.edit().putString(slot+":match",model.match.save()).commit()){page("Ошибка записи");return;}
+                    track.invalidate();
+                    refresh.run();
+                });
+            }
+        }
         if(model.done()) label("Бой окончен");
         button("Новый бой",()->{
             dialog=new AlertDialog.Builder(this).setMessage("Начать арену заново только для этого варианта?")
                 .setNegativeButton("Отмена",null).setPositiveButton("Начать",(d,w)->{
-                    if(db.edit().remove(slot).commit()) arena(p,original,key);
+                    if(db.edit().remove(slot).remove(slot+":match").commit()) arena(p,original,key);
                     else page("Ошибка записи");
                 }).show();
             dialog.getButton(-1).setFilterTouchesWhenObscured(true);
