@@ -59,3 +59,14 @@ bash -eu -o pipefail vendor-only.sh
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
 sha256sum target/vendor/etc/fstab.virt
 sha256sum images/vendor.img
+
+bin=target/vendor/bin/hw/android.hardware.security.keymint-service
+readelf -hld "$bin" | grep -E 'Machine:|Class:|interpreter|NEEDED'
+grep -E 'IKeyMintDevice|IRemotelyProvisionedComponent|ISharedSecret|ISecureClock' ref/system/system/etc/selinux/plat_service_contexts
+grep -i 'keymint-service' report/needed.txt || true
+for file in globals service; do
+  if curl -fsSL --max-time 15 "https://android.googlesource.com/platform/system/security/+/refs/tags/android-15.0.0_r1/keystore2/src/$file.rs?format=TEXT" | base64 -d > "$file.rs"; then
+    sha256sum "$file.rs"
+    if test "$file" = globals; then nl -ba globals.rs | sed -n '184,234p'; fi
+  fi
+done
