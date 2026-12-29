@@ -1,3 +1,15 @@
+## ARM64 compile checkpoint 57bd8dac41c944dcb944bc65433d8b7508648909
+
+CI 52452225183 and pinned replay [52452746712](https://github.com/Ffenuss/ModKit/actions/runs/52452746712) compiled both original Android 15 minigbm translation units with identical SHA256. Both jobs FAILED at final service link. Supersedes the earlier missing-header result below. Run bash aidl15.sh then bash allocator15.sh on a fresh Ubuntu 24.04 SDK runner. See [dependency files and undefined symbols](https://github.com/Ffenuss/ModKit/actions/runs/52452746712/artifacts/18116577123). Locks cover system/core graphics-base 1.0–1.2, libhardware, nativewindow, AIDL common support, HIDL inputs and gralloc types (AOSP Apache 2.0 with upstream per-file notices, minigbm BSD, libdrm permissive). No vendor binaries redistributed.
+
+ARM64 relocatable ELF only:
+```
+6d82da13c2cabd6029431af67045833ea81dc13afc5564973fa06f229be14c21  Main.o
+fed2279ecbf6feb1a1c7d2290be33a6a15edb2886dcfafb1d3d48cddc267dbe9  Allocator.o
+```
+
+lld reports duplicate hidl_enum_values specializations in both objects including mapper V4_0 Error and common PixelFormat. Next reproduce with android-15.0.0_r1 system/tools/hidl host generator instead of Ubuntu 10.0.0+r36-3.1, verify emitted definitions and repeat strict link. No multiple-definition override. The object imports independently require real cros_gralloc_driver, convertToCrosDescriptor and cros_gralloc_convert_handle implementations among others. The current command tests only the partial library set, not full Soong. Supply the actual minigbm driver, gralloc4 utils and remaining vendor library graph before validating DT_NEEDED. No runnable service, Android boot or physical test.
+
 # Allocator V2 checkpoint
 
 [CI 52451436489](https://github.com/Ffenuss/ModKit/actions/runs/52451436489), 97ae5c6ec5828b79d00282f94e5f747d46a94f6d. Overall failure. Final locks capture the discovered files from this run, with discovery removed. Reproduce on fresh Ubuntu 24.04 with SDK as in AIDL15.md via bash aidl15.sh then bash allocator15.sh. Use [aidl15] in the commit title for that job.
