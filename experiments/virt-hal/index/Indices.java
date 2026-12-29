@@ -86,7 +86,7 @@ final class Indices {
                     out.getFD().sync();
                 }
                 Os.rename(tmp.getPath(),record.getPath());
-                FileDescriptor fd = Os.open(dir.getPath(),OsConstants.O_RDONLY|OsConstants.O_DIRECTORY,0);
+                FileDescriptor fd = Os.open(dir.getPath(),OsConstants.O_RDONLY,0);
                 try { Os.fsync(fd); } finally { Os.close(fd); }
                 if (epoch!=0) keys.deleteEntry(PREFIX+epoch);
                 return value;
