@@ -43,6 +43,7 @@ image repeat pass root 9
 cmp assets/good.raw assets/repeat.raw
 image wrong pass other 9
 image old pass root 2
+image prior pass root 8
 image failed fail root 9
 cp assets/good.raw assets/bad.raw
 printf '\377' | dd of=assets/bad.raw bs=1 seek=1048576 conv=notrunc status=none
