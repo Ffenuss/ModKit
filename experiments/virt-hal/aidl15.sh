@@ -24,7 +24,7 @@ sha256sum *.o
 "$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs *.o gen/android/hardware/common/NativeHandle.cpp gen/android/hardware/graphics/common/ExtendableType.cpp -lbinder_ndk -o liballocator_parcels.so
 readelf -h -d liballocator_parcels.so | grep -E 'Machine:|NEEDED'
 sha256sum liballocator_parcels.so
-"$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs $(find gen -name '*.cpp') -lbinder_ndk -o allocator-v2.so
+"$cxx" -std=c++17 -Ihdr -fPIC -shared -Wl,-z,defs $(find gen -name '*.cpp' | LC_ALL=C sort) -lbinder_ndk -o allocator-v2.so
 sha256sum allocator-v2.so
 readelf -h -d allocator-v2.so | grep -E 'Machine:|NEEDED'
 fi

@@ -64,7 +64,11 @@ if [[ $status == 0 ]]; then
       fi
     done
   done
-  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" CrosGralloc4Utils.o cros_gralloc_*.o NativeHandle.o $(find gen -name "*.cpp") "${libs[@]}" ref/system/system/lib64/libc++.so -Wl,-z,defs,--no-allow-shlib-undefined -o allocator-service
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" CrosGralloc4Utils.o cros_gralloc_*.o NativeHandle.o $(find gen -name "*.cpp" | LC_ALL=C sort) "${libs[@]}" ref/system/system/lib64/libc++.so -Wl,-z,defs,--no-allow-shlib-undefined -o allocator-service
+  if [[ ${ORDER_TEST:-0} == 1 ]];then
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" CrosGralloc4Utils.o cros_gralloc_*.o NativeHandle.o $(find gen -name "*.cpp" | LC_ALL=C sort -r) "${libs[@]}" ref/system/system/lib64/libc++.so -Wl,-z,defs,--no-allow-shlib-undefined -o reversed
+    sha256sum reversed
+  fi
   sha256sum allocator-service
   readelf -h -d allocator-service | tee service-elf.txt
   readelf -W --dyn-syms allocator-service > service-imports.txt
