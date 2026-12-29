@@ -3,10 +3,13 @@ import dev.modkit.scanpreview.Schema;
 public final class Reject {
     public static void main(String[] args){
         Pin p=Catalog.ALL[0];
-        boolean waves=java.util.Arrays.asList("1","2").contains(System.getenv("WAVES"));
+        boolean waves=java.util.Arrays.asList("1","2","3").contains(System.getenv("WAVES"));
         if(waves){
             Pin game=Pin.lookup("dev.modkit.offline.exercise");
-            if(game==null || game.hash(2)!=null)throw new AssertionError();
+            if(game==null || (game.hash(2)!=null)!="3".equals(System.getenv("WAVES")))throw new AssertionError();
+            if(game.hash(2)!=null && (!game.matches(2,game.cert,game.updated,game.second)
+                || game.matches(2,game.cert,game.spec,game.second)
+                || game.matches(2,"wrong",game.updated,game.second)))throw new AssertionError();
             Schema rules=new Schema(Schema.WAVES);
             String ok="offline/1;enabled=true;percent=150;auto=false";
             rules.decode(ok);

@@ -76,7 +76,7 @@ PY
 
 if [[ "${ORBIT_SCRIPT:-}" == link ]]; then
     cd "$src/../../demo"
-    if [[ "${WAVES:-0}" =~ ^[12]$ ]]; then bash ../../offline-rules/linked.sh; fi
+    if [[ "${WAVES:-0}" =~ ^[123]$ ]]; then bash ../../offline-rules/linked.sh; fi
     python3 ../godot/link/catalog.py
     bash manager.sh
     javac --release 8 -d "$tmp/tests" Pin.java Schema.java Catalog.java ../godot/link/Reject.java
