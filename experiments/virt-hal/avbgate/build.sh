@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-sudo apt-get update -qq
-sudo apt-get install -y gcc-aarch64-linux-gnu qemu-system-arm flex bison libssl-dev libgnutls28-dev python3-pyelftools swig gdisk xxd cpio
+sudo timeout 240 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update -qq
+sudo timeout 240 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y --no-install-recommends gcc-aarch64-linux-gnu qemu-system-arm flex bison libssl-dev libgnutls28-dev python3-pyelftools swig gdisk xxd cpio
 git clone -q --depth 1 -b v2025.01 https://github.com/u-boot/u-boot.git fw
 test "$(git -C fw rev-parse HEAD)" = 6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
 curl -fsSL --retry 3 'https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/avbtool.py?format=TEXT' | base64 -d > avbtool.py
