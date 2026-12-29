@@ -51,7 +51,17 @@ if [[ $status == 0 ]]; then
   done
   sha256sum *.o
   nm -uC *.o >>imports.txt
-  "$cxx" -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  libs=()
+  for lib in libdrm libbase libbinder_ndk libcutils libgralloctypes libhidlbase libsync libaidlcommonsupport; do
+    for dir in ref/vendor/lib64 ref/system/system/lib64; do
+      if [[ -f $dir/$lib.so ]]; then
+        sha256sum "$dir/$lib.so"
+        libs+=("$dir/$lib.so")
+        break
+      fi
+    done
+  done
+  "$cxx" -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so "${libs[@]}" -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
   readelf -h -d allocator-service
 fi
 exit "$status"

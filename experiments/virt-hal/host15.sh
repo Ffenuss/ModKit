@@ -16,3 +16,4 @@ git -C gbm rev-parse HEAD
 test "$(git -C gbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
 find gbm/cros_gralloc -type f | sort
 head -140 gbm/Android.bp
+grep -C8 backend_mock gbm/drv.c

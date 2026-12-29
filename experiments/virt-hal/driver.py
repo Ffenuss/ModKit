@@ -15,3 +15,7 @@ url="https://android.googlesource.com/platform/system/core/+/refs/tags/android-1
 data=base64.b64decode(urllib.request.urlopen(url,timeout=20).read(),validate=True)
 print("LOGHEADER",hashlib.sha256(data).hexdigest(),data[:40])
 Path("platform/cutils/log.h").write_bytes(data)
+
+for line in Path("driver.lock").read_text().splitlines():
+    sha,name=line.split()
+    if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=sha:raise ValueError(name)
