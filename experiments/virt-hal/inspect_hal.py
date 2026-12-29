@@ -24,9 +24,16 @@ def fetch(repo,rev,path,expected=None):
 for row in Path("sources.lock").read_text().splitlines():
     sha,repo,rev,path=row.split()
     fetch(repo,rev,path,sha)
-for repo,rev,names in [
-    ("platform/external/drm_hwcomposer",drm,["hwc3/Composer.h","NOTICE"]),
-    ("platform/external/minigbm",tag,["cros_gralloc/aidl/Allocator.h","cros_gralloc/mapper_stablec/Mapper.cpp","cros_gralloc/mapper_stablec/mapper.minigbm.xml","LICENSE","virtgpu.c"]),
-    ("platform/system/core",tag,["libcutils/include/cutils/native_handle.h"]),
-    ("platform/hardware/interfaces",tag,["compatibility_matrices/compatibility_matrix.202404.xml"])]:
-    for file in names:fetch(repo,rev,file)
+
+root=Path('source/platform')
+matrix=ET.parse(root/'hardware/interfaces/compatibility_matrices/compatibility_matrix.202404.xml').getroot()
+assert matrix.get('level')=='202404'
+with open("matrix.tsv","w") as out:
+    print("format","name","versions","optional","interfaces","instances",sep="\t",file=out)
+    for h in matrix.findall('hal'):
+        fields=[h.get('format','hidl'),h.findtext('name'),','.join(v.text for v in h.findall('version')),h.get('optional','unspecified'),','.join(i.text for i in h.findall('interface/name')),','.join(i.text for i in h.findall('interface/instance')+h.findall('interface/regex-instance'))]
+        print(*fields,sep="\t",file=out)
+        if 'graphics.' in fields[1] or fields[3]!='true':print("FCM",*fields)
+for path in (root/'external').rglob('*.xml'):
+    h=ET.parse(path).find('hal')
+    print("CANDIDATE",h.findtext('name'),h.findtext('version'),h.findtext('interface/instance'))

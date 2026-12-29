@@ -20,3 +20,11 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y erofs-utils
       - run: bash archives.sh
       - run: bash reference.sh
+      - run: bash verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hal-check
+          path: |
+            experiments/virt-hal/matrix.tsv
+            experiments/virt-hal/*.txt
