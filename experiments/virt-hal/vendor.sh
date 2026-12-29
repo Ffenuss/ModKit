@@ -8,6 +8,7 @@ for d in gbm hal-src site hidl-gen hostlib unique_fd.h NativeHandle.cpp ref; do 
  bash allocator15.sh
 )
 python3 vendor.py
+grep 'unresolved' report/needed.txt | head -10 || true
 mkdir -p target/{odm,apex}
 export PATH="$PWD/ota/bin:$PATH"
 apexd_host --tool_path "$PWD/ota" --apex_path "$PWD/target/apex" --system_path "$PWD/ref/system/system" --product_path "$PWD/ref/product" --system_ext_path "$PWD/ref/system_ext" --vendor_path "$PWD/target/vendor" --odm_path "$PWD/target/odm" >report/apex.txt 2>&1

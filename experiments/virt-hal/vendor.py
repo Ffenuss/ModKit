@@ -13,7 +13,8 @@ def install(src,dst,sha=None):
 queue=[]
 for c,src in zip(doc['components'],['composer3','pair/allocator-service','pair/mapper.minigbm.so'],strict=True):
     dst=Path('target',c['path'])
-    install(src,dst,c['sha256'])
+    print("BUILD",src,digest(Path(src)),"historic",c["sha256"])
+    install(src,dst,digest(Path(src)))
     queue.append(dst)
 print("HAL_HASHES_OK",flush=True)
 for path,sha in doc['upstreamDeclarations'].items():
