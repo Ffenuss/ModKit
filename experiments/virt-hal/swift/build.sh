@@ -37,6 +37,22 @@ ls ../core/libsystem/include/system
 sed -i '843i elseif(ANDROID)\n    target_compile_definitions(vk_base INTERFACE VK_USE_PLATFORM_ANDROID_KHR SWIFTSHADER_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER=1)' CMakeLists.txt
 sed -i 's/^elseif(FUCHSIA)$/elseif(FUCHSIA OR ANDROID)/;s@^set_shared_library_export_map(vk_swiftshader .*)@target_link_options(vk_swiftshader PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/android_vk_swiftshader.lds" "-Wl,-Bsymbolic" "-Wl,--no-undefined")@' src/Vulkan/CMakeLists.txt
 sed -i 's/-DANDROID_NDK_BUILD/-D_GNU_SOURCE/' CMakeLists.txt
+# This test build logs only successful counts at the original API return.
+python3 - <<'PY'
+from pathlib import Path
+import re
+p=Path('src/Vulkan/libVulkan.cpp')
+s=p.read_text()
+m=re.search(r'VKAPI_CALL vkEnumeratePhysicalDevices\s*\([^)]*\)\s*\{[^}]*',s)
+if not m: raise ValueError('unexpected Vulkan declaration')
+end=s.index('\n}',m.start())
+body=s[m.start():end]
+print(body)
+assert 'pPhysicalDeviceCount' in body and 'pPhysicalDevices' in body and 'return VK_SUCCESS;' in body
+body=body.replace('return VK_SUCCESS;', '''{ __android_log_print(ANDROID_LOG_INFO, "PastelProbe", "vkEnumeratePhysicalDevices success count=%u list=%d", *pPhysicalDeviceCount, pPhysicalDevices != nullptr); return VK_SUCCESS; }''')
+p.write_text(s[:m.start()]+body+s[end:])
+PY
+git diff -- src/Vulkan/libVulkan.cpp
 python3 src/commit_id.py gen "$PWD/src/Vulkan/commit.h"
 git grep -n SWIFTSHADER_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER -- '*.bp' || true
 grep -B6 'exportAndroidHardwareBuffer' src/Vulkan/VkDeviceMemory.hpp
@@ -44,7 +60,7 @@ grep -nEi 'EXTERNAL|ANDROID' src/Vulkan/VkConfig.hpp
 cat >> CMakeLists.txt <<'EOF'
 set_target_properties(vk_swiftshader PROPERTIES PREFIX "" OUTPUT_NAME vulkan.pastel)
 target_sources(vk_swiftshader PRIVATE src/Vulkan/VkDeviceMemoryExternalAndroid.cpp)
-target_link_libraries(vk_swiftshader PRIVATE log ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libnativewindow.so ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libsync.so android)
+target_link_libraries(vk_swiftshader PRIVATE log ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libnativewindow.so ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libsync.so)
 foreach(mod vk_system vk_device vk_pipeline vk_wsi vk_swiftshader)
  target_compile_options(${mod} PRIVATE -Wno-missing-field-initializers)
  target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libsystem/include ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
@@ -77,3 +93,5 @@ readelf --dyn-syms --wide "$so" | grep ' HMI'
 "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -o ../vulkan.pastel.so "$so"
 sha256sum ../vulkan.pastel.so
 readelf --dyn-syms --wide ../vulkan.pastel.so | grep -E ' HMI|sync_wait|AHardwareBuffer_createFromHandle'
+
+if readelf -d "$so" | grep -F '[libandroid.so]'; then exit 1; fi
