@@ -6,6 +6,29 @@ on:
 permissions:
   contents: read
 jobs:
+  trust-v1:
+    if: contains(github.event.head_commit.message, '[trust-v1]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    defaults:
+      run:
+        working-directory: experiments/virt-hal
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash repro-kernel.sh
+      - run: mv proof kernel-proof && bash repro-graphics.sh
+      - run: bash trust-v1.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bsp-v1-evidence
+          path: |
+            experiments/virt-hal/kernel-proof/*.txt
+            experiments/virt-hal/proof/*.txt
+            experiments/virt-hal/report/*.txt
+            experiments/virt-hal/report/public/*
   kernels:
     if: contains(github.event.head_commit.message, '[repro]')
     runs-on: ubuntu-24.04
@@ -50,7 +73,7 @@ jobs:
           python3 layout.py --plan
           cat report/gpt-a.txt
   composer:
-    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[repro]') && !contains(github.event.head_commit.message, '[layout-only]')
+    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[trust-v1]') && !contains(github.event.head_commit.message, '[repro]') && !contains(github.event.head_commit.message, '[layout-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 48
     defaults:
