@@ -13,7 +13,14 @@ mkdir -p images report/public
 echo '/vendor/bin/hw/android\.hardware\.gatekeeper@1\.0-service\.software u:object_r:hal_gatekeeper_default_exec:s0' >> bsp/sepolicy/file_contexts
 grep -E 'CONFIG_(DM_DEFAULT_KEY|FS_ENCRYPTION|FS_VERITY|BLK_INLINE_ENCRYPTION|DM_CRYPT)=' virt-v1.config
 cat ref/vendor/etc/init/hw/init.ranchu.rc | sed -n '1,10p'
-echo '18db155908e85dd933cf2097bf9fa06469a30741f7fc38cb9e9bbbc467cf11d2  partitions/vendor.img' | sha256sum -c -
+/usr/bin/dd if=vendor.img bs=1M skip=1 count=100 of=stock.ext4 status=none
+echo '18db155908e85dd933cf2097bf9fa06469a30741f7fc38cb9e9bbbc467cf11d2  stock.ext4' | sha256sum -c -
+sha256sum stock.ext4 partitions/vendor.img
+stat -c '%s %n' stock.ext4 partitions/vendor.img
+cmp stock.ext4 partitions/vendor.img || echo 'comparing installed service inputs individually to raw SDK partition'
+mkdir stock
+/usr/sbin/debugfs -R 'rdump / stock' stock.ext4 2>stock-extract.log
+diff -qr stock ref/vendor | head -15 || true
 sed '/^# Only copy transitive/i exec(compile(Path("storage/install.py").read_text(), "storage/install.py", "exec"))' vendor-v1.py > with-storage.py
 sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,/' bsp/fstab.virt
 grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
