@@ -18,6 +18,12 @@ jobs:
         with:
           persist-credentials: false
       - run: bash composer.sh
+      - run: bash vendor.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vendor-check
+          path: experiments/virt-hal/report/*.txt
       - uses: actions/upload-artifact@v4
         with:
           name: composer-elf
