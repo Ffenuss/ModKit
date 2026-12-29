@@ -5,9 +5,52 @@ base=https://android.googlesource.com/platform
 git init -q drm
 git -C drm fetch -q --depth 1 "$base/external/drm_hwcomposer" 6e158615ef02ea7b3da95ef8028ef3369125efca
 git -C drm checkout -q FETCH_HEAD
-git clone -q --depth 1 --filter=blob:none --sparse -b "$tag" "$base/hardware/interfaces" hal-src
+bash host15.sh
 git -C hal-src sparse-checkout set graphics common
-test "$(git -C hal-src rev-parse HEAD)" = 488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6
-cat drm/Android.bp
-find hal-src/graphics -name .hash | grep /3/
-grep -rh '^#include <' drm/{hwc3,drm,backend,compositor,utils,bufferinfo} | sort -u
+clone() {
+ local repo=$1 dst=$2
+ shift 2
+ git clone -q --depth 1 --filter=blob:none --sparse -b "$tag" "$base/$repo" "$dst"
+ git -C "$dst" sparse-checkout set "$@"
+ echo PIN "$repo" "$(git -C "$dst" rev-parse HEAD)"
+}
+clone system/core core libutils libcutils libsystem libsync libvendorsupport
+clone system/libbase libbase include
+clone system/logging logging liblog
+clone hardware/libhardware hardware include_all
+clone external/libdrm libdrm include
+clone frameworks/native native libs
+clone system/libhidl hidl base transport
+clone system/libfmq fmq base include
+clone system/libhwbinder hwb include
+
+ndk="$ANDROID_HOME/ndk/27.2.12479018"
+aidl="$ANDROID_HOME/build-tools/35.0.0/aidl"
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
+echo "9f66f710d044e7b8539441d75a34a873445f6e803c6377f15dda1377495172e6  $aidl" | sha256sum -c -
+mkdir api hdr gen
+for path in common/aidl/aidl_api/android.hardware.common/2 graphics/common/aidl/aidl_api/android.hardware.graphics.common/5 graphics/composer/aidl/aidl_api/android.hardware.graphics.composer3/3 graphics/allocator/aidl/aidl_api/android.hardware.graphics.allocator/2; do
+ dir=hal-src/$path
+ cp -r "$dir/android" api/
+ echo API "$path" "$(tail -1 "$dir/.hash")"
+done
+for path in common/aidl/aidl_api/android.hardware.common/2 graphics/common/aidl/aidl_api/android.hardware.graphics.common/5 graphics/composer/aidl/aidl_api/android.hardware.graphics.composer3/3 graphics/allocator/aidl/aidl_api/android.hardware.graphics.allocator/2; do
+ dir=hal-src/$path
+ "$aidl" --lang=ndk --structured --stability=vintf --version="${path##*/}" --hash="$(tail -1 "$dir/.hash")" --min_sdk_version=35 -Iapi --out=gen --header_out=hdr $(cd "$dir"; find android -name '*.aidl' | sed 's|^|api/|')
+done
+for pkg in android.hidl.base@1.0 android.hidl.manager@1.0 android.hardware.graphics.common@1.{0,1,2} android.hardware.graphics.mapper@{2.0,2.1,3.0,4.0} android.hardware.graphics.composer@2.{1,2,3,4}; do
+ LD_LIBRARY_PATH=$PWD/hostlib ./hidl-gen -Lc++-headers -ohdr -randroid.hardware:hal-src -randroid.hidl:hidl/transport "$pkg"
+done
+cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
+inc=(drm hdr core/{libutils/binder,libutils,libcutils,libsystem,libsync,libvendorsupport}/include core/libvendorsupport/include_llndk libbase/include logging/liblog/include hardware/include_all libdrm libdrm/include libdrm/include/drm native/libs/{binder/ndk/include_platform,nativebase/include,nativewindow/include,ui/include,gralloc/types/include,math/include,binder/include} hidl/{base,transport}/include fmq/base fmq/include hwb/include hal-src/common/support/include hal-src/graphics/mapper/stable-c/include)
+flags=(-std=c++17 -fPIC -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -DHWC2_INCLUDE_STRINGIFICATION -DHWC2_USE_CPP11 -DUSE_IMAPPER4_METADATA_API)
+for d in "${inc[@]}";do flags+=("-I$d");done
+mkdir objs
+sed -n '/name: "drm_hwcomposer_common"/,/name: "drm_hwcomposer_init_rc"/p' drm/Android.bp | grep -oE '[A-Za-z0-9_/]+\.cpp' >units
+echo bufferinfo/legacy/BufferInfoLibdrm.cpp >>units
+wc -l units
+export CXX="$cxx"
+printf '%s\n' "${flags[@]}" >flags
+xargs -P4 -I{} bash -c '"$CXX" @flags -c drm/{} -o objs/$(basename {}).o 2>objs/$(basename {}).err' <units || {
+ grep -h 'error:' objs/*.err | sort -u | head -30; exit 1;
+}
