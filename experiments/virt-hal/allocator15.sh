@@ -37,7 +37,7 @@ if [[ $status == 0 ]]; then
   cp Allocator.d allocator-deps.txt
   "$cxx" -nostdlib -Wl,-r Main.o Allocator.o -o combined.o
   sha256sum combined.o
-  for src in gbm/cros_gralloc/{cros_gralloc_driver,cros_gralloc_buffer,cros_gralloc_helpers,gralloc4/CrosGralloc4Utils}.cpp; do
+  for src in $(find gbm/cros_gralloc -regextype posix-extended -regex '.*/(cros_gralloc_driver|cros_gralloc_buffer|cros_gralloc_helpers|CrosGralloc4Utils)\.(cc|cpp)'); do
     echo SOURCE "$src"
     "$cxx" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
   done

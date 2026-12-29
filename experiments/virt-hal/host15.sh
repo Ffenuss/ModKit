@@ -13,4 +13,5 @@ dbf10d96b476657061e5d3e10920becd9edfda858bcf101dccfeca092cbce84d  hostlib/libc++
 chmod +x hidl-gen
 git -c http.version=HTTP/1.1 clone --depth 1 -q -b android-15.0.0_r1 https://android.googlesource.com/platform/external/minigbm gbm
 git -C gbm rev-parse HEAD
-grep -E 'include|define' gbm/cros_gralloc/{cros_gralloc_driver.cpp,gralloc4/CrosGralloc4Utils.cpp} | head -45
+test "$(git -C gbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
+find gbm/cros_gralloc -type f | sort
