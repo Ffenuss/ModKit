@@ -27,6 +27,6 @@ for m in public combined;do
 done
 awk 'NR==FNR{a[$0]=1;next}!($0 in a)' public.versioned combined.versioned >vendor.cil
 sha256sum public.versioned
-sed -n '113,145p' sx/libselinux/src/Makefile
-cc -DBUILD_HOST -DNO_MEDIA_BACKEND -DNO_DB_BACKEND -DNO_X_BACKEND -DUSE_PCRE2 -DPCRE2_CODE_UNIT_WIDTH=8 -D_GNU_SOURCE -Isx/libsepol/include -Isx/libselinux/include -Isx/libselinux/src se/tools/checkfc.c sx/libselinux/src/{callbacks,freecon,label,label_file,label_backends_android,regex,label_support,matchpathcon,setrans_client,sha1,booleans}.c sx/libsepol/src/libsepol.a -lpcre2-8 -o checkfc
-sed -n '448,468p' se/tools/checkfc.c
+bash archives.sh
+bash reference.sh
+bash link-policy.sh
