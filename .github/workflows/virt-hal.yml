@@ -17,7 +17,10 @@ jobs:
         with:
           persist-credentials: false
       - if: contains(github.event.head_commit.message, '[aidl15]')
-        run: bash aidl15.sh
+        run: bash aidl15.sh parcels
+      - if: contains(github.event.head_commit.message, '[aidl15]')
+        name: Platform header gate
+        run: bash aidl15.sh platform
   reference:
     if: "!contains(github.event.head_commit.message, '[aidl15]')"
     runs-on: ubuntu-24.04
