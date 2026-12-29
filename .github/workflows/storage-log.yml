@@ -16,9 +16,19 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52600594332
+          run-id: 52603257286
           name: activation-logs
           github-token: ${{ github.token }}
           path: experiments/virt-hal/storage-log
       - working-directory: experiments/virt-hal/storage-log
-        run: bash audit.sh
+        run: |
+          grep -Ei 'T128\]|pid=128|keymint|ISharedSecret|ISecureClock|IKeyMintDevice|keymaster|security_patch|keystore2.*starting|CANNOT LINK' android.log | head -60 || true
+          for path in hardware/interfaces/security/keymint/aidl/default/service.cpp system/keymaster/contexts/pure_soft_keymaster_context.cpp system/keymaster/android_keymaster/keymaster_configuration.cpp system/keymaster/ng/AndroidKeyMintDevice.cpp; do
+            echo "$path"
+            project=$(cut -d/ -f1-2 <<< "$path")
+            file=$(cut -d/ -f3- <<< "$path")
+            if curl -fsSL --retry 2 "https://android.googlesource.com/platform/$project/+/refs/tags/android-15.0.0_r1/$file?format=TEXT" | base64 -d > src; then
+              sha256sum src
+              grep -inE 'patchlevel|patch_level|security_patch|waitfor|wait_for|addService|configure|make_shared|make_unique.*Keymaster' src | head -45 || true
+            fi
+          done
