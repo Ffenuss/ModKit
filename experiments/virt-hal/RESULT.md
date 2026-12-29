@@ -1,3 +1,31 @@
+## Mapper 5.0 cross-link gate
+
+[52458208619](https://github.com/Ffenuss/ModKit/actions/runs/52458208619) eee7339eddd831bc7b2a9c3229e2a82c5c997168. [Text reports](https://github.com/Ffenuss/ModKit/actions/runs/52458208619/artifacts/18118607583). Same build steps and ABI caveats as below. The hal job sources mapper15.sh. Both binaries reproduced the SHA256 from 52457753213. Mapper.cpp from the pinned minigbm checkout (Chromium BSD terms), C++20, AOSP stable-C API and provider utilities from hardware/interfaces 488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6 and libbase unique_fd.h (Android 15 r1, Apache 2.0). audit.py checks the ELF data object value 5, exact two defined exports, AArch64 DSO and absence of __ndk1/mock imports. Strict link with the same core objects as allocator. 189 dynamic imports. Upstream non-standard-layout offsetof warning in cros_gralloc_helpers.h:52 remains.
+
+Static path only. Allocator.cpp calls convertToCrosDescriptor. Gralloc4 conversion and virtgpu_cross_domain.c list DRM_FORMAT_ABGR8888. Driver lines 314 and 398 pass the buffer modifier through the handle. Mapper.cpp:343 reports get_format_modifier(). See service-formats.txt. No negotiation or scanout claimed. Runner DRM card0 = simple-framebuffer, unprivileged heap open denied (heap.c skipped). No hardware access changes. No Android execution. Next test inside a signed, enforcing guest with virtio_gpu render node and real allocator registration. Allocate RGBA8888 CPU read/write, import duplicated handle via AIMapper, query actual fourcc/modifier/stride, lock/write/unlock with fences, reimport/read, free both and check fd counts.
+
+```
+670ee4419c5f8768121fc8dbcffa88b861e05a5a6e5adfb96dec0746e8c5db84  unique_fd.h
+7dae5512a12e8c2faca41cc0acab3780489d44637e3db1479ab432230c30465b  allocator-service
+87b84cf1cddffc2cce9405818a4dc4c8c37d0d0aee1a4d663ab376066b7f611d  Mapper.o
+0546e2eba894b724912be7b92f1ca16a3bc94be416b52b64cafec8bbd641b2e2  mapper.minigbm.so
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdrm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbinder_ndk.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcutils.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgralloctypes.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libhidlbase.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libsync.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x000000000000000e (SONAME)             Library soname: [mapper.minigbm.so]
+   190: 000000000003ef4c   112 FUNC    GLOBAL DEFAULT   13 AIMapper_loadIMapper
+   191: 000000000009ece0     4 OBJECT  GLOBAL DEFAULT   22 ANDROID_HAL_MAPPER_VERSION
+```
+
 ## Strict AArch64 allocator service link
 
 [52457156343](https://github.com/Ffenuss/ModKit/actions/runs/52457156343), e3ee297c22437f572224eaf3b2a1132a4bd7fbe0, hal success. [Text reports only](https://github.com/Ffenuss/ModKit/actions/runs/52457156343/artifacts/18117163444). Reference job skipped. Supersedes previous link failures below.
