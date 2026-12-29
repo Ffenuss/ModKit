@@ -8,6 +8,7 @@ for d in gbm hal-src site hidl-gen hostlib unique_fd.h NativeHandle.cpp ref; do 
  bash allocator15.sh
 )
 python3 vendor.py
+install -m644 bsp/fstab.virt target/vendor/etc/fstab.virt
 bash policy.sh
 grep 'unresolved' report/needed.txt | head -10 || true
 mkdir -p target/{odm,apex}
@@ -43,6 +44,10 @@ for item in system/sepolicy:ad1c4255c49d57fe885894a8b690c0dfd542100b external/sw
 done
 git -C swiftshader show HEAD:src/Android.bp | grep -E 'name:|stem:|vendor:' | head -50 | tee report/software.txt
 git -C sepolicy show HEAD:vendor/file_contexts | grep -E 'hal_graphics_(composer|allocator)_default_exec' | tee report/labels.txt
+test "$one" = 0
+test "$full" = 0
+bash boot-parts.sh
+bash avb-virt.sh
 for gate in etc/selinux/vendor_sepolicy.cil etc/selinux/vendor_file_contexts etc/fstab.virt lib64/egl;do
   if [[ ! -e target/vendor/$gate ]]; then echo "BLOCKED $gate";fi
 done | tee report/blockers.txt

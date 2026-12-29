@@ -20,4 +20,6 @@ sha256sum images/* guest-init bsp/fstab.virt | tee report/boot-inputs.txt
 for name in system product system_ext system_dlkm;do
  avbtool verify_image --image "partitions/$name.img"
 done
-mkfs.erofs --help 2>&1 | head -45 || true
+cmp ramdisk.img unpacked-init_boot/ramdisk
+lz4 -dc unpacked-vendor_boot/vendor_ramdisk00 | cpio -i --to-stdout first_stage_ramdisk/fstab.virt | cmp - bsp/fstab.virt
+cmp bsp/fstab.virt target/vendor/etc/fstab.virt
