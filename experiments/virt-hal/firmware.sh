@@ -5,7 +5,7 @@ git clone -q --depth 1 -b v2025.01 https://github.com/u-boot/u-boot.git firmware
 mkdir images report
 python3 layout.py --plan
 cd firmware
-git rev-parse HEAD
+test "$(git rev-parse HEAD)" = 6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
 export CROSS_COMPILE=aarch64-linux-gnu-
 make qemu_arm64_defconfig
 grep -E 'AVB|ANDROID|VIRTIO|OPTEE' .config
