@@ -1,0 +1,54 @@
+DEPENDENCIES hwcomposer.drm_defaults ['android.hardware.graphics.composer@2.1-resources', 'android.hardware.graphics.composer@2.2-resources', 'libcutils', 'libdrm', 'libhardware', 'libhidlbase', 'liblog', 'libsync', 'libui', 'libutils', 'libaidlcommonsupport', 'drm_hwcomposer_headers']
+DEPENDENCIES android.hardware.composer.hwc3-service.drm ['hwcomposer.drm_defaults', 'android.hardware.graphics.composer3-V3-ndk', 'libbase', 'libbinder_ndk', 'liblog', 'libutils']
+DEPENDENCIES mapper.minigbm ['minigbm_gralloc4_common_defaults', 'android.hardware.graphics.allocator-V2-ndk', 'libminigbm_gralloc', 'libbase_headers', 'libimapper_stablec', 'libimapper_providerutils']
+DEPENDENCIES android.hardware.graphics.allocator-service.minigbm ['minigbm_cros_gralloc_defaults', 'android.hardware.graphics.allocator-V2-ndk', 'android.hardware.graphics.mapper@4.0', 'libbase', 'libbinder_ndk', 'libgralloctypes', 'libhidlbase', 'liblog', 'libminigbm_gralloc', 'libminigbm_gralloc4_utils', 'libaidlcommonsupport']
+FCM aidl android.hardware.authsecret 1 unspecified IAuthSecret default
+FCM aidl android.hardware.boot  unspecified IBootControl default
+FCM aidl android.hardware.gatekeeper 1 unspecified IGatekeeper default
+FCM aidl android.hardware.graphics.allocator 1-2 unspecified IAllocator default
+FCM aidl android.hardware.graphics.composer3 3 unspecified IComposer default
+FCM aidl android.hardware.health 3 unspecified IHealth default
+FCM aidl android.hardware.security.secretkeeper 1 unspecified ISecretkeeper default,nonsecure
+FCM aidl android.hardware.security.keymint 1-3 unspecified IKeyMintDevice default,strongbox
+FCM aidl android.hardware.security.keymint 1-3 unspecified IRemotelyProvisionedComponent default,strongbox
+FCM aidl android.hardware.memtrack 1 unspecified IMemtrack default
+FCM aidl android.hardware.power 5 unspecified IPower default
+FCM aidl android.hardware.security.authgraph 1 unspecified IAuthGraphKeyExchange nonsecure
+FCM aidl android.hardware.security.secureclock 1 unspecified ISecureClock default
+FCM aidl android.hardware.security.sharedsecret 1 unspecified ISharedSecret default,strongbox,.*
+FCM aidl android.hardware.thermal 2 unspecified IThermal default
+FCM aidl android.hardware.weaver 2 unspecified IWeaver default
+FCM native mapper 5.0 unspecified  .*
+94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  ota.zip
+d20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  ota/bin/checkvintf
+48069170b9df0c4363b19ed180f32f06ea38f9d8c7a173365e8374040a0bb765  ota/bin/lpunpack
+1a171f85d536f86557e314eec4f713d35732657954a5725ac423ad51328debec  partitions/product.img
+17d87f2b2e7262c8188e58cf5043996cf2d9ee578ce5ac49795116ef42479e75  partitions/system.img
+edaf505a09c790152c93ee3468c7d8b4dd26fc9312ef69661c0eafc740b21fdd  partitions/system_dlkm.img
+2ebbdd505f879ff7c5e52c014f7028fc59c754dce6941bcc22aa9b417fb35f83  partitions/system_ext.img
+4c56213ec9c58b00617b00271b5bdb1f6818caffc571b95fbe7acb96aedfc258  partitions/vendor.img
+ 0x0000000000000001 (NEEDED)             Shared library: [android.hardware.graphics.composer3-V3-ndk.so]
+MATCH_FCM android.hardware.graphics.composer3 3 IComposer default
+NATIVE mapper 5.0 minigbm (not an AIDL service)
+MATCH_FCM android.hardware.graphics.allocator 2 IAllocator default
+b1ebdaba8e98956ebbf3a5228d15fd560624ad17baf5625f704db8d3585ff61a  ref/system/system/etc/vintf/compatibility_matrix.202404.xml
+ro.vendor.build.fingerprint=Android/sdk_phone64_arm64/emu64a:15/AE3A.240806.019/12368160:userdebug/test-keys
+ro.product.first_api_level=35
+APEX_STATUS 0
+VINTF_STATUS system 70
+VINTF_STATUS vendor 0
+59ea026ce61750da2afc8da4aa75a8e25be6abf412bfb9bc80c851b36ce22818  tree/apex/apex-info-list.xml
+VINTF_STATUS compat 0
+SOURCE source/platform/external/drm_hwcomposer/hwc3/service.cpp 1
+source/platform/external/drm_hwcomposer/hwc3/service.cpp:20:10: fatal error: 'android/binder_manager.h' file not found
+SOURCE source/platform/external/minigbm/cros_gralloc/aidl/Main.cpp 1
+source/platform/external/minigbm/cros_gralloc/aidl/Allocator.h:10:10: fatal error: 'aidl/android/hardware/graphics/allocator/AllocationResult.h' file not found
+SOURCE source/platform/external/minigbm/cros_gralloc/mapper_stablec/Mapper.cpp 1
+source/platform/external/minigbm/cros_gralloc/mapper_stablec/Mapper.cpp:7:10: fatal error: 'aidl/android/hardware/graphics/allocator/BufferDescriptorInfo.h' file not found
+4da400c3878fc57b5fdb80f8b0f03de0d2953b4d167efa63264daad5240cd444  ref/vendor/lib64/android.hardware.graphics.composer3-V3-ndk.so
+2a2aa6340c93f3c2fbaf81e8902beb9cd9620bb6cacc71fce4d0bfab62a8a096  ref/vendor/lib64/android.hardware.graphics.allocator-V2-ndk.so
+_ZN4aidl7android8hardware8graphics9composer39IComposer10descriptorE
+_ZN4aidl7android8hardware8graphics9allocator10IAllocator10descriptorE
+  0x0000000000000001 (NEEDED)       Shared library: [android.hardware.graphics.composer3-V3-ndk.so]
+  0x0000000000000001 (NEEDED)       Shared library: [android.hardware.graphics.allocator-V2-ndk.so]
+299fcbbdfa7efbb9d293e5f329598590886c768c3ac7c35c045a02fc08e3aa11  abi.so
