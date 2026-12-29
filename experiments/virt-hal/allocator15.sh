@@ -35,7 +35,7 @@ if [[ $status == 0 ]]; then
   grep -E 'cros_gralloc|Gralloc4|android::base|native_handle|android::hardware' imports.txt | head -25 || true
   cp Main.d main-deps.txt
   cp Allocator.d allocator-deps.txt
-  "$cxx" -nostdlib -Wl,-r Main.o Allocator.o -o combined.o
+  "$(dirname "$cxx")/ld.lld" -r Main.o Allocator.o -o combined.o
   sha256sum combined.o
   for src in $(find gbm/cros_gralloc -regextype posix-extended -regex '.*/(cros_gralloc_driver|cros_gralloc_buffer|cros_gralloc_helpers|CrosGralloc4Utils)\.(cc|cpp)'); do
     echo SOURCE "$src"
