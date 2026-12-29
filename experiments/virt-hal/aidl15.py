@@ -32,3 +32,11 @@ def visit(name):
         visit(dep)
 for t in ("AllocationResult","BufferDescriptorInfo"):
     visit("android.hardware.graphics.allocator."+t)
+
+for repo,base in [("frameworks/native","libs/binder/ndk/include_platform"),("system/core","libsystem/include"),("frameworks/native","libs/binder/ndk/include_ndk"),("frameworks/native","libs/binder/ndk/include_cpp"),("bionic","libc/platform"),("frameworks/native","include"),("system/core","libcutils/include"),("frameworks/native","libs/binder/ndk/include_llndk")]:
+    try:
+        get(repo,base+"/android/llndk-versioning.h",Path("platform/android/llndk-versioning.h"))
+        break
+    except urllib.error.HTTPError as e:
+        if e.code!=404:raise
+else:raise RuntimeError("Missing LLNDK headers")
