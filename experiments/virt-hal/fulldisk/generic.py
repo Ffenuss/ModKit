@@ -6,6 +6,9 @@ out=bytearray()
 omitted=[]
 def align(n): return (n+3)&~3
 while pos<len(data):
+    if not data[pos]:
+        pos+=1
+        continue
     start=pos
     assert data[pos:pos+6] in (b'070701',b'070702')
     fields=[int(data[i:i+8],16) for i in range(pos+6,pos+110,8)]
@@ -19,7 +22,9 @@ while pos<len(data):
         omitted.append(name)
     else:
         out.extend(data[start:pos])
-    if name=='TRAILER!!!': break
+    if name=='TRAILER!!!':
+        print('archive ends',pos)
+        out.extend(bytes((-len(out))%512))
 assert name=='TRAILER!!!' and not any(data[pos:])
 assert any(x.endswith('/virtio_blk.ko') for x in omitted)
 print('Excluded SDK module tree from derived generic ramdisk',omitted[:32])
