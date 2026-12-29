@@ -7,6 +7,7 @@ pathlib.Path('virt-v1.config').write_bytes(zlib.decompress(data[data.index(b'IKC
 PY
 echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.config' | sha256sum -c -
 grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
+export GIT_HTTP_VERSION=HTTP/1.1
 bash repro-graphics.sh
 mkdir -p images report/public
 # SDK software implementation uses the standard Gatekeeper domain.
