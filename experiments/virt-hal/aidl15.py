@@ -10,8 +10,8 @@ def get(repo,path,out):
                 data=base64.b64decode(r.read(500000),validate=True)
             break
         except urllib.error.HTTPError as e:
-            if i==3 or e.code<500: raise
-            time.sleep(2**i)
+            if i==3 or (e.code<500 and e.code!=429): raise
+            time.sleep(min(90,int(e.headers.get("Retry-After","60")) if e.code==429 else 2**i))
     print("INPUT",hashlib.sha256(data).hexdigest(),repo,path)
     out.parent.mkdir(exist_ok=True,parents=True)
     out.write_bytes(data)

@@ -29,11 +29,18 @@ roots={
 "hwbinder":["system/libhwbinder/include"],
 "android":["frameworks/native/libs/binder/ndk/include_platform","frameworks/native/libs/nativewindow/include-private","frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
 }
+import time
+def read_url(url,timeout):
+    for attempt in range(3):
+        try:return urllib.request.urlopen(url,timeout=timeout).read(500000)
+        except urllib.error.HTTPError as e:
+            if attempt==2 or e.code not in (429,502,503):raise
+            time.sleep(60 if e.code==429 else 3)
 for row in Path("extra.lock").read_text().splitlines():
     sha,root,name=row.split()
     org,repo,base=root.split("/",2)
     url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
-    data=base64.b64decode(urllib.request.urlopen(url,timeout=15).read(),validate=True)
+    data=base64.b64decode(read_url(url,15),validate=True)
     if hashlib.sha256(data).hexdigest()!=sha:raise ValueError(name)
     dst=Path("platform",name)
     dst.parent.mkdir(parents=True,exist_ok=True)
@@ -48,7 +55,7 @@ def obtain(name):
         org,repo,base=root.split("/",2)
         try:
             url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
-            data=base64.b64decode(urllib.request.urlopen(url,timeout=10).read(500000),validate=True)
+            data=base64.b64decode(read_url(url,10),validate=True)
         except OSError:continue
         if data.startswith(b".."):continue
         print("EXTRA",hashlib.sha256(data).hexdigest(),root,name,flush=True)
