@@ -12,7 +12,7 @@ clone() {
  shift 2
  git clone -q --depth 1 --filter=blob:none --sparse -b "$tag" "$base/$repo" "$dst"
  git -C "$dst" sparse-checkout set "$@"
- echo PIN "$repo" "$(git -C "$dst" rev-parse HEAD)"
+ grep -Fx "$repo $(git -C "$dst" rev-parse HEAD)" composer.lock
 }
 clone system/core core libutils libcutils libsystem libsync libvendorsupport
 clone system/libbase libbase include
@@ -56,3 +56,19 @@ printf '%s\n' "${flags[@]}" >flags
 xargs -P4 -I{} bash -c '"$CXX" @flags -c drm/{} -o objs/$(basename {}).o 2>objs/$(basename {}).err' <units || {
  grep -h 'error:' objs/*.err | sort -u | head -30; exit 1;
 }
+
+"$cxx" @flags -c NativeHandle.cpp -o objs/native.o
+sudo apt-get update -qq && sudo apt-get install -y erofs-utils
+bash archives.sh
+bash reference.sh
+libs=()
+for lib in android.hardware.graphics.composer@{2.1,2.2}-resources android.hardware.graphics.composer3-V3-ndk android.hardware.graphics.common-V5-ndk android.hardware.common-V2-ndk lib{log,ui,base,binder_ndk,cutils,drm,hardware,hidlbase,sync,utils,c++}; do
+ for dir in ref/vendor/lib64 ref/system/system/lib64;do
+  if [[ -f $dir/$lib.so ]];then libs+=("$dir/$lib.so");break;fi
+ done
+done
+sha256sum "${libs[@]}" | tee composer-libs.txt
+"$cxx" -nostdlib++ -Wl,--error-limit=0,-z,defs,--no-allow-shlib-undefined objs/*.o "${libs[@]}" -o composer3
+sha256sum composer3
+readelf -h -d composer3 | tee composer-elf.txt
+readelf --dyn-syms -W composer3 > composer-symbols.txt
