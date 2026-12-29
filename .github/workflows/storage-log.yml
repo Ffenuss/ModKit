@@ -1,0 +1,24 @@
+name: Android 15 tethering evidence
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/storage-log/**','.github/workflows/storage-log.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52595576526
+          name: activation-logs
+          github-token: ${{ github.token }}
+          path: experiments/virt-hal/storage-log
+      - working-directory: experiments/virt-hal/storage-log
+        run: bash audit.sh
