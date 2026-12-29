@@ -1,0 +1,40 @@
+name: Host index storage
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/index/**','.github/workflows/index.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29,35]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          cd experiments/virt-hal/index
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir classes
+          javac --release 11 -cp "$jar" -d classes *.java
+          d8 --min-api 29 --lib "$jar" --output . classes/dev/modkit/indexprobe/*.class
+          aapt2 link -I "$jar" --manifest AndroidManifest.xml -o base.apk
+          zip -q base.apk classes.dex
+          keytool -genkeypair -alias probe -keyalg RSA -keystore "$RUNNER_TEMP/test.p12" -storepass temporary -dname CN=Probe
+          apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:temporary base.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          script: bash experiments/virt-hal/index/test.sh
