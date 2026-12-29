@@ -29,6 +29,11 @@ jobs:
           path: experiments/qemu/libvirtprobe.so
           fail-on-cache-miss: true
       - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
+      - uses: actions/cache/restore@v4
+        with:
+          key: pastel-a15-3c310debc6bbb93a803875749e9549529eb00e77
+          path: experiments/virt-hal/swift/vulkan.pastel.so
+          fail-on-cache-miss: true
       - working-directory: experiments/virt-hal
         run: bash storage/vendor.sh
       - uses: actions/cache/save@v4

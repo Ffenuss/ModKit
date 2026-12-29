@@ -72,7 +72,11 @@ find ref -iname '*vulkan*so' -o -iname '*swiftshader*'
 readelf -d ref/system/system/lib64/libEGL_angle.so | grep NEEDED
 find ref -iname 'lib*egl*.so' -o -name '*GLES*.so' -o -name '*swiftshader*' -o -name '*angle*.so'
 grep -A16 '^service console ' ref/system/system/etc/init/hw/init.rc || true
+find ref -iname '*vkjson*' -o -iname '*vulkan*' | head -35
+readelf --dyn-syms -W swift/vulkan.pastel.so | grep -E 'UND .*LIBANDROID| HMI|UND .*AHardwareBuffer' || true
 bash -eu -o pipefail vendor-only.sh
+grep pastel report/needed.txt
+du -h images/vendor.img
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
 sha256sum target/vendor/etc/fstab.virt
 sha256sum images/vendor.img

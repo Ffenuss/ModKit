@@ -62,3 +62,10 @@ for soname in ('libEGL_angle.so','libGLESv2_angle.so','libGLESv1_CM_angle.so'):
     print('SYSTEM ANGLE',soname,digest(p))
 with (root/'build.prop').open('a') as out:
     print('ro.hardware.egl=angle',file=out)
+
+driver=root/'lib64/hw/vulkan.pastel.so'
+install('swift/vulkan.pastel.so',driver,'42a213b117c6bc1152d47482218d58e3960d322ac94b257c1933d36973c030e0')
+queue.append(driver)
+with (root/'build.prop').open('a') as out:
+    print('ro.hardware.vulkan=pastel',file=out)
+    print('ro.sf.lcd_density=320',file=out)
