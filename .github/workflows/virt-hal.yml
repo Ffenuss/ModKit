@@ -24,6 +24,13 @@ jobs:
       - if: contains(github.event.head_commit.message, '[aidl15]')
         name: Compile upstream minigbm allocator entry
         run: bash allocator15.sh
+      - if: always() && contains(github.event.head_commit.message, '[aidl15]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: allocator-dependencies
+          path: |
+            experiments/virt-hal/*-deps.txt
+            experiments/virt-hal/imports.txt
   reference:
     if: "!contains(github.event.head_commit.message, '[aidl15]')"
     runs-on: ubuntu-24.04
