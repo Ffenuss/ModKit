@@ -20,12 +20,16 @@ for repo in frameworks/native hardware/libhardware system/core system/logging sy
 done
 git -C ../native checkout HEAD -- vulkan/include libs/nativewindow/include libs/arect/include
 git -C ../libhardware checkout HEAD -- include include_all
-git -C ../core checkout HEAD -- libcutils/include libsync/include
+git -C ../core checkout HEAD -- libsystem/include libcutils/include libsync/include
 git -C ../logging checkout HEAD -- liblog/include
 git -C ../libbase checkout HEAD -- include
+sed -n '816,852p' CMakeLists.txt
+grep -n -E 'LINUX|ANDROID|VULKAN_LINKER_FLAGS|OS_LIBS|export_map' src/Vulkan/CMakeLists.txt
+ls ../core/libsystem/include/system
+sed -i '843i elseif(ANDROID)\n    message(STATUS "Android platform HAL build")' CMakeLists.txt
 cat >> CMakeLists.txt <<'EOF'
 foreach(mod vk_system vk_device vk_pipeline vk_wsi vk_swiftshader)
- target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
+ target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libsystem/include ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
 endforeach()
 EOF
 cmake -B out -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-35 -DCMAKE_BUILD_TYPE=Release -DSWIFTSHADER_BUILD_TESTS=OFF -DSWIFTSHADER_BUILD_BENCHMARKS=OFF
