@@ -1,6 +1,6 @@
 set -euo pipefail
 export LC_ALL=C
-flags=(--fatal-warnings -s -Dmls_num_sens=1 -Dmls_num_cats=1024 -Dtarget_arch=arm64 -Dtarget_build_variant=userdebug -Dtarget_board_api_level=202404)
+flags=(--fatal-warnings -s -Dmls_num_sens=1 -Dmls_num_cats=1024 -Dtarget_arch=arm64 -Dtarget_build_variant=userdebug -Dtarget_board_api_level=202504)
 for key in full_treble compatible_property treble_sysprop_neverallow enforce_sysprop_owner enforce_debugfs_restriction with_dexpreopt;do flags+=("-Dtarget_$key=true");done
 for key in with_asan with_native_coverage exclude_build_test recovery requires_insecure_execmem_for_swiftshader;do flags+=("-Dtarget_$key=false");done
 shopt -s nullglob
