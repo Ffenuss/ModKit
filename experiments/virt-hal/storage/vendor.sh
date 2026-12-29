@@ -1,0 +1,21 @@
+set -euo pipefail
+echo '3862e62370033f16c2877f6e2105677838900aecff825e095b14be51c4f60c7f  ../virt-ack/Image' | sha256sum -c -
+python3 - <<'PY'
+import pathlib,zlib
+data=pathlib.Path('../virt-ack/Image').read_bytes()
+pathlib.Path('virt-v1.config').write_bytes(zlib.decompress(data[data.index(b'IKCFG_ST')+8:],31))
+PY
+echo '7e9c26f6b493ce274ccd0444b86eb4efa9d114cd8a0b7bc1166638060f216c3f  virt-v1.config' | sha256sum -c -
+grep -x CONFIG_VIRTIO_BLK=y virt-v1.config
+bash repro-graphics.sh
+mkdir -p images report/public
+echo '18db155908e85dd933cf2097bf9fa06469a30741f7fc38cb9e9bbbc467cf11d2  partitions/vendor.img' | sha256sum -c -
+sed '/^# Only copy transitive/i exec(compile(Path("storage/install.py").read_text(), "storage/install.py", "exec"))' vendor-v1.py > with-storage.py
+sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,/' bsp/fstab.virt
+grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
+sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
+sed -i 's/python3 vendor-v1.py/python3 with-storage.py/' vendor-only.sh
+bash -eu -o pipefail vendor-only.sh
+grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
+sha256sum target/vendor/etc/fstab.virt
+sha256sum images/vendor.img
