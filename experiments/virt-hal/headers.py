@@ -24,10 +24,10 @@ roots={
 "system":["system/core/libsystem/include","frameworks/native/libs/nativewindow/include"],
 "hardware":["hardware/libhardware/include_all"],
 "linux":["bionic/libc/kernel/uapi"],
-"aidlcommonsupport":["system/tools/aidl/aidl_to_ndk"],
+"aidlcommonsupport":["system/tools/aidl/aidl_to_ndk","system/tools/aidl/aidlcommonsupport/include","frameworks/native/libs/binder/ndk/include_cpp"],
 "gralloctypes":["frameworks/native/libs/gralloc/types/include"],
 "hwbinder":["system/libhwbinder/include"],
-"android":["frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
+"android":["frameworks/native/libs/binder/ndk/include_platform","frameworks/native/libs/nativewindow/include-private","frameworks/native/libs/nativebase/include","frameworks/native/libs/nativewindow/include"],
 }
 for row in Path("extra.lock").read_text().splitlines():
     sha,root,name=row.split()
@@ -38,3 +38,33 @@ for row in Path("extra.lock").read_text().splitlines():
     dst=Path("platform",name)
     dst.parent.mkdir(parents=True,exist_ok=True)
     dst.write_bytes(data)
+
+roots.update({"ui":["frameworks/native/libs/ui/include"],"vndk":["frameworks/native/libs/nativewindow/include"],"sync":["system/core/libsync/include"],"nativewindow":["frameworks/native/libs/nativewindow/include"],"android-base":["system/libbase/include"]})
+from concurrent.futures import ThreadPoolExecutor
+def obtain(name):
+    if name.startswith("graphics-"):name="system/"+name
+    if ".." in name or not re.fullmatch(r'[\w./-]+',name):return False
+    for root in roots.get(name.split("/")[0],[]):
+        org,repo,base=root.split("/",2)
+        try:
+            url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
+            data=base64.b64decode(urllib.request.urlopen(url,timeout=10).read(500000),validate=True)
+        except OSError:continue
+        if data.startswith(b".."):continue
+        print("EXTRA",hashlib.sha256(data).hexdigest(),root,name,flush=True)
+        dst=Path("platform",name)
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        dst.write_bytes(data)
+        return True
+    return False
+seen=set()
+for i in range(12):
+    missing=set()
+    for src in ["Main.cpp","cros_gralloc/aidl/Allocator.cpp"]:
+        p=subprocess.run([sys.argv[1],"-std=c++17","-I.","-Iplatform","-Ihdr","-M","-MG",src],capture_output=True,text=True)
+        missing.update(n for n in p.stdout.replace("\\\n"," ").split()[1:] if not Path(n).exists())
+    todo=sorted(missing-seen)
+    print("UNRESOLVED",sorted(missing))
+    if not todo:break
+    seen.update(todo)
+    with ThreadPoolExecutor(4) as pool:list(pool.map(obtain,todo))

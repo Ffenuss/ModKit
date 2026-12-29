@@ -31,4 +31,10 @@ status=0
 for src in Main.cpp cros_gralloc/aidl/Allocator.cpp; do
   "$cxx" -std=c++17 -fPIC -I. -Iplatform -Ihdr -c "$src" || status=$?
 done
+if [[ $status == 0 ]]; then
+  file Main.o Allocator.o
+  sha256sum Main.o Allocator.o
+  "$cxx" Main.o Allocator.o allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  readelf -h -d allocator-service
+fi
 exit "$status"
