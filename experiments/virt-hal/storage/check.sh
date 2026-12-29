@@ -9,6 +9,7 @@ wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
 test -s "$trace"
+grep -Ei 'pastel|swiftshader|VkPhysicalDevice|vkEnumerate|EGLConfig|vulkan.*(namespace|load|fail)|GL_RENDERER|GLES:|cannot locate symbol|not accessible for the namespace|linker.*not found|SystemServer.*start' "$trace" | cut -c1-475 | sed -n '1,36p' || true
 grep -Ei ' [VIWEDFA] (libEGL|EGL|ANGLE|vulkan|RenderEngine|Gralloc|mapper|hwcomposer|composer|drmhwc|SurfaceFlinger|minigbm|GraphicBufferAllocator|SystemServer|Zygote|linker)' "$trace" | cut -c1-300 | sed -n '1,85p' || true
 for event in "started service 'surfaceflinger'" "started service 'zygote'" "started service 'vendor.hwcomposer-3'" "received signal 6" ; do
     echo "BOOT COUNT $event $(grep -Fc "$event" android.log || true)"
