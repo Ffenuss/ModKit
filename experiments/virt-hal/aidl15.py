@@ -41,3 +41,10 @@ for f in ("cros_gralloc_driver.h","cros_gralloc_helpers.h","aidl/Allocator.cpp")
     get("external/minigbm","cros_gralloc/"+f,Path("cros_gralloc",f))
 for f in ("IMapper.hal","types.hal"):
     get("hardware/interfaces","graphics/mapper/4.0/"+f,Path("hardware/interfaces/graphics/mapper/4.0",f))
+
+for v in ("1.0","1.1","1.2"):
+    f="graphics/common/"+v+"/types.hal"
+    get("hardware/interfaces",f,Path("hardware/interfaces",f))
+for name in ("IBase","types"):
+    f="base/1.0/"+name+".hal"
+    get("system/libhidl","transport/"+f,Path("transport",f))

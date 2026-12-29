@@ -16,6 +16,18 @@ for name in ("Main.cpp","Allocator.h"):
 PY
 grep '^#include' Main.cpp Allocator.h
 cxx="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
-"$cxx" -std=c++17 -fPIC -Iplatform -Ihdr -c Main.cpp -o allocator-main.o
-file allocator-main.o
-sha256sum allocator-main.o
+sudo apt-get update -qq
+sudo apt-get install -y hidl-gen
+dpkg-query -W hidl-gen
+sha256sum "$(command -v hidl-gen)"
+for pkg in android.hidl.base@1.0 android.hardware.graphics.common@1.{0,1,2} android.hardware.graphics.mapper@4.0; do
+  hidl-gen -Lc++-headers -ohdr -randroid.hardware:hardware/interfaces -randroid.hidl:transport "$pkg"
+done
+sha256sum hdr/android/hardware/graphics/mapper/4.0/IMapper.h
+grep '^#include' cros_gralloc/*.h cros_gralloc/aidl/Allocator.cpp
+cp Allocator.h cros_gralloc/aidl/
+status=0
+for src in Main.cpp cros_gralloc/aidl/Allocator.cpp; do
+  "$cxx" -std=c++17 -fPIC -I. -Iplatform -Ihdr -c "$src" || status=$?
+done
+exit "$status"
