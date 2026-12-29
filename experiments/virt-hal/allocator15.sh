@@ -55,7 +55,7 @@ if [[ $status == 0 ]]; then
   sha256sum *.o
   nm -uC *.o >>imports.txt
   libs=()
-  for lib in libdrm libbase libbinder_ndk libcutils libgralloctypes libhidlbase libsync libaidlcommonsupport; do
+  for lib in liblog libdrm libbase libbinder_ndk libcutils libgralloctypes libhidlbase libsync libaidlcommonsupport; do
     for dir in ref/vendor/lib64 ref/system/system/lib64; do
       if [[ -f $dir/$lib.so ]]; then
         sha256sum "$dir/$lib.so"
@@ -64,9 +64,12 @@ if [[ $status == 0 ]]; then
       fi
     done
   done
-  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") NativeHandle.o $(find gen -name "*.cpp") "${libs[@]}" ref/system/system/lib64/libc++.so -llog -Wl,-z,defs -o allocator-service
+  "$cxx" "${flags[@]}" -std=c++17 -fPIC -Ihdr -nostdlib++ -Wl,--error-limit=0 combined.o "${core[@]}" $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") NativeHandle.o $(find gen -name "*.cpp") "${libs[@]}" ref/system/system/lib64/libc++.so -Wl,-z,defs,--no-allow-shlib-undefined -o allocator-service
   sha256sum allocator-service
-  readelf -h -d allocator-service
+  readelf -h -d allocator-service | tee service-elf.txt
+  readelf -W --dyn-syms allocator-service > service-imports.txt
+  sha256sum *.o ref/system/system/lib64/libc++.so "${libs[@]}" > service-hashes.txt
+  if nm allocator-service | grep backend_mock; then exit 1; fi
   exit "$status"
 fi
 exit "$status"
