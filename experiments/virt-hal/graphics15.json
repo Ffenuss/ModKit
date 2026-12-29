@@ -1,0 +1,62 @@
+{
+  "platform": "android-15.0.0_r1",
+  "target": "aarch64-linux-android35",
+  "matrix": 202404,
+  "scope": "cross-link only; separate jobs; no vendor installation",
+  "projects": {
+    "drm": "6e158615ef02ea7b3da95ef8028ef3369125efca",
+    "gbm": "4af8e07acaa379aea2c32e1d02ae709642056efe",
+    "interfaces": "488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6"
+  },
+  "components": [
+    {
+      "interfaceName": "android.hardware.graphics.composer3.IComposer/default",
+      "version": 3,
+      "path": "vendor/bin/hw/android.hardware.composer.hwc3-service.drm",
+      "sha256": "098326fc10e58016ffd96c9edc1aee418a81aac98e1d2e2213f33e23383bb1fe",
+      "run": 52459614665
+    },
+    {
+      "interfaceName": "android.hardware.graphics.allocator.IAllocator/default",
+      "version": 2,
+      "path": "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm",
+      "sha256": "7dae5512a12e8c2faca41cc0acab3780489d44637e3db1479ab432230c30465b",
+      "run": 52458208619
+    },
+    {
+      "interfaceName": "native mapper/minigbm",
+      "version": "5.0",
+      "path": "vendor/lib64/hw/mapper.minigbm.so",
+      "sha256": "0546e2eba894b724912be7b92f1ca16a3bc94be416b52b64cafec8bbd641b2e2",
+      "run": 52458208619
+    }
+  ],
+  "upstreamDeclarations": {
+    "drm/hwc3/hwc3-drm.rc": "4dc24ee1cd109644dbebcc0e4b4ef60bee2dda2c9f21ca38bbfc4a5de085a0a9",
+    "drm/hwc3/hwc3-drm.xml": "8c632f6879347d376fd32bb4e6a8deb57ec2f1ee98c4d922af091b5ad1e5af37",
+    "gbm/cros_gralloc/aidl/allocator.rc": "6399fd2e6ab2b4297a64eac9d3593d9c4dd9c0cfd12094ac75f3858f1ff7ad4e",
+    "gbm/cros_gralloc/aidl/allocator.xml": "38367afa8aa8e5c41bf504d0f83548de4893e800c0f3e93bcccd5625b8f40dae",
+    "gbm/cros_gralloc/mapper_stablec/mapper.minigbm.xml": "f0ac3ccce6dc2c0e9e129cad271c92192f7e19d8b3efa7c8f88e2eb80574819f"
+  },
+  "composerNeeded": [
+    "android.hardware.graphics.composer@2.1-resources.so",
+    "android.hardware.graphics.composer@2.2-resources.so",
+    "android.hardware.graphics.composer3-V3-ndk.so",
+    "android.hardware.graphics.common-V5-ndk.so",
+    "android.hardware.common-V2-ndk.so",
+    "liblog.so",
+    "libui.so",
+    "libbase.so",
+    "libbinder_ndk.so",
+    "libcutils.so",
+    "libdrm.so",
+    "libhardware.so",
+    "libhidlbase.so",
+    "libsync.so",
+    "libutils.so",
+    "libc++.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+  ]
+}
