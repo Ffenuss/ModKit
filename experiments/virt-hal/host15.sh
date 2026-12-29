@@ -17,3 +17,14 @@ test "$(git -C gbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
 find gbm/cros_gralloc -type f | sort
 head -140 gbm/Android.bp
 grep -C8 backend_mock gbm/drv.c
+for path in hardware/interfaces/common/support/NativeHandle.cpp hardware/interfaces/common/support/Android.bp prebuilts/clang/host/linux-x86/clang-r522817/include/c++/v1/__config_site external/libcxx/include/__config_site external/libcxx/include/__config_site.in; do
+  case "$path" in
+    prebuilts*) repo=prebuilts/clang/host/linux-x86;;
+    *) repo=$(cut -d/ -f1-2 <<< "$path");;
+  esac
+  if curl -fsSL "https://android.googlesource.com/platform/$repo/+/refs/tags/android-15.0.0_r1/${path#"$repo"/}?format=TEXT" | base64 -d > checked; then
+    echo GOT "$path"
+    sha256sum checked
+    grep -E 'ABI_NAMESPACE|ABI_VERSION|\.cpp|#include' checked | head -16 || true
+  fi
+done
