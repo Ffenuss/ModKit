@@ -26,10 +26,11 @@ git -C ../libbase checkout HEAD -- include
 sed -n '816,852p' CMakeLists.txt
 grep -n -E 'LINUX|ANDROID|VULKAN_LINKER_FLAGS|OS_LIBS|export_map' src/Vulkan/CMakeLists.txt
 ls ../core/libsystem/include/system
-sed -i '843i elseif(ANDROID)\n    target_compile_definitions(vk_base INTERFACE VK_USE_PLATFORM_ANDROID_KHR)' CMakeLists.txt
+sed -i '843i elseif(ANDROID)\n    target_compile_definitions(vk_base INTERFACE VK_USE_PLATFORM_ANDROID_KHR SWIFTSHADER_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER=1)' CMakeLists.txt
 sed -i 's/^elseif(FUCHSIA)$/elseif(FUCHSIA OR ANDROID)/;s@^set_shared_library_export_map(vk_swiftshader .*)@target_link_options(vk_swiftshader PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/android_vk_swiftshader.lds" "-Wl,-Bsymbolic" "-Wl,--no-undefined")@' src/Vulkan/CMakeLists.txt
 sed -i 's/-DANDROID_NDK_BUILD/-D_GNU_SOURCE/' CMakeLists.txt
 python3 src/commit_id.py gen "$PWD/src/Vulkan/commit.h"
+git grep -n SWIFTSHADER_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER -- '*.bp' || true
 grep -B6 'exportAndroidHardwareBuffer' src/Vulkan/VkDeviceMemory.hpp
 grep -nEi 'EXTERNAL|ANDROID' src/Vulkan/VkConfig.hpp
 cat >> CMakeLists.txt <<'EOF'
@@ -44,4 +45,10 @@ cmake -B out -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain
 ninja -C out -t targets all | grep VkGetProcAddress.cpp
 ninja -C out -j3 -k4 $(ninja -C out -t targets all | awk -F: '/(VkGetProcAddress|libVulkan|VkImage|VkPhysicalDevice)\.cpp.o:/{print $1}') >build.log 2>&1 || { grep -E 'FAILED:|error:|In file included' build.log | tail -45; exit 1; }
 find out -name 'Vk*.o' -exec sha256sum {} +
+ninja -C out -j4 -k5 $(ninja -C out -t targets all | awk -F: '/^src\/(Vulkan|Device|WSI)\/.*cpp.o:/{print $1}') >stage.log 2>&1 || { grep -E 'FAILED:|error:' stage.log | tail -30; exit 1; }
 ninja -C out -j4 -k5 vk_swiftshader >full.log 2>&1 || { grep -E 'FAILED:|error:|undefined symbol|fatal:' full.log | tail -35 | cut -c1-320; exit 1; }
+
+so=$(find out -name vulkan.pastel.so | head -1)
+sha256sum "$so"
+readelf -hWd "$so" | grep -E 'AArch64|NEEDED|SONAME'
+readelf --dyn-syms --wide "$so" | grep ' HMI'
