@@ -14,4 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - working-directory: experiments/virt-hal/swift
-        run: bash build.sh
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          bash build.sh

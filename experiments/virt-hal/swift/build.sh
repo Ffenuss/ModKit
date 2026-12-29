@@ -7,10 +7,28 @@ git -c protocol.version=2 fetch --depth=1 origin "$rev"
 git checkout --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$rev"
 sha256sum LICENSE.txt src/Android.bp CMakeLists.txt
-sed -n '65,156p;260,286p' src/Android.bp
-sed -n '15,29p;765,778p' src/Vulkan/VkGetProcAddress.cpp
-git grep -nE 'ANDROID_NDK_BUILD|__ANDROID__' -- src/Vulkan | head -40
-cat src/Vulkan/CMakeLists.txt | tail -105
-cd ../..
-ls *.sh
-git grep -nE 'hwvulkan|libhardware/include|libnativewindow/include|libsync/include' -- '*.sh' | head -35 || true
+echo '3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5  LICENSE.txt' | sha256sum -c -
+ndk=$ANDROID_HOME/ndk/27.2.12479018
+git grep -nE 'include .*<(hardware|system|sync|cutils|native|vulkan/vk_android|android/)' -- src/Vulkan src/Android src/Device | head -65
+cat src/Vulkan/android_vk_swiftshader.lds
+ls third_party
+for repo in frameworks/native hardware/libhardware system/core system/logging system/libbase; do
+  d=$PWD/../${repo##*/}
+  git -c http.version=HTTP/1.1 clone --depth=1 -q --filter=blob:none --no-checkout -b android-15.0.0_r1 https://android.googlesource.com/platform/$repo "$d"
+  git -C "$d" rev-parse HEAD
+  git -C "$d" ls-tree -r --name-only HEAD | grep -E '/(hwvulkan|vk_android_native_buffer|gralloc1|graphics-base|native_handle|sync|vndk/hardware_buffer)\.h$' || true
+done
+git -C ../native checkout HEAD -- vulkan/include libs/nativewindow/include libs/arect/include
+git -C ../libhardware checkout HEAD -- include include_all
+git -C ../core checkout HEAD -- libcutils/include libsync/include
+git -C ../logging checkout HEAD -- liblog/include
+git -C ../libbase checkout HEAD -- include
+cat >> CMakeLists.txt <<'EOF'
+foreach(mod vk_system vk_device vk_pipeline vk_wsi vk_swiftshader)
+ target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
+endforeach()
+EOF
+cmake -B out -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-35 -DCMAKE_BUILD_TYPE=Release -DSWIFTSHADER_BUILD_TESTS=OFF -DSWIFTSHADER_BUILD_BENCHMARKS=OFF
+ninja -C out -t targets all | grep VkGetProcAddress.cpp
+ninja -C out -j3 -k4 $(ninja -C out -t targets all | awk -F: '/(VkGetProcAddress|libVulkan|VkImage|VkPhysicalDevice)\.cpp.o:/{print $1}') >build.log 2>&1 || { grep -E 'FAILED:|error:|In file included' build.log | tail -45; exit 1; }
+ninja -C out -j3 vk_swiftshader >full.log 2>&1 || { tail -35 full.log | cut -c1-320; exit 1; }
