@@ -5,6 +5,9 @@ names='vbmeta boot init_boot vendor_boot system system_ext product vendor system
 assert set(n.split('/')[-1] for n in Path('bsp/fstab.virt').read_text().split() if n.startswith('/dev/block/by-name/'))==set(names[4:])
 import sys
 reserved={'boot':64*1048576,'vbmeta':65536} if sys.argv[1:]==['--reserve-boot'] else {}
+if sys.argv[1:]==['--plan']:
+    # Measured sector counts, run 52471000270. Empty disks only.
+    reserved=dict(zip(names[:9],[512*n for n in (128,131072,131072,131072,1754544,398680,593768,131072,13896)],strict=True))
 print('RESERVATIONS_ONLY',reserved)
 sizes={p:(64 if p=='metadata' else 2048)*1048576 if p in names[-2:] else reserved[p] if p in reserved else (base/(p+'.img')).stat().st_size for p in names}
 for instance in ('a','b'):

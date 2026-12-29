@@ -6,8 +6,21 @@ on:
 permissions:
   contents: read
 jobs:
+  layout:
+    if: contains(github.event.head_commit.message, '[layout-only]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y gdisk
+          mkdir images report
+          python3 layout.py --plan
+          cat report/gpt-a.txt
   composer:
-    if: contains(github.event.head_commit.message, '[composer15]')
+    if: contains(github.event.head_commit.message, '[composer15]') && !contains(github.event.head_commit.message, '[layout-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 48
     defaults:
