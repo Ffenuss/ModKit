@@ -11,3 +11,9 @@ Indices.java holds 32 unsigned 64-bit values, big endian, in a versioned per-VM 
 * This prototype is a possible trusted-host storage primitive, **not** OP-TEE, RPMB, or an AvbOps binding. Next require authenticated firmware and a channel confined to the firmware boot phase, inaccessible to normal-world code. Bind VM identity and pinned root outside the disk. Only commit updates from verified successful slots following [libavb](https://android.googlesource.com/platform/external/avb/+/master/README.md) policy. Do not restore execution snapshots past the check. Prove channel closure, reboot verification and denial on storage failure before handoff. Keep the existing boot gate closed.
 * Historical signed bytes cannot be recreated from a public key. Recover authenticated retained images and compare BSP-V1.md hashes, or enroll a distinct new reproducible build with separately protected signing material. Never silently change v1.
 
+## Evidence
+
+[CI 52511414352](https://github.com/Ffenuss/ModKit/actions/runs/52511414352) at 7e49345ba801bb1b23a8bdac589735e16f80bdad. Android x86_64 emulator API 29 PIDs 2881/3142/3297 and API 35 PIDs 2076/2187/2264. Both passed seed 3, commit 9, force-stop and byte-exact restore of a synthetic 1 MiB raw file to 3 with host still at 9. Rejected lower unsigned values including the signed boundary, repeated provisioning, old authenticated record, changed byte and truncation. No QEMU guest boot. Reproduce via .github/workflows/index.yml and test.sh on disposable clean emulators.
+
+    35921dd4fe4ac15056a3b4de1526faca9b5a5b907a61a4c6b75682520f9fed0b  old.raw
+    db280c7aa2f8f0ff50aeecf09b2841891d44bf33fb1dab2712f989c3befc2002  new.raw
