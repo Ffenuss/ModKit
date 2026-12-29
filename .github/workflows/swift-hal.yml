@@ -17,3 +17,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           bash build.sh
+      - uses: actions/cache/save@v4
+        with:
+          path: experiments/virt-hal/swift/vulkan.pastel.so
+          key: pastel-a15-${{ github.sha }}

@@ -16,6 +16,14 @@ for repo in frameworks/native hardware/libhardware system/core system/logging sy
   d=$PWD/../${repo##*/}
   git -c http.version=HTTP/1.1 clone --depth=1 -q --filter=blob:none --no-checkout -b android-15.0.0_r1 https://android.googlesource.com/platform/$repo "$d"
   git -C "$d" rev-parse HEAD
+case "$repo" in
+ frameworks/native) pin=f7274fca5e36082674740bc6c976f73c4578d009;;
+ hardware/libhardware) pin=58faa60aadb6e17fc0af9b0e5246a09ec046ec96;;
+ system/core) pin=fc7bc8c4bfb4c6095e34ea784509dae56f25b486;;
+ system/logging) pin=54d3fa266d2123c0b076c646fae60d049311052a;;
+ system/libbase) pin=68f963c62f7fddc70c34df141d943ae0f7631020;;
+esac
+test "$(git -C "$d" rev-parse HEAD)" = "$pin"
   git -C "$d" ls-tree -r --name-only HEAD | grep -E '/(hwvulkan|vk_android_native_buffer|gralloc1|graphics-base|native_handle|sync|vndk/hardware_buffer)\.h$' || true
 done
 git -C ../native checkout HEAD -- vulkan/include libs/nativewindow/include libs/arect/include
@@ -35,12 +43,25 @@ grep -B6 'exportAndroidHardwareBuffer' src/Vulkan/VkDeviceMemory.hpp
 grep -nEi 'EXTERNAL|ANDROID' src/Vulkan/VkConfig.hpp
 cat >> CMakeLists.txt <<'EOF'
 set_target_properties(vk_swiftshader PROPERTIES PREFIX "" OUTPUT_NAME vulkan.pastel)
-target_link_libraries(vk_swiftshader PRIVATE log nativewindow sync android)
+target_sources(vk_swiftshader PRIVATE src/Vulkan/VkDeviceMemoryExternalAndroid.cpp)
+target_link_libraries(vk_swiftshader PRIVATE log ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libnativewindow.so ${CMAKE_SOURCE_DIR}/../ref/system/system/lib64/libsync.so android)
 foreach(mod vk_system vk_device vk_pipeline vk_wsi vk_swiftshader)
  target_compile_options(${mod} PRIVATE -Wno-missing-field-initializers)
  target_include_directories(${mod} PRIVATE ../native/vulkan/include ../native/libs/nativewindow/include ../native/libs/arect/include ../libhardware/include_all ../core/libsystem/include ../core/libcutils/include ../core/libsync/include ../logging/liblog/include ../libbase/include)
 endforeach()
 EOF
+ls src/Vulkan/*Android*
+(
+cd ..
+sudo apt-get update -qq
+sudo apt-get install -y erofs-utils fdisk
+bash ../archives.sh
+bash ../reference.sh
+for so in ref/system/system/lib64/lib{nativewindow,sync}.so; do
+ sha256sum "$so"
+ readelf -Ws "$so" | grep -E 'AHardwareBuffer_createFromHandle|sync_wait' || true
+done
+)
 cmake -B out -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-35 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O1 -DNDEBUG' -DSWIFTSHADER_BUILD_TESTS=OFF -DSWIFTSHADER_BUILD_BENCHMARKS=OFF
 ninja -C out -t targets all | grep VkGetProcAddress.cpp
 ninja -C out -j3 -k4 $(ninja -C out -t targets all | awk -F: '/(VkGetProcAddress|libVulkan|VkImage|VkPhysicalDevice)\.cpp.o:/{print $1}') >build.log 2>&1 || { grep -E 'FAILED:|error:|In file included' build.log | tail -45; exit 1; }
@@ -52,3 +73,7 @@ so=$(find out -name vulkan.pastel.so | head -1)
 sha256sum "$so"
 readelf -hWd "$so" | grep -E 'AArch64|NEEDED|SONAME'
 readelf --dyn-syms --wide "$so" | grep ' HMI'
+
+"$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -o ../vulkan.pastel.so "$so"
+sha256sum ../vulkan.pastel.so
+readelf --dyn-syms --wide ../vulkan.pastel.so | grep -E ' HMI|sync_wait|AHardwareBuffer_createFromHandle'
