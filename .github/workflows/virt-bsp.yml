@@ -1,0 +1,17 @@
+name: AOSP virt source audit (no boot)
+on:
+  push:
+    branches: [experiment/virt-bsp-audit-1ad7287]
+    paths: ['experiments/virt-bsp/audit.py','.github/workflows/virt-bsp.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read pinned product files and measure runner resources
+        run: python3 -u experiments/virt-bsp/audit.py
