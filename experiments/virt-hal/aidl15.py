@@ -73,3 +73,7 @@ get("system/libhidl","base/include/hidl/HidlInternal.h",Path("platform/hidl/Hidl
 for name in ("IServiceManager","IServiceNotification"):
     f="manager/1.0/"+name+".hal"
     get("system/libhidl","transport/"+f,Path("transport",f))
+
+for file in sorted(Path("cros_gralloc").rglob("*.h")):
+    for t in re.findall(r'include <aidl/android/hardware/graphics/common/(\w+)\.h>',file.read_text()):
+        visit("android.hardware.graphics.common."+t)
