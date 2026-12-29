@@ -16,12 +16,8 @@ for name in ("Main.cpp","Allocator.h"):
 PY
 grep '^#include' Main.cpp Allocator.h
 cxx="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
-sudo apt-get update -qq
-sudo apt-get install -y hidl-gen=10.0.0+r36-3.1
-dpkg-query -W hidl-gen
-echo '56ac53b00f2418b3ceab7547eec395e80a7a4ca77ed22924207dd74c1bd44924  /usr/bin/hidl-gen' | sha256sum -c -
 for pkg in android.hidl.base@1.0 android.hidl.manager@1.0 android.hardware.graphics.common@1.{0,1,2} android.hardware.graphics.mapper@4.0; do
-  hidl-gen -Lc++-headers -ohdr -randroid.hardware:hardware/interfaces -randroid.hidl:transport "$pkg"
+  LD_LIBRARY_PATH=$PWD/hostlib ./hidl-gen -Lc++-headers -ohdr -randroid.hardware:hardware/interfaces -randroid.hidl:transport "$pkg"
 done
 sha256sum hdr/android/hardware/graphics/mapper/4.0/IMapper.h
 grep '^#include' cros_gralloc/*.h cros_gralloc/aidl/Allocator.cpp
@@ -39,7 +35,13 @@ if [[ $status == 0 ]]; then
   grep -E 'cros_gralloc|Gralloc4|android::base|native_handle|android::hardware' imports.txt | head -25 || true
   cp Main.d main-deps.txt
   cp Allocator.d allocator-deps.txt
-  "$cxx" Main.o Allocator.o allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
+  "$cxx" -nostdlib -Wl,-r Main.o Allocator.o -o combined.o
+  sha256sum combined.o
+  for src in gbm/cros_gralloc/{cros_gralloc_driver,cros_gralloc_buffer,cros_gralloc_helpers,gralloc4/CrosGralloc4Utils}.cpp; do
+    echo SOURCE "$src"
+    "$cxx" -std=c++17 -fPIC -Igbm -Igbm/cros_gralloc -Iplatform -Ihdr -MD -c "$src" || status=$?
+  done
+  "$cxx" combined.o $(find . -maxdepth 1 -name "*gralloc*.o" -o -name "Cros*.o") allocator-v2.so -lbinder_ndk -llog -Wl,-z,defs -o allocator-service
   readelf -h -d allocator-service
 fi
 exit "$status"
