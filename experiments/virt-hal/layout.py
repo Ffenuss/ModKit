@@ -13,9 +13,17 @@ for instance in ('a','b'):
     opts=[]
     for i,p in enumerate(names,1):
         assert sizes[p]%512==0
-        opts.extend([f'-n{i}:0:+{sizes[p]//512}',f'-c{i}:{p}'])
-    subprocess.run(['sgdisk',*opts,str(disk)],check=True)
+        opts.extend([f'--new={i}:0:+{sizes[p]//512}',f'--change-name={i}:{p}'])
+    subprocess.run(['/usr/sbin/sgdisk',*opts,str(disk)],check=True)
     with (Path("report")/("gpt-"+instance+".txt")).open('w') as out:
-        subprocess.run(['sgdisk','-v','-p',str(disk)],stdout=out,check=True)
+        subprocess.run(['/usr/sbin/sgdisk','-v','-p',str(disk)],stdout=out,check=True)
+    import json
+    table=json.loads(subprocess.check_output(['/usr/sbin/sfdisk','-J',str(disk)]))['partitiontable']
+    assert table['label']=='gpt' and table['sectorsize']==512
+    assert [(x['name'],512*x['size']) for x in table['partitions']]==list(sizes.items())
+    if instance=='a':first=table
+    else:
+        assert first['id']!=table['id']
+        assert not {x['uuid'] for x in first['partitions']}.intersection(x['uuid'] for x in table['partitions'])
     print('EMPTY_LAYOUT',instance,disk.stat().st_size,disk.stat().st_blocks*512)
 assert not os.path.samefile(base/'a.raw',base/'b.raw')
