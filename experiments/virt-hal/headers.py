@@ -38,21 +38,3 @@ for row in Path("extra.lock").read_text().splitlines():
     dst=Path("platform",name)
     dst.parent.mkdir(parents=True,exist_ok=True)
     dst.write_bytes(data)
-for i in range(22):
-    p=subprocess.run([sys.argv[1],"-std=c++17","-I.","-Iplatform","-Ihdr","-E","Main.cpp"],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
-    m=re.search("fatal error: '([a-zA-Z0-9_./-]+)' file not found",p.stderr)
-    if not m or ".." in m[1] or m[1].startswith("/"):break
-    name=m[1]
-    for root in roots.get(name.split("/")[0],[]):
-        org,repo,base=root.split("/",2)
-        try:
-            url=f"https://android.googlesource.com/platform/{org}/{repo}/+/refs/tags/android-15.0.0_r1/{base}/{name}?format=TEXT"
-            data=base64.b64decode(urllib.request.urlopen(url,timeout=8).read(500000),validate=True)
-        except OSError:continue
-        if data.startswith(b".."):continue
-        print("EXTRA",hashlib.sha256(data).hexdigest(),root,name)
-        dst=Path("platform",name)
-        dst.parent.mkdir(parents=True,exist_ok=True)
-        dst.write_bytes(data)
-        break
-    else:break
