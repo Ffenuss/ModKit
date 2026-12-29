@@ -2,12 +2,13 @@ set -euo pipefail
 ndk="$ANDROID_HOME/ndk/27.2.12479018"
 aidl="$ANDROID_HOME/build-tools/35.0.0/aidl"
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
-sha256sum "$aidl"
+echo "9f66f710d044e7b8539441d75a34a873445f6e803c6377f15dda1377495172e6  $aidl" | sha256sum -c -
 "$aidl" --help 2>&1 | head -14 || true
-python3 -u aidl15.py
+python3 -u aidl15.py | tee fetched.lock
+diff -u aidl15.lock fetched.lock
 mkdir gen hdr
 for file in $(find api -name '*.aidl' | sort); do
-  "$aidl" --lang=ndk --structured --min_sdk_version=35 -Iapi -ogen -hhdr "$file"
+  "$aidl" --lang=ndk --structured --stability=vintf --min_sdk_version=35 -Iapi --out=gen --header_out=hdr "$file"
 done
 find hdr -name '*.h' -exec sha256sum {} +
 cxx="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
