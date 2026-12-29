@@ -2,7 +2,7 @@ import json,subprocess as sp,hashlib
 from pathlib import Path
 parts=['boot','init_boot','vendor_boot','vbmeta','system','product','system_ext','system_dlkm','vendor','metadata','userdata']
 sizes=[96,24,4,2]+[None]*5+[64,1024]
-cmd=['sgdisk']
+cmd=['/usr/sbin/sgdisk']
 disk=Path('assets/good.raw')
 sector=2048
 for i,(name,mb) in enumerate(zip(parts,sizes),1):
@@ -11,8 +11,8 @@ for i,(name,mb) in enumerate(zip(parts,sizes),1):
     sector=((sector+sz+2047)//2048)*2048
 with disk.open('xb') as f: f.truncate((sector+2048)*512)
 sp.run(cmd+[disk],check=True)
-sp.run(['sgdisk','-v','-p',disk],check=True)
-tab=json.loads(sp.check_output(['sfdisk','-J',disk]))['partitiontable']['partitions']
+sp.run(['/usr/sbin/sgdisk','-v','-p',disk],check=True)
+tab=json.loads(sp.check_output(['/usr/sbin/sfdisk','-J',disk]))['partitiontable']['partitions']
 assert [p['name'] for p in tab]==parts and tab[3]['start']==256000
 with disk.open('r+b') as out:
     for p in tab[:-1]:

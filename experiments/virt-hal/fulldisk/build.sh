@@ -96,6 +96,7 @@ cd ..
 for k in other root; do
     python3 avbtool.py make_vbmeta_image "${args[@]}" --algorithm SHA256_RSA4096 --key "$keys/$k.pem" --rollback_index 9 --output "$k.vbmeta"
 done
+export PATH="${PATH#*:}"
 cp root.vbmeta payload/vbmeta.img
 python3 avbtool.py verify_image --image payload/vbmeta.img --key "$keys/root.pem"
 python3 avbtool.py info_image --image payload/vbmeta.img | grep -E 'Partition Name|Rollback Index|Flags:'
