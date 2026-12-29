@@ -25,9 +25,12 @@ PY
 for opt in MMC CMD_MMC TEE ARM_SMCCC OPTEE OPTEE_TA_AVB LIBAVB FASTBOOT AVB_VERIFY CMD_AVB ANDROID_BOOT_IMAGE BOOTMETH_ANDROID CMD_DM; do
  echo "CONFIG_$opt=y" >> .config
 done
+echo CONFIG_FASTBOOT_BUF_ADDR=0x48000000 >> .config
 make olddefconfig
 grep -E 'AVB|ANDROID|OPTEE|FASTBOOT|SMCCC|CONFIG_TEE' .config
-git grep -A8 -E '^config (LIBAVB|FASTBOOT|TEE) >build.log
+grep -nE 'init_boot|avb_ops|MMC|vendor_boot|requested_partitions' boot/bootmeth_android.c
+sed -n '661,695p;740,761p' common/avb_verify.c
+make -j4 >build.log
 sha256sum u-boot.bin .config
 python3 -c "assert open('u-boot.bin','rb').read().count(open('../public-evidence/report/public/avb.avbpubkey','rb').read())==1"
 aarch64-linux-gnu-nm u-boot | grep -E 'rollback_index|avb_slot_verify|validate_vbmeta|optee_probe'
@@ -36,12 +39,4 @@ qemu-system-aarch64 -device help | grep -Ei 'rpmb|sdhci' || true
 { sleep 1; printf '\r\nvirtio scan\npart list virtio 0\nbootmeth list\nhelp avb\ndm uclass tee\nmmc list\n'; sleep 6; } | timeout 15 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 1024 -bios u-boot.bin -nographic -net none -monitor none -drive if=none,file=../images/a.raw,format=raw,readonly=on,id=d -device virtio-blk-pci,drive=d >serial.log 2>&1 || test $? = 124
 cat serial.log
 for opt in OPTEE OPTEE_TA_AVB AVB_VERIFY CMD_AVB ANDROID_BOOT_IMAGE BOOTMETH_ANDROID; do grep -qx "CONFIG_$opt=y" .config; done
-grep -q userdata serial.log
- -- '*Kconfig'
-grep -nE 'init_boot|avb_ops|MMC|vendor_boot|requested_partitions' boot/bootmeth_android.c
-sed -n '661,695p;740,761p' common/avb_verify.c
-make -j4 >build.log
-sha256sum u-boot.bin
-{ sleep 1; printf '\r\nvirtio scan\npart list virtio 0\nbootmeth list\nhelp avb\n'; sleep 6; } | timeout 15 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 1024 -bios u-boot.bin -nographic -net none -monitor none -drive if=none,file=../images/a.raw,format=raw,readonly=on,id=d -device virtio-blk-pci,drive=d >serial.log 2>&1 || test $? = 124
-cat serial.log
 grep -q userdata serial.log
