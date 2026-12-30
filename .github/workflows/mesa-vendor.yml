@@ -1,0 +1,47 @@
+name: Android 15 softpipe BSP
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/mesa-bsp/**','.github/workflows/mesa-vendor.yml']
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-ack-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
+      - uses: actions/cache/restore@v4
+        with:
+          key: softpipe-c852e6aeb49a6dd8802759aabd8ef81863d44c26
+          path: experiments/virt-hal/softpipe/package
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: binder-allocator-9b5968fb0e2bf3facde093f9561222b1407f5487
+          path: experiments/virt-hal/A/allocator-service
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal
+        run: bash mesa-bsp/vendor.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: storage-vendor-${{ github.sha }}
+          path: experiments/virt-hal/images/vendor.img
