@@ -1,0 +1,16 @@
+name: Android 15 AIDL audio source review
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/audio-source/**']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash experiments/virt-hal/audio-source/inspect.sh
