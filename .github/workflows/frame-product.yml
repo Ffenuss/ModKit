@@ -31,7 +31,7 @@ jobs:
       - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
       - uses: actions/cache/restore@v4
         with:
-          key: softpipe-75cd3ecdc131cb4e0a32b1fe53e19a81b7075894
+          key: softpipe-f6f404a233ea1f868f9a054d4a301646072bbb56
           path: experiments/virt-hal/softpipe/package
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
