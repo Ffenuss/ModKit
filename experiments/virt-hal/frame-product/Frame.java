@@ -6,6 +6,14 @@ import android.graphics.*;
 import android.util.Log;
 import android.opengl.EGL14;
 public final class Frame extends Activity {
+  public void onWindowFocusChanged(boolean focus){
+    super.onWindowFocusChanged(focus);
+    Log.i("GuestFrame","focus="+focus);
+  }
+  public boolean dispatchKeyEvent(KeyEvent event){
+    Log.i("GuestFrame","key="+event.getKeyCode()+" phase="+event.getAction());
+    return super.dispatchKeyEvent(event);
+  }
   protected void onCreate(Bundle state) {
     super.onCreate(state);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
