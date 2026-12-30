@@ -1,0 +1,24 @@
+name: Android 15 TCG source audit
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/tcg-audit/**','.github/workflows/tcg-audit.yml']
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          for f in core/java/android/os/Build.java services/core/java/com/android/server/am/ActivityManagerService.java services/core/java/com/android/server/am/ActivityManagerConstants.java core/java/android/os/InputConstants.java; do
+            curl -fsSL "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/$f?format=TEXT" | base64 -d | grep -nE 'HW_TIMEOUT_MULTIPLIER|PROC_START_TIMEOUT|hw_timeout_multiplier' || true
+          done
+          git -c http.version=HTTP/1.1 clone -q --depth 1 -b android-15.0.0_r1 https://android.googlesource.com/platform/external/minigbm
+          grep -nE 'ABGR|ARGB|XBGR|XRGB|SWIZZLE|BGRA' minigbm/virtgpu* | head -55
+          for f in hw/display/virtio-gpu.c ui/console.c;do
+            curl -fsSL https://raw.githubusercontent.com/qemu/qemu/v9.2.0/$f | grep -nE 'ppm_save|PIXMAN_|pixman_image_get_data|pixman_image_get_format' | head -24
+          done
