@@ -13,15 +13,48 @@ public final class Frame extends Instrumentation {
   public void onCreate(Bundle b){super.onCreate(b);start();}
   AccessibilityNodeInfo visit(AccessibilityNodeInfo n,String t,int depth){
     if(n==null||depth>22||!target.contentEquals(String.valueOf(n.getPackageName())))return null;
-    if(n.isVisibleToUser()&&(t.equals(String.valueOf(n.getText()))||t.equals(String.valueOf(n.getClassName()))||t.equals(String.valueOf(n.getContentDescription()))))return n;
+    if(n.isVisibleToUser()&&(t.equalsIgnoreCase(String.valueOf(n.getText()))||t.equalsIgnoreCase(String.valueOf(n.getClassName()))||t.equalsIgnoreCase(String.valueOf(n.getContentDescription()))))return n;
     for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo r=visit(n.getChild(i),t,depth+1);if(r!=null)return r;}
     return null;
   }
+  public static final class Entry extends Activity {
+    protected void onCreate(Bundle b){
+      super.onCreate(b);setTurnScreenOn(true);setShowWhenLocked(true);
+      getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      setContentView(new android.widget.TextView(this));
+    }
+  }
+  void prepareDisplay(){
+    KeyguardManager keyguard=getContext().getSystemService(KeyguardManager.class);
+    if(keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("secure guest: stop");
+    Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    SystemClock.sleep(2000);
+    mark("keyguard="+keyguard.isKeyguardLocked());
+    if(keyguard.isKeyguardLocked()){
+      runOnMainSync(()->keyguard.requestDismissKeyguard(entry,new KeyguardManager.KeyguardDismissCallback(){
+        public void onDismissSucceeded(){mark("guest nonsecure dismissal confirmed");}
+        public void onDismissError(){mark("dismiss error");}
+        public void onDismissCancelled(){mark("dismiss cancelled");}
+      }));
+      for(int i=0;i<60&&keyguard.isKeyguardLocked();i++)SystemClock.sleep(500);
+    }
+    if(keyguard.isKeyguardLocked())throw new AssertionError("guest still locked");
+    runOnMainSync(()->entry.startActivity(new Intent().setClassName(c,c+".Control")));
+  }
   AccessibilityNodeInfo find(String t){
+    int tries=0;
     long end=SystemClock.elapsedRealtime()+60000;
     while(SystemClock.elapsedRealtime()<end){
       AccessibilityNodeInfo n=visit(ui.getRootInActiveWindow(),t,0);
       if(n!=null)return n;
+      if(++tries%6==0){
+        AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+        mark("await "+t+" root="+(root==null?"none":root.getPackageName()));
+        if(t.startsWith("Создать")||t.equals("Сохранить")||t.equals("К профилям")||t.equals("Усиление")||t.startsWith("Запустить")){
+          AccessibilityNodeInfo scroll=visit(root,"android.widget.ScrollView",0);
+          if(scroll!=null&&scroll.isScrollable())scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        }
+      }
       SystemClock.sleep(800);
     }
     throw new AssertionError("missing "+target+" "+t);
@@ -29,7 +62,7 @@ public final class Frame extends Instrumentation {
   void click(String t){
     AccessibilityNodeInfo n=find(t);
     while(n!=null&&!n.isClickable())n=n.getParent();
-    if(n==null||!target.equals(String.valueOf(n.getPackageName()))||!n.performAction(AccessibilityNodeInfo.ACTION_CLICK))throw new AssertionError(t);
+    if(n==null||!target.equalsIgnoreCase(String.valueOf(n.getPackageName()))||!n.performAction(AccessibilityNodeInfo.ACTION_CLICK))throw new AssertionError(t);
     mark("clicked "+t); SystemClock.sleep(1200);
   }
   void state(int h,String stage){
@@ -41,7 +74,7 @@ public final class Frame extends Instrumentation {
     try{
       ui=getUiAutomation();
       target=c;
-      getContext().startActivity(new Intent().setClassName(c,c+".Control").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      prepareDisplay();
       click("Открыть Волны");click("Играть без профиля");target=g;
       click("Удар");state(20,"original");
       click("Закрыть оригинал");target=c;click("Создать A");

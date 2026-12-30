@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.frame">
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
 <queries><package android:name="dev.modkit.waveskit.game"/><package android:name="dev.modkit.waveskit.control"/></queries>
-<application android:allowBackup="false"/>
+<application android:allowBackup="false"><activity android:name=".Frame$Entry" android:exported="false"/></application>
 <instrumentation android:name=".Frame" android:targetPackage="dev.modkit.frame"/>
 </manifest>
