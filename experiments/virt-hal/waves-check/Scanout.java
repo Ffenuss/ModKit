@@ -15,7 +15,7 @@ final class Scanout {
             if (!new JSONObject(reader.readLine()).has("QMP")) throw new IOException("no greeting");
             String[] gates={"clicked Играть без профиля","original Волна 1 · здоровье 20","profile Волна 1 · здоровье 15","return Волна 1 · здоровье 20"};
             if(!new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("WaveProof: "+gates[n]))return false;
-            Thread.sleep(1200);
+            Thread.sleep(2000);
             for (String op : new String[]{"qmp_capabilities","screendump"}) {
                 
                 JSONObject request = new JSONObject().put("execute",op);
@@ -25,6 +25,12 @@ final class Scanout {
                 do { reply=new JSONObject(reader.readLine()); } while(reply.has("event"));
                 if(!reply.has("return")) throw new IOException(reply.toString());
             }
+            byte[] raw=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
+            if(raw.length<72000)return false;
+            java.util.HashSet<Integer> palette=new java.util.HashSet<>();
+            for(int k=30;k+2<raw.length && palette.size()<24;k+=51)
+                palette.add((raw[k]&255)*65536+(raw[k+1]&255)*256+(raw[k+2]&255));
+            if(palette.size()<24)return false;
             Viewer.present(dir,n);return true;
         } catch (Exception e) {
             try(FileWriter log=new FileWriter(dir.resolve("scan-errors").toFile(),true)){ log.write(e.toString()+"\n"); }
