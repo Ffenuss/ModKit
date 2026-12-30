@@ -57,6 +57,8 @@ grep -E 'mCurrentFocus|FRAME_SDKSETUP_DIALOG_BACK|GuestFrame:' "$trace" | head -
 grep -E 'BOARD_(USER|DEVICE|MULTIPLIER)|Service wifi:' "$trace" || true
 grep -E 'SdkSetup:|virt keyboard|sdksetup.*(error|Exception)|mCurrentFocus|GuestFrame:' "$trace" | head -32 || true
 grep -Ei 'WaveProof|dev.modkit.waveskit|INSTRUMENTATION_|BOARD_|mCurrentFocus|Application Error|Waves.apk|Manager.apk|Error type|SecurityException' "$trace" | cut -c1-225 | tail -55 || true
+grep -F 'WaveProof:' "$trace" | tail -26 || true
+grep -Ei 'KeyguardManager|isKeyguardSecure|isDeviceSecure|LockSettingsService|isSimPinSecure|SIM_STATE|isSimLocked|keyguard.*(exception|error)' "$trace" | cut -c1-220 | tail -18 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
