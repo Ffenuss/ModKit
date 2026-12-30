@@ -75,6 +75,21 @@ public final class Frame extends Instrumentation {
     String t="Волна 1 · здоровье "+h;
     find(t); mark(stage+" "+t);SystemClock.sleep(11000);
   }
+  String command(String command) throws java.io.IOException {
+    try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command))){
+      return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
+    }
+  }
+  void cold() throws java.io.IOException {
+    for(String own:new String[]{g,c}){
+      command("am force-stop --user 0 "+own);
+      if(!command("pidof "+own).isEmpty())throw new AssertionError("still running "+own);
+    }
+    mark("both processes stopped");
+    target=c;
+    command("am start --user 0 -n "+c+"/.Control");
+    click("Открыть Волны");
+  }
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
     try{
@@ -95,6 +110,9 @@ public final class Frame extends Instrumentation {
       find("Урон · 150%, диапазон 100–200%");
       click("Сохранить");click("Запустить A · Morning");target=g;
       click("Удар");state(15,"profile");
+      cold();
+      click("Запустить A · Morning"); target=g;
+      state(15,"reopened");
       click("К профилям");target=c;click("Играть без профиля");target=g;
       state(20,"return");code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);}
