@@ -15,3 +15,8 @@ jobs:
           persist-credentials: false
       - working-directory: experiments/virt-hal
         run: bash audio-v2/build.sh
+
+      - uses: actions/cache/save@v4
+        with:
+          key: audio-arm64-${{ github.sha }}
+          path: experiments/virt-hal/audio-out

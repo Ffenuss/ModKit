@@ -143,13 +143,11 @@ head -48 av/media/audioaidlconversion/include/media/AidlConversionCppNdk-impl.h
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
 for f in media/alsa_utils/{alsa_device_profile,alsa_device_proxy,alsa_format,alsa_logging}.c; do
- "$bin/aarch64-linux-android35-clang" -fPIC -D__ANDROID_VENDOR__ -Ita/include -Imedia/alsa_utils/include -Ilogging/liblog/include -Icore/libcutils/include -Icore/libutils/include -Imedia/audio/include -c "$f" -o "$(basename "$f").o" || failed=1
+ "$bin/aarch64-linux-android35-clang" -fPIC -D__ANDROID_VENDOR__ -Ita/include -Imedia/alsa_utils/include -Ilogging/liblog/include -Icore/libcutils/include -Icore/libutils/include -Imedia/audio/include -Imedia/audio_utils/include -Icore/libsystem/include -Icore/libutils/binder/include -c "$f" -o "$(basename "$f").o" || failed=1
 done
-for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp;do
- test -f "$f" || continue
- echo "IMPLEMENTATION $f"
- "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
-done
+printf '%s\n' "${flags[@]}" > impl.rsp
+export cxx
+printf '%s\n' av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp | xargs -P4 -n1 bash -ec 'f=$1; echo "IMPLEMENTATION $f"; "$cxx" @impl.rsp -ferror-limit=3 -c "$f" -o "$(basename "$f").o"' _ || failed=1
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
 export cxx
@@ -160,7 +158,7 @@ sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 
 if [[ -z ${failed:-} ]]; then
- if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o *.c.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/libc.so -ldl -o audio-service 2>link.log; then
+ if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o *.c.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/libc.so ref/system/system/lib64/bootstrap/libdl.so -ldl -o audio-service 2>link.log; then
     grep 'undefined symbol:' link.log | cut -c1-155 | sort -u > unresolved.txt || true
     wc -l unresolved.txt
     sed -n '1,160p' unresolved.txt
@@ -171,6 +169,8 @@ if [[ -z ${failed:-} ]]; then
     sha256sum audio-service
     "$bin/llvm-nm" -uD audio-service | head -25 || true
     "$bin/llvm-readelf" -hd audio-service | grep -E 'Machine:|NEEDED'
+    mkdir audio-out
+    cp audio-service libtinyalsav2.so audio-out/
  fi
 fi
 exit "${failed:-0}"
