@@ -47,6 +47,11 @@ public final class Frame extends Instrumentation {
     if(keyguard.isKeyguardLocked())throw new AssertionError("guest still locked");
     runOnMainSync(()->entry.startActivity(new Intent().setClassName(c,c+".Control")));
   }
+  void diagnostic(AccessibilityNodeInfo n,int d){
+    if(n==null||d>6)return;
+    if(n.getText()!=null)mark("system window "+n.getViewIdResourceName()+" "+n.getText());
+    for(int i=0;i<Math.min(n.getChildCount(),8);i++)diagnostic(n.getChild(i),d+1);
+  }
   AccessibilityNodeInfo find(String t){
     int tries=0;
     long end=SystemClock.elapsedRealtime()+60000;
@@ -59,6 +64,7 @@ public final class Frame extends Instrumentation {
       if(++tries%6==0){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
         mark("await "+t+" root="+(root==null?"none":root.getPackageName()));
+        if(root!=null && "android".contentEquals(String.valueOf(root.getPackageName()))) diagnostic(root,0);
         if(t.startsWith("Создать")||t.equals("Сохранить")||t.equals("К профилям")||t.equals("Усиление")||t.startsWith("Запустить")){
           AccessibilityNodeInfo scroll=visit(root,"android.widget.ScrollView",0);
           if(scroll!=null&&scroll.isScrollable())scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
@@ -128,7 +134,7 @@ public final class Frame extends Instrumentation {
       pct.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,(range.getMin()+range.getMax())/2f);
       mark("progress ack="+bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),pct));
       find("Урон · 150%, диапазон 100–200%");
-      click("Сохранить");click("Запустить A · Morning");target=g;
+      SystemClock.sleep(4500);click("Сохранить");click("Запустить A · Morning");target=g;
       find("Волна 1 · здоровье 30");click("Удар");state(15,"profile");
       cold();
       click("Запустить A · Morning"); target=g;
