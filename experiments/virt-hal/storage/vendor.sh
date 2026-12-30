@@ -88,7 +88,11 @@ find ref -iname '*vkjson*' -o -iname '*vulkan*' | head -35
 readelf --dyn-syms -W swift/vulkan.pastel.so | grep -E 'UND .*LIBANDROID| HMI|UND .*AHardwareBuffer' || true
 # In the disposable checkout include this BSP source in both policy builds.
 sed -i '/^bash compile.sh/i cat se/vendor/hal_graphics_composer_default.te\ncat se/private/hal_graphics_allocator.te || true\ninstall -m644 storage/virt_composer.te se/vendor/virt_composer.te' policy.sh
+# Exact native mapper instance in the vendor service manager context map.
+grep -hE '^mapper/' ref/{vendor,system/system}/etc/selinux/*service_contexts || true
+sed -i '/^\.\/checkfc linked.bin/a install -m644 storage/mapper_service_contexts "$dst/vendor_service_contexts"\n./checkfc -s linked.bin "$dst/vendor_service_contexts"' policy.sh
 bash -eu -o pipefail vendor-only.sh
+grep -Fx 'mapper/minigbm u:object_r:hal_graphics_mapper_service:s0' target/vendor/etc/selinux/vendor_service_contexts
 grep pastel report/needed.txt
 du -h images/vendor.img
 grep -Ei 'keymint|gatekeeper|keymaster' target/vendor/etc/selinux/vendor_file_contexts
