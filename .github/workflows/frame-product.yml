@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/cache/restore@v4
         with:
-          key: sound-ack-7ff6c46b58b9ae9f3c693b57d599e2c8dfab85f2
+          key: heap-ack-89d69c39db753648da572992c304bb616e79e4ab
           path: experiments/virt-ack/Image
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
@@ -36,7 +36,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: binder-allocator-9b5968fb0e2bf3facde093f9561222b1407f5487
+          key: heap-allocator-2e955c49af6c5ad733ab67022c5664ef6b5ba7a2
           path: experiments/virt-hal/A/allocator-service
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4

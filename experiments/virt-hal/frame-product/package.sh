@@ -17,7 +17,10 @@ sha256sum Frame.apk
 )
 sed -i 's/d82a6420b72fdf34d58cc607ea853822a7fe0831c0c11bced5ad62d3d26d415a/63cfe154cf686bfb9797ddb7b9acb48cc17b849677dc2d2b94c3401ca5bedcf8/' mesa-bsp/install.py
 cat frame-product/add.py >> audio-product/install.py
-cat frame-product/allocator-client.te >> storage/virt_composer.te
+# No allocator tmpfs metadata in this variant. Omit the older grant in CI staging.
+sed -i '/^allow surfaceflinger hal_graphics_allocator_default_tmpfs:file/d' storage/virt_composer.te
+sed -i 's/03619afd8be13db3dabfea3072c65759e276efa7335b7733ea39dcc7004ca918/885c1b09f219782f5babf6a43d8ab367398c04890e54e4f21c7dcae196304f6a/g' mesa-bsp/vendor.sh
+sed -i 's/fda923781419a689ce9eaade3ea846f33857e14ace85bfefa4cba3f1ac5b6b0b/17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2/g;s/c21056bec1353651797a167ebc4bb36437aa0e52e27f0af10074e95d9a0fe531/91c5dd056eae5562c68cc989c15c0a5cc739e243241c88b6cf636568cd0b9ae9/g' audio-product/build.sh
 sed -i 's/ro.sf.lcd_density=320/ro.sf.lcd_density=160/' mesa-bsp/install.py
 bash audio-product/build.sh
 grep -rE 'dalvik.vm.dex2oat64.enabled|ro.product.cpu.abilist64' ref/{vendor,system/system,product}/build.prop ref/product/etc/build.prop || true
