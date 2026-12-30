@@ -1,0 +1,20 @@
+name: Read Waves shutdown
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['.github/workflows/waves-tail.yml']
+permissions:
+  actions: read
+jobs:
+  tail:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52848408988
+          name: activation-logs
+          github-token: ${{ github.token }}
+      - run: |
+          sha256sum android.log
+          grep -E 'umount|Unmount|unmount|sys.powerctl|PSCI|psci:|Power down|System halted' android.log | tail -18
+          tail -9 android.log
