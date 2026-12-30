@@ -56,3 +56,10 @@ for group in list(base):
 assert len(base)==2
 fx.write(root/'etc/audio_effects_config.xml')
 print(ET.tostring(base,encoding='unicode'))
+
+# Poll only the service names in this disposable guest. No inbound channel.
+rcfile=root/'etc/init/virt-storage.rc'
+original=rcfile.read_text()
+assert original.count('exec /system/bin/logcat ')==1
+probe='(while true; do sleep 30; service check media.audio_policy; service check media.audio_flinger; service check package; service check activity; echo GUEST_BOOT; getprop sys.boot_completed; done) </dev/null & '
+rcfile.write_text(original.replace('exec /system/bin/logcat ',probe+'exec /system/bin/logcat '))
