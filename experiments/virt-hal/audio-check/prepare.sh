@@ -1,0 +1,19 @@
+set -eu
+cp ../mesa-check/Scanout.java .
+python3 - <<'PY'
+from pathlib import Path
+p=Path("Probe.java")
+s=p.read_text().replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6","-trace","enable=virtio_gpu_cmd_set_scanout*","-trace","enable=virtio_gpu_cmd_res_flush*","-qmp","unix:"+dir.resolve("gpu.qmp")+",server=on,wait=off"')
+s=s.replace('while (p.isAlive()) {','''int shot=0;
+            while (p.isAlive()) {
+                if (shot<4 && SystemClock.elapsedRealtime()-start >= 150000+shot*135000) {
+                    Scanout.take(dir,shot++);
+                }''')
+assert 'gpu.qmp' in s and 'Scanout.take' in s
+p.write_text(s)
+PY
+sed -i 's/210000/580000/g;s/waitFor(250/waitFor(620/g;s/|| Files.size(log)>2097152/|| Files.size(log)>4194304/' ../storage/boot.sh
+sed -i 's/loglevel=7/loglevel=8 drm.debug=0x14/' handoff.h
+grep -F drm.debug handoff.h
+sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead -25 gpu-errors.txt\ngrep -c virtio_gpu_cmd gpu-errors.txt || true@' test.sh
+bash ../storage/boot.sh
