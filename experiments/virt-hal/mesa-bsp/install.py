@@ -19,7 +19,7 @@ for name in ('android.hardware.security.keymint-service','android.hardware.secur
     ET.parse(stock/rel)
     install(stock/rel,root/rel)
     print((stock/rel).read_text())
-install(Path('storage/virt-storage.rc'),root/'etc/init/virt-storage.rc')
+install(Path('mesa-bsp/art.rc'),root/'etc/init/virt-storage.rc')
 (root/'build.prop').write_text('ro.crypto.dm_default_key.options_format.version=2\nro.product.first_api_level=35\nro.vendor.build.version.sdk=35\nro.board.api_level=202404\n')
 
 # Keep the actual source SDK vendor patch property. No synthetic date,
@@ -66,3 +66,7 @@ for rel,sha in {"egl/libEGL_mesa.so":"d82a6420b72fdf34d58cc607ea853822a7fe0831c0
 with (root/'build.prop').open('a') as out:
     print('ro.hardware.egl=mesa',file=out)
     print('ro.sf.lcd_density=320',file=out)
+
+    # Dedicated interpreter + existing AOT artifacts, no guest ART JIT.
+    print('dalvik.vm.usejit=false',file=out)
+    print('dalvik.vm.usejitprofiles=false',file=out)
