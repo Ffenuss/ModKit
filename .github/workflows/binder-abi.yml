@@ -1,0 +1,26 @@
+name: Binder platform stability audit
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/binder/**','.github/workflows/binder-abi.yml']
+permissions:
+  contents: read
+jobs:
+  abi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal
+        run: bash binder/build.sh
+      - uses: actions/cache/save@v4
+        with:
+          path: experiments/virt-hal/A/allocator-service
+          key: binder-allocator-${{ github.sha }}
