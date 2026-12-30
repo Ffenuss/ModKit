@@ -183,5 +183,18 @@ if test -f effect-entry.o; then
  readelf -hd effect-service | grep -E 'Machine:|NEEDED'
  cp effect-service audio-out/
 fi
-exit "${failed:-0}"
+test "${failed:-0}" = 0
+git -C av sparse-checkout add media/libeffects/downmix
+cat av/media/libeffects/downmix/Android.bp
+grep -i downmix "$d/audio_effects_config.xml"
+grep -nE 'ConfigName|\.xml|[Ll]ib[Pp]ath' "$d"/{EffectMain,EffectConfig}.cpp
+mkdir fx
+for src in "$d"/{EffectImpl,EffectContext,EffectThread}.cpp av/media/libeffects/downmix/aidl/*.cpp; do
+ "$cxx" @impl.rsp -Iav/media/libeffects/downmix/aidl -c "$src" -o "fx/$(basename "$src").o"
+done
+"$cxx" -shared -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0,-soname,libdownmixaidl.so fx/*.o EffectRangeSpecific.cpp.o StreamWorker.cpp.o AidlConversion*.o obj/*.o -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/{libc,libdl}.so -ldl -o audio-out/libdownmixaidl.so
+readelf -hd audio-out/libdownmixaidl.so | grep -E 'Machine:|NEEDED'
+"$bin/llvm-nm" -D audio-out/libdownmixaidl.so | grep -Ei ' T (createEffect|queryEffect|destroyEffect)'
+cp "$d"/{android.hardware.audio.service-aidl.xml,android.hardware.audio.service-aidl.example.rc,audio_effects_config.xml} audio-out/
+sha256sum audio-out/*
 
