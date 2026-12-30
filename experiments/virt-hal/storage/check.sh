@@ -9,6 +9,9 @@ wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
 test -s "$trace"
+for tag in 'netlink_kobject|UEventListener|avc:.*denied.*(graphics_composer|surfaceflinger)' 'drm(hw|-)?.*:|[Hh]otplug|DisplayDevice|primary display|physical display|presentDisplay' 'SystemServer|system_server|Zygote.*(start|fork|fail)|bootanim|boot_completed' ' [EF] (AndroidRuntime|libc |zygote|init |art |hwcomposer|HwcComposer|SurfaceFlinger|audioserver)' ; do
+    grep -Ei "$tag" "$trace" | cut -c1-400 | sed -n '1,20p' || true
+done
 for tag in ' I RenderEngine: (renderer|vendor|version|EGL)|EGLConfig|EGL_CONFIG_ID' 'E (DRM|hwc|composer|gralloc|mapper|surfaceflinger|vulkan|GraphicBuffer|skia)' 'I (SystemServer|ActivityManager|WindowManager|bootanimation)' 'E (AndroidRuntime|Zygote|SystemServer)|F (libc|DEBUG.*Abort)' 'avc:.*denied.*(find|execmem|map|read|write)' ; do
   grep -Ei "$tag" "$trace" | cut -c1-390 | sed -n '1,16p' || true
 done
