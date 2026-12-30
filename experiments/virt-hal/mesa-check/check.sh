@@ -2,6 +2,24 @@ set -euo pipefail
 cd "$(dirname "$0")/../fulldisk"
 trap 'grep -Ei "virt-crashlog|hvc0|virtio_console|avc: .*shell" android.log | cut -c1-280 | head -20 || true' EXIT
 bash test.sh
+adb exec-out run-as dev.modkit.indexprobe cat cache/scan-errors || true
+for n in 0 1 2 3; do
+ adb exec-out run-as dev.modkit.indexprobe cat cache/scan$n.ppm > scan$n.ppm || true
+done
+python3 - <<'PY'
+import pathlib, hashlib
+for p in sorted(pathlib.Path('.').glob('scan*.ppm')):
+    data=p.read_bytes()
+    if not data.startswith(b'P6'):
+        print('missing scanout',p)
+        continue
+    magic,dim,depth,buf=data.split(b'\n',3)
+    w,h=map(int,dim.split())
+    assert len(buf)==w*h*3 and depth==b'255'
+    print('QMP',p,w,h,hashlib.sha256(buf).hexdigest(),'nonblack',sum(bool(x) for x in buf),'sample_colors',len(set(buf[i:i+3] for i in range(0,len(buf),51))))
+    p.rename(p.with_suffix('.verified.ppm'))
+PY
+
 # Never upload raw logcat. Only display selected graphics and system diagnostics.
 adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
 trace="$RUNNER_TEMP/guest-trace"
@@ -9,6 +27,7 @@ wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
 test -s "$trace"
+grep -Ei 'linear RGB|EGL image|isWriteable|eglSwapBuffers|kms:|SystemServer|drm.*(error|fail)' "$trace" | cut -c1-280 | sed -n '1,23p' || true
 for tag in 'softpipe|MESA[-:]|kms_swrast|swrast_dri|libEGL_mesa|libglapi|libhardware\.so|DRI2|libGLES.*mesa' 'EGL|GLES|gralloc|binder.*failed|failed to (open|load)|hwcomposer.*fail' 'Abort message|SEGV|system_server|SystemServer|boot_completed' ; do
  grep -Ei "$tag" "$trace" | cut -c1-400 | sed -n '1,18p' || true
 done
