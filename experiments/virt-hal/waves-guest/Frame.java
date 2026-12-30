@@ -52,7 +52,10 @@ public final class Frame extends Instrumentation {
     long end=SystemClock.elapsedRealtime()+60000;
     while(SystemClock.elapsedRealtime()<end){
       AccessibilityNodeInfo n=visit(ui.getRootInActiveWindow(),t,0);
-      if(n!=null)return n;
+      if(n!=null && n.refresh() && n.isVisibleToUser() && n.isEnabled()){
+        Rect rect=new Rect();n.getBoundsInScreen(rect);
+        if(rect.height()>=18&&rect.width()>0)return n;
+      }
       if(++tries%6==0){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
         mark("await "+t+" root="+(root==null?"none":root.getPackageName()));
@@ -66,14 +69,21 @@ public final class Frame extends Instrumentation {
     throw new AssertionError("missing "+target+" "+t);
   }
   void click(String t){
-    AccessibilityNodeInfo n=find(t);
-    while(n!=null&&!n.isClickable())n=n.getParent();
-    if(n==null||!target.equalsIgnoreCase(String.valueOf(n.getPackageName()))||!n.performAction(AccessibilityNodeInfo.ACTION_CLICK))throw new AssertionError(t);
+    for(int i=0;;i++){
+      AccessibilityNodeInfo n=find(t);
+      while(n!=null&&!n.isClickable())n=n.getParent();
+      if(n==null||!target.equals(String.valueOf(n.getPackageName())))throw new AssertionError("not actionable "+t);
+      Rect bounds=new Rect();n.getBoundsInScreen(bounds);
+      mark("target "+t+" "+bounds+" enabled="+n.isEnabled());
+      if(n.refresh()&&n.isVisibleToUser()&&n.isEnabled()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK))break;
+      if(!t.equals("Создать A")||i>=2)throw new AssertionError("no click "+t);
+      SystemClock.sleep(1800);
+    }
     mark("clicked "+t); SystemClock.sleep(1200);
   }
   void state(int h,String stage){
     String t="Волна 1 · здоровье "+h;
-    find(t); mark(stage+" "+t);SystemClock.sleep(11000);
+    find(t); SystemClock.sleep(3500);find(t);mark(stage+" "+t);SystemClock.sleep(16000);
   }
   String command(String command) throws java.io.IOException {
     try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command))){
@@ -98,7 +108,7 @@ public final class Frame extends Instrumentation {
       prepareDisplay();
       click("Открыть Волны");click("Играть без профиля");target=g;
       click("Удар");state(20,"original");
-      click("Закрыть оригинал");target=c;click("Создать A");
+      click("Закрыть оригинал");target=c;SystemClock.sleep(4500);click("Создать A");
       Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"Morning");
       if(!find("android.widget.EditText").performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))throw new AssertionError("name");
       click("Усиление");
