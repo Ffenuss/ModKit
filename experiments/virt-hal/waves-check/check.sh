@@ -10,7 +10,11 @@ trace="$RUNNER_TEMP/pass$pass"
 grep -E 'WaveProof:|SAFE_POWER|BOOT_UUID_|COLD_|INSTRUMENTATION_CODE|shutdown.*(denied|error)|SecurityException|Waves.apk|Manager.apk' "$trace" | cut -c1-240 | tail -48 || true
 grep -E 'LIBAVB|CHANNEL CLOSED|Power down|Shutdown|shutdown|Reboot ending|sys.powerctl|Unmoun' android.log | tail -24 || true
 test "$status" = 0
-grep -F 'reboot: Power down' android.log
+tail -5 android.log
+grep -F 'reboot: System halted' android.log
+grep -F 'sync() after umount took' android.log
+grep -E 'EXT4-fs \(dm-[0-9]+\): unmounting filesystem' android.log
+grep -F 'EXT4-fs (vda10): unmounting filesystem' android.log
 grep -F 'COLD_encrypted_file_Enforcing' "$trace"
 grep -F 'SAFE_POWER_REQUEST' "$trace"
 uuid=$(tr -d '\r' < "$trace" | grep -E '^BOOT_UUID_[0-9a-f-]{36}$')
@@ -24,7 +28,13 @@ else
  test "$old" != "$uuid" && test "$inode" = "$disk" || exit 1
 fi
 cp android.log android-$pass.log
-sed -i '/sys.powerctl.*shutdown/,$d' android.log
+grep -F 'INSTRUMENTATION_CODE: -1' "$trace"
+done
+for pass in 1 2; do
+trace="$RUNNER_TEMP/pass$pass"
+cp android-$pass.log android.log
+sed -i -E '/Received sys.powerctl.*shutdown|Reboot start, reason: shutdown|Shutdown timeout|Got shutdown_command|Shutdown critical|Reboot start.*shutdown/,$d' android.log
+tail -3 android.log
 if [ "$pass" = 1 ];then scans="0 1 2 3";else scans="4 5";fi
 adb exec-out run-as dev.modkit.indexprobe cat cache/scan-errors || true
 adb exec-out run-as dev.modkit.indexprobe cat cache/copies || true
@@ -50,7 +60,7 @@ for p in sorted(pathlib.Path('.').glob('scan*.ppm')):
 PY
 
 # Never upload raw logcat. Only display selected graphics and system diagnostics.
-adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
+cp "$trace" "$RUNNER_TEMP/guest-trace"
 trace="$RUNNER_TEMP/guest-trace"
 grep -Ei 'metadata DMA|metadata heap|unexpected RGB|invalid reserved|linear RGB import|Failed to create a valid texture' "$trace" | head -8 || true
 if [ "$(wc -c <"$trace")" -lt 1024 ];then head -c 512 "$trace"; exit 1; fi

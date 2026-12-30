@@ -15,12 +15,12 @@ s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivit
 s=s.replace('@Override public void onCreate(Bundle args) {','private boolean again; @Override public void onCreate(Bundle args) { again="yes".equals(args.getString("again"));')
 s=s.replace('ledger.provision();','if(!again){ledger.provision();').replace('ledger.advance(0,3);','ledger.advance(0,3);} if(ledger.read(0)!=3)throw new SecurityException("ledger");')
 s=s.replace('for (Path path :','if(!again) for (Path path :')
-s=s.replace('if (trace.contains("Reboot ending")','if (trace.contains("reboot: Power down") && p.waitFor(20,TimeUnit.SECONDS) && p.exitValue()==0) break; if (trace.contains("Kernel panic")')
-s=s.replace('return "FIRST_STAGE','if(p.isAlive() || p.exitValue()!=0 || !new String(Files.readAllBytes(log),"UTF-8").contains("reboot: Power down")) throw new IOException("no clean poweroff"); return "FIRST_STAGE')
+s=s.replace('if (trace.contains("Reboot ending")','if (trace.contains("reboot: System halted") && trace.contains("sync() after umount took") && trace.contains("Reboot ending, jumping to kernel")) { Scanout.quitHalted(dir); if(!p.waitFor(20,TimeUnit.SECONDS))throw new IOException("QMP quit"); break; } if (trace.contains("Kernel panic")')
+s=s.replace('return "FIRST_STAGE','if(p.isAlive() || p.exitValue()!=0 || !new String(Files.readAllBytes(log),"UTF-8").contains("reboot: System halted")) throw new IOException("no clean poweroff"); return "FIRST_STAGE')
 s=s.replace('p.destroyForcibly();','if(p.isAlive())p.destroyForcibly();')
 p.write_text(s)
 PY
-sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1560000/g;s/waitFor(250/waitFor(1605/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
+sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1810000/g;s/waitFor(250/waitFor(1850/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
 sed -i 's/loglevel=7/loglevel=8 drm.debug=0x04/' handoff.h
 grep -F drm.debug handoff.h
 sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead -25 gpu-errors.txt\ngrep -c virtio_gpu_cmd gpu-errors.txt || true@' test.sh

@@ -7,6 +7,21 @@ import org.json.JSONObject;
 
 /** Only inspect this run's own GPU, through the APK-private filesystem. */
 final class Scanout {
+    static void quitHalted(Path dir) throws Exception {
+        try(LocalSocket socket=new LocalSocket()){
+            socket.connect(new LocalSocketAddress(dir.resolve("gpu.qmp").toString(),LocalSocketAddress.Namespace.FILESYSTEM));
+            socket.setSoTimeout(5000);
+            BufferedReader r=new BufferedReader(new InputStreamReader(socket.getInputStream(),"UTF-8"));
+            if(!new JSONObject(r.readLine()).has("QMP"))throw new IOException("QMP");
+            for(String op:new String[]{"qmp_capabilities","quit"}){
+                socket.getOutputStream().write((new JSONObject().put("execute",op).toString()+"\n").getBytes("UTF-8"));
+                socket.getOutputStream().flush();
+                JSONObject reply;
+                do {reply=new JSONObject(r.readLine());} while(reply.has("event"));
+                if(!reply.has("return"))throw new IOException(reply.toString());
+            }
+        }
+    }
     static boolean take(android.app.Instrumentation test, Path dir, int n) {
         try (LocalSocket socket = new LocalSocket()) {
             socket.connect(new LocalSocketAddress(dir.resolve("gpu.qmp").toString(), LocalSocketAddress.Namespace.FILESYSTEM));
