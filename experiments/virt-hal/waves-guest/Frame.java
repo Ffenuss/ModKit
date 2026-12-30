@@ -26,6 +26,12 @@ public final class Frame extends Instrumentation {
   }
   void prepareDisplay(){
     KeyguardManager keyguard=getContext().getSystemService(KeyguardManager.class);
+    for(int i=0;i<10;i++){
+      boolean ds=keyguard.isDeviceSecure(),ks=keyguard.isKeyguardSecure();
+      mark("deviceSecure="+ds+" keyguardSecure="+ks+" deviceLocked="+keyguard.isDeviceLocked()+" keyguardLocked="+keyguard.isKeyguardLocked());
+      if(!ds&&!ks)break;
+      SystemClock.sleep(8000);
+    }
     if(keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("secure guest: stop");
     Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     SystemClock.sleep(2000);
