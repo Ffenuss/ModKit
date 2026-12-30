@@ -20,6 +20,10 @@ jobs:
           pip install meson==1.5.2 ninja==1.11.1.1 mako==1.3.8 packaging==24.2 pyyaml
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           sed -i "/^c_link_args/i c_args=['-DEGL_FORCE_RENDERNODE']" build.sh
+          for site in https://archive.mesa3d.org https://sources.buildroot.net/mesa3d https://distfiles.macports.org/mesa https://mesa.freedesktop.org/archive; do
+            if curl -fsSL --connect-timeout 12 --max-time 75 "$site/mesa-24.1.7.tar.xz" -o release && echo 'ecd2e7b1c73998f4103542f39c6b8c968d251637ccc8caa42641aecb86cd2566  release' | sha256sum -c -; then break; fi
+          done
+          sed -i '3d' build.sh
           bash build.sh
       - uses: actions/cache/save@v4
         with:
