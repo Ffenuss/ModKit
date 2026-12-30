@@ -54,6 +54,8 @@ grep -Ei 'ANR in |input dispatching timed out|focus.*dev.modkit.frame|dev.modkit
 grep -A5 'AndroidRuntime: Process: com.android.systemui' "$trace" | head -8 || true
 grep -E 'mCurrentFocus|mFocusedApp|Service appwidget:|GuestFrame:|E ActivityManager: Reason:| FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | cut -c1-240 | tail -36 || true
 grep -E 'mCurrentFocus|FRAME_SDKSETUP_DIALOG_BACK|GuestFrame:' "$trace" | head -26 || true
+grep -A10 '^BOARD_SETUP' "$trace" || true
+grep -E 'SdkSetup:|virt keyboard|sdksetup.*(error|Exception)|mCurrentFocus|GuestFrame:' "$trace" | head -32 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
@@ -176,6 +178,8 @@ for name in media.audio_policy media.audio_flinger package activity; do
  grep -F "Service $name: found" "$trace" | tail -2
 done
 
+grep -F 'virt keyboard/display configured, WLAN absent' "$trace"
+grep -F 'GuestFrame: focus=true' "$trace"
 grep -F 'GuestFrame: draw=0' "$trace"
 adb exec-out run-as dev.modkit.indexprobe cat cache/copies | grep -Fx 'host tap -> VirtIO SPACE'
 grep -F 'GuestFrame: input=1' "$trace"

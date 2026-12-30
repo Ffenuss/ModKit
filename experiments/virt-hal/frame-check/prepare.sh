@@ -22,4 +22,8 @@ sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead
 grep -F 'add_hashtree_footer --hash_algorithm sha256 --partition_name vendor --partition_size 67108864' build.sh
 sed -i '/add_hashtree_footer .*--partition_name vendor /s/--partition_size 67108864/--partition_size 100663296/' build.sh
 grep -F 'partition_name vendor --partition_size 100663296' build.sh
+(cd .. && bash sdk-board/build.sh)
+sed -i '/^mkdir payload$/i (source ../sdk-board/stage.sh)' build.sh
+sed -i 's/^for n in system product system_ext system_dlkm; do ln/ln -s ..\/board\/system_ext.img system_ext.img\nfor n in system product system_dlkm; do ln/' build.sh
+grep -F 'ln -s ../board/system_ext.img system_ext.img' build.sh
 bash ../storage/boot.sh
