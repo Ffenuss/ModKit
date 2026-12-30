@@ -16,7 +16,7 @@ public final class Viewer extends Activity {
         current=this;
     }
     protected void onDestroy(){if(current==this)current=null;super.onDestroy();}
-    static void present(Path dir,int n) throws Exception {
+    static void present(java.nio.file.Path dir,int n) throws Exception {
         Viewer v=current;
         if(v==null) throw new IOException("no viewer");
         byte[] data=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
