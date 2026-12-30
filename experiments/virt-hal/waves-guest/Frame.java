@@ -103,6 +103,17 @@ public final class Frame extends Instrumentation {
       ui=getUiAutomation();
       target=c;
       prepareDisplay();
+      SharedPreferences phase=getContext().getSharedPreferences("vm",0);
+      if(phase.getBoolean("saved",false)){
+        mark("second boot");
+        click("Открыть Волны");
+        click("Запустить A · Morning");target=g;
+        state(15,"persisted");
+        click("К профилям");target=c;click("Играть без профиля");target=g;
+        state(20,"restored");
+        code=Activity.RESULT_OK;
+        return;
+      }
       click("Открыть Волны");click("Играть без профиля");target=g;
       find("Волна 1 · здоровье 30");mark("original ready");SystemClock.sleep(6500);click("Удар");state(20,"original");
       click("Закрыть оригинал");target=c;SystemClock.sleep(4500);click("Создать A");
@@ -123,7 +134,7 @@ public final class Frame extends Instrumentation {
       click("Запустить A · Morning"); target=g;
       state(15,"reopened");
       click("К профилям");target=c;click("Играть без профиля");target=g;
-      state(20,"return");code=Activity.RESULT_OK;
+      state(20,"return");if(!phase.edit().putBoolean("saved",true).commit())throw new AssertionError("phase");code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);}
     finally{finish(code,new Bundle());}
   }
