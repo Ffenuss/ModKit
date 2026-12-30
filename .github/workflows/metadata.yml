@@ -1,0 +1,26 @@
+name: Android 15 metadata audit
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/metadata/**','.github/workflows/metadata.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          for i in external/minigbm system/sepolicy;do
+            git -c http.version=HTTP/1.1 clone --depth 1 -q -b android-15.0.0_r1 https://android.googlesource.com/platform/$i
+            git -C ${i##*/} rev-parse HEAD
+          done
+          test "$(git -C minigbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
+          grep -nE 'reserved_region|memfd|ashmem|mmap' minigbm/cros_gralloc/*.cc
+          grep -nE 'mlstrusted|write|app_data' sepolicy/private/mls
+          grep -riE 'hal_graphics_allocator.*tmpfs|dmabuf_system_heap|dmabuf.*file' sepolicy/{public,private,vendor} | head -55
+          grep -nE 'heap|dma_buf|dma_heap' minigbm/*.c | head -28
