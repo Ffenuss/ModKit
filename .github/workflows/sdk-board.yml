@@ -14,10 +14,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none --sparse -b android-15.0.0_r1 https://android.googlesource.com/platform/development
-          cd development
-          git sparse-checkout set apps/SdkSetup
-          git rev-parse HEAD
-          git ls-tree HEAD:apps | grep -i setup
-          find apps/SdkSetup -type f -exec sha256sum '{}' ';'
-          cat apps/SdkSetup/{Android.bp,AndroidManifest.xml} apps/SdkSetup/src/*/*/*/*.java
+          for repo in development sdk device/generic/goldfish packages/apps/SdkSetup; do
+            git -c http.version=HTTP/1.1 clone --depth 1 -q --filter=blob:none --no-checkout -b android-15.0.0_r1 https://android.googlesource.com/platform/$repo "$repo" || continue
+            git -C "$repo" rev-parse HEAD
+            git -C "$repo" ls-tree -r --name-only HEAD | grep -Ei 'sdksetup|DefaultActivity.java' | head -24 || true
+            for f in $(git -C "$repo" ls-tree -r --name-only HEAD | grep -Ei '(SdkSetup/(Android.bp|AndroidManifest.xml)|sdksetup/DefaultActivity.java)$');do git -C "$repo" -c http.version=HTTP/1.1 show "HEAD:$f" | tee inspect; sha256sum inspect; done
+          done
