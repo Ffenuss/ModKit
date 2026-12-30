@@ -13,14 +13,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: sound-ack-7ff6c46b58b9ae9f3c693b57d599e2c8dfab85f2
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
       - run: |
           set -eu
-          for i in external/minigbm system/sepolicy;do
+          python3 -c 'import zlib;d=open("experiments/virt-ack/Image","rb").read();print(zlib.decompress(d[d.index(b"IKCFG_ST")+8:],31).decode())' | grep -E 'DMABUF|DMA_HEAP|HEAPS|CONFIG_ASHMEM'
+          for i in external/minigbm system/memory/libdmabufheap;do
             git -c http.version=HTTP/1.1 clone --depth 1 -q -b android-15.0.0_r1 https://android.googlesource.com/platform/$i
             git -C ${i##*/} rev-parse HEAD
           done
-          test "$(git -C minigbm rev-parse HEAD)" = 4af8e07acaa379aea2c32e1d02ae709642056efe
-          grep -nE 'reserved_region|memfd|ashmem|mmap' minigbm/cros_gralloc/*.cc
-          grep -nE 'mlstrusted|write|app_data' sepolicy/private/mls
-          grep -riE 'hal_graphics_allocator.*tmpfs|dmabuf_system_heap|dmabuf.*file' sepolicy/{public,private,vendor} | head -55
-          grep -nE 'heap|dma_buf|dma_heap' minigbm/*.c | head -28
+          grep -inE 'dmabuf|allocator_|heap' minigbm/{Android.bp,cros_gralloc/cros_gralloc_driver.{h,cc}}
+          sed -n '223,240p' minigbm/cros_gralloc/cros_gralloc_driver.cc
+          grep -E 'include |Alloc\(' libdmabufheap/{BufferAllocator.cpp,include/BufferAllocator/BufferAllocator.h}
