@@ -109,12 +109,36 @@ grep -nE 'include|AApex' "$d"/EffectConfig.cpp | head -35 || true
 sed -n '78,107p' "$d"/include/core-impl/XmlConverter.h
 find "$ndk" -name '*apex*.h' | head -12 || true
 inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
-flags=(-D__ANDROID_APEX__ -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+fetch() {
+ curl -fsSL --retry 3 "https://android.googlesource.com/platform/$1/+/refs/tags/android-15.0.0_r1/$2?format=TEXT" | base64 -d > "$3"
+ echo "$4  $3" | sha256sum -c -
+}
+mkdir site
+fetch hardware/interfaces common/support/NativeHandle.cpp NativeHandle.cpp a571bf181d65f710d449a6605a129215f3575add52b47ddbd555cd3fcff2e763
+fetch prebuilts/clang/host/linux-x86 clang-r522817/include/c++/v1/__config_site site/__config_site 0abe5dbd76f116330d3ac6569d40bbb9bcabd41b2cfb2bc374a89bf16bd66859
+fetch prebuilts/clang/host/linux-x86 clang-r522817/include/x86_64-unknown-linux-gnu/c++/v1/__config_site site/__config_site f5ffe3b09de60442dd928301ad6c104111f72f7532ddc166d33dd4db0ded2dc3
+sudo apt-get update -qq
+sudo apt-get install -y erofs-utils gdisk fdisk
+bash archives.sh
+bash reference.sh
+libs=()
+for lib in lib{binder_ndk,log,c++,base,cutils,utils,fmq,hidlbase,xml2,audioutils,audioaidlcommon,audio_aidl_conversion_common_ndk,media_helper,stagefright_foundation,mediautils_vendor,hardware,sync,alsautilsv2,processgroup}; do
+ for dir in ref/vendor/lib64 ref/system/system/lib64;do
+  if [[ -f $dir/$lib.so ]];then libs+=("$dir/$lib.so");break;fi
+ done
+done
+sha256sum "${libs[@]}"
+find media/alsa_utils hal/audio/aidl/common av/media/audioaidlconversion -name '*.cpp' | sed -n '1,48p'
+find ref/vendor/lib64 -iname '*audio*' | sort
+
+python3 audio-v2/product.py
+printf '%s\n' -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -fdata-sections -ffunction-sections >abi.rsp
+flags=(@abi.rsp -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 head -58 av/media/audioaidlconversion/include/media/AidlConversionUtil.h
 head -48 av/media/audioaidlconversion/include/media/AidlConversionCppNdk-impl.h
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
-for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
+for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
@@ -122,17 +146,17 @@ done
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
 export cxx
-find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
-"$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -lbinder_ndk -llog -o libmodkit_audio_ipc_probe.so
+find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" @abi.rsp -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
+"$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -nostdlib++ -Wl,--as-needed "${libs[@]}" -o libmodkit_audio_ipc_probe.so
 sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 
 if [[ -z ${failed:-} ]]; then
- if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o obj/*.o -L. -ltinyalsav2 -lbinder_ndk -llog -ldl -o audio-service 2>link.log; then
+ if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" -ldl -o audio-service 2>link.log; then
     grep 'undefined symbol:' link.log | cut -c1-155 | sort -u > unresolved.txt || true
     wc -l unresolved.txt
-    sed -n '1,30p' unresolved.txt
+    sed -n '1,160p' unresolved.txt
     grep 'error:' link.log | grep -v 'undefined symbol:' | head -10 || true
     sha256sum link.log
     failed=1
