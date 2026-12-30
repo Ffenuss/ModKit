@@ -64,7 +64,7 @@ with (root/'build.prop').open('a') as out:
     print('ro.hardware.egl=angle',file=out)
 
 driver=root/'lib64/hw/vulkan.pastel.so'
-install('swift/vulkan.pastel.so',driver,'42a213b117c6bc1152d47482218d58e3960d322ac94b257c1933d36973c030e0')
+install('swift/vulkan.pastel.so',driver,'940db638853ba3619ae937c78ba4bbe9f2165e2f861fddd1301f9344a9d84a27')
 queue.append(driver)
 with (root/'build.prop').open('a') as out:
     print('ro.hardware.vulkan=pastel',file=out)
