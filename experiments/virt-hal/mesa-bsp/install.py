@@ -70,3 +70,16 @@ with (root/'build.prop').open('a') as out:
     # Dedicated interpreter + existing AOT artifacts, no guest ART JIT.
     print('dalvik.vm.usejit=false',file=out)
     print('dalvik.vm.usejitprofiles=false',file=out)
+
+# Only accept an SDK AIDL service and its own unmodified init and VINTF fragments.
+health,=[p for p in (stock/'bin/hw').glob('android.hardware.health-service*') if p.is_file()]
+health_rc,=[p for p in (stock/'etc/init').glob('*health*.rc') if '/vendor/bin/hw/'+health.name in p.read_text()]
+health_xml,=[p for p in (stock/'etc/vintf/manifest').glob('*health*.xml') if 'IHealth/default' in p.read_text()]
+assert ET.parse(health_xml).findtext(".//hal/name")=='android.hardware.health'
+for src in [health,health_rc,health_xml]:
+    rel=src.relative_to(stock)
+    assert digest(src)==digest(Path('ref/vendor')/rel)
+    print('Health',rel,digest(src))
+    install(src,root/rel)
+queue.append(root/health.relative_to(stock))
+print(health_rc.read_text(),health_xml.read_text())

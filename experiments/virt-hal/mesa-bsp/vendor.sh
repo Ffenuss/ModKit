@@ -34,6 +34,13 @@ for p in json.load(open('graphics15.json'))['upstreamDeclarations']:
 PY
 bash archives.sh
 bash reference.sh
+find ref/vendor -iname '*health*' -type f -exec sha256sum {} +
+grep -i health ref/vendor/etc/init/*health*rc ref/vendor/etc/vintf/manifest/*health*xml ref/system/system/etc/selinux/plat_service_contexts || true
+for h in ref/vendor/bin/hw/*health*; do
+ readelf -d "$h" | grep NEEDED || true
+ strings "$h" | grep -Ei 'battery|power_supply|goldfish|ranchu' | head -28 || true
+done
+grep CONFIG_POWER_SUPPLY virt-v1.config || true
 mkdir -p images report/public
 # Exact GPT numbers from fulldisk/disk.py. No new allow rules.
 cat >> bsp/sepolicy/file_contexts <<'CTX'
