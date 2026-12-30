@@ -1,4 +1,4 @@
-name: Android 15 softpipe BSP
+name: Android 15 virt audio preflight
 on:
   push:
     branches: [experiment/avb-store-0950343]
@@ -6,6 +6,19 @@ on:
 permissions:
   contents: read
 jobs:
+  soundkernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: bash audio-bsp/kernel.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: sound-ack-${{ github.sha }}
+          path: experiments/virt-ack/Image
   audio:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

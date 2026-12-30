@@ -10,3 +10,10 @@ for a in ref/vendor/bin/hw/*audio* ref/vendor/lib64/hw/audio.*so; do
 done
 cat ref/vendor/etc/init/*audio*rc ref/vendor/etc/vintf/manifest/*audio*xml || true
 grep -E 'audio\.(core|effect)' ref/system/system/etc/selinux/plat_service_contexts || true
+
+for f in ref/vendor/lib64/hw/*audio@*so ref/vendor/lib64/hw/*audio.legacy*so; do
+ echo "$f"; readelf -d "$f" | grep NEEDED; strings "$f" | grep -Ei 'tinyalsa|alsa|pcm_|virtio|ranchu|goldfish|ro.hardware.audio' | cut -c1-165 | head -32 || true
+done
+cat ref/vendor/etc/{primary_audio_policy_configuration,audio_policy_configuration}.xml
+find ref/vendor/lib64 -iname '*effect*' -o -iname '*audio*impl*'
+strings ../qemu/libvirtprobe.so | grep -Ei 'virtio-sound|virtio-snd|^wav$|virtio-sound-pci' | head -40 || true
