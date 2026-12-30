@@ -54,6 +54,9 @@ for pattern in 'vendor.audio-|audioserver.*(exited|signal)|avc:.*(audio|snd)|CAN
  grep -Eih "$pattern" android.log "$trace" | cut -c1-340 | awk 'NR<=20{print}{a[NR%6]=$0}END{for(i=NR-5;i<=NR;i++)if(i>20)print a[i%6]}' || true
 done
 adb shell run-as dev.modkit.indexprobe ls -l cache/pcm.wav || true
+for tag in 'AudioPolicyService|media.audio_policy|media.audio_flinger|AudioFlinger.*(start|register|initialized)' 'AHAL_Main|AHAL_.*(fail|error)|AudioPolicyManager|FactoryHal.*Aidl' 'boot_completed|Boot is finished|StartAudioService|StartWindowManager|I Watchdog|KILLING SYSTEM|OnBootPhase_[0-9]' 'E Zygote|F DEBUG.*#0[0-4] pc|E AndroidRuntime|F libc|F AHAL|F Audio|F system_server'; do
+ grep -Ei "$tag" "$trace" | cut -c1-340 | awk 'NR<=14{print}{a[NR%8]=$0}END{for(i=NR-7;i<=NR;i++)if(i>14)print a[i%8]}' || true
+done
 wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
