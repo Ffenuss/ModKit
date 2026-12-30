@@ -11,12 +11,6 @@ public final class Viewer extends Activity {
     private final CountDownLatch click = new CountDownLatch(1);
     // One-button bridge. No touch injection into other packages.
     static void tap(android.app.Instrumentation test) throws Exception {
-        copyFrame(dir,n,false);
-        if(n>=2)copyFrame(dir,n,true);
-    }
-    // This BSP's Android scanout has BGR byte order (see calibration run).
-    // Retain a separate unconverted Surface readback before presentation.
-    static void copyFrame(java.nio.file.Path dir,int n,boolean bgr) throws Exception {
         Viewer v=current;
         if(v==null) throw new IOException("viewer closed");
         int[] xy=new int[2];
@@ -45,6 +39,12 @@ public final class Viewer extends Activity {
     }
     protected void onDestroy(){if(current==this)current=null;super.onDestroy();}
     static void present(java.nio.file.Path dir,int n) throws Exception {
+        copyFrame(dir,n,false);
+        if(n>=2)copyFrame(dir,n,true);
+    }
+    // This BSP's Android scanout has BGR byte order (see calibration run).
+    // Retain a separate unconverted Surface readback before presentation.
+    static void copyFrame(java.nio.file.Path dir,int n,boolean bgr) throws Exception {
         Viewer v=current;
         if(v==null) throw new IOException("no viewer");
         byte[] data=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
