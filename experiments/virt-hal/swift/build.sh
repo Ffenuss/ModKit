@@ -48,8 +48,12 @@ if not m: raise ValueError('unexpected Vulkan declaration')
 end=s.index('\n}',m.start())
 body=s[m.start():end]
 print(body)
-assert 'pPhysicalDeviceCount' in body and 'pPhysicalDevices' in body and 'return VK_SUCCESS;' in body
-body=body.replace('return VK_SUCCESS;', '''{ __android_log_print(ANDROID_LOG_INFO, "PastelProbe", "vkEnumeratePhysicalDevices success count=%u list=%d", *pPhysicalDeviceCount, pPhysicalDevices != nullptr); return VK_SUCCESS; }''')
+call='vk::Cast(instance)->getPhysicalDevices(pPhysicalDeviceCount, pPhysicalDevices);'
+assert body.count('return '+call)==1
+body=body.replace('return '+call, 'const VkResult measured = '+call+'''
+    if (measured == VK_SUCCESS)
+        __android_log_print(ANDROID_LOG_INFO, "PastelProbe", "vkEnumeratePhysicalDevices success count=%u list=%d", *pPhysicalDeviceCount, pPhysicalDevices != nullptr);
+    return measured;''')
 p.write_text(s[:m.start()]+body+s[end:])
 PY
 git diff -- src/Vulkan/libVulkan.cpp
