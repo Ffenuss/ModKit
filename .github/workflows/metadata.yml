@@ -28,3 +28,6 @@ jobs:
           grep -inE 'dmabuf|allocator_|heap' minigbm/{Android.bp,cros_gralloc/cros_gralloc_driver.{h,cc}}
           sed -n '223,240p' minigbm/cros_gralloc/cros_gralloc_driver.cc
           grep -E 'include |Alloc\(' libdmabufheap/{BufferAllocator.cpp,include/BufferAllocator/BufferAllocator.h}
+          cat minigbm/cros_gralloc/cros_gralloc_handle.h
+          sed -n '264,337p' minigbm/cros_gralloc/cros_gralloc_driver.cc
+          curl -fsSL https://raw.githubusercontent.com/aosp-mirror/kernel_common/3883774301afca050e47c8c864fcdc74ee0116ea/drivers/dma-buf/dma-buf.c | grep -nE 'i_mode|i_size|llseek|S_IFREG'
