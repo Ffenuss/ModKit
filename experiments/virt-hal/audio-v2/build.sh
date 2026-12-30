@@ -108,7 +108,9 @@ grep -nE 'include|AApex' "$d"/EffectConfig.cpp | head -35 || true
 sed -n '78,107p' "$d"/include/core-impl/XmlConverter.h
 find "$ndk" -name '*apex*.h' | head -12 || true
 inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
-flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+flags=(-DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+head -58 av/media/audioaidlconversion/include/media/AidlConversionUtil.h
+head -48 av/media/audioaidlconversion/include/media/AidlConversionCppNdk-impl.h
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
 for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
