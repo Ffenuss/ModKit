@@ -26,7 +26,7 @@ public final class Frame extends Instrumentation {
   }
   void prepareDisplay(){
     KeyguardManager keyguard=getContext().getSystemService(KeyguardManager.class);
-    for(int i=0;i<10;i++){
+    for(int i=0;i<20;i++){
       boolean ds=keyguard.isDeviceSecure(),ks=keyguard.isKeyguardSecure();
       mark("deviceSecure="+ds+" keyguardSecure="+ks+" deviceLocked="+keyguard.isDeviceLocked()+" keyguardLocked="+keyguard.isKeyguardLocked());
       if(!ds&&!ks)break;
@@ -34,7 +34,9 @@ public final class Frame extends Instrumentation {
     }
     if(keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("secure guest: stop");
     Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-    SystemClock.sleep(2000);
+    for(int i=0;i<90&&!entry.hasWindowFocus();i++)SystemClock.sleep(1000);
+    mark("entry focus="+entry.hasWindowFocus());
+    if(!entry.hasWindowFocus()||keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("entry not ready or secure");
     mark("keyguard="+keyguard.isKeyguardLocked());
     if(keyguard.isKeyguardLocked()){
       runOnMainSync(()->keyguard.requestDismissKeyguard(entry,new KeyguardManager.KeyguardDismissCallback(){
@@ -42,7 +44,10 @@ public final class Frame extends Instrumentation {
         public void onDismissError(){mark("dismiss error");}
         public void onDismissCancelled(){mark("dismiss cancelled");}
       }));
-      for(int i=0;i<60&&keyguard.isKeyguardLocked();i++)SystemClock.sleep(500);
+      for(int i=0;i<150&&keyguard.isKeyguardLocked();i++){
+        if(i%20==0)mark("pending framework dismissal focus="+entry.hasWindowFocus()+" secure="+keyguard.isKeyguardSecure());
+        SystemClock.sleep(1000);
+      }
     }
     if(keyguard.isKeyguardLocked())throw new AssertionError("guest still locked");
     runOnMainSync(()->entry.startActivity(new Intent().setClassName(c,c+".Control")));
@@ -108,8 +113,9 @@ public final class Frame extends Instrumentation {
     try{
       ui=getUiAutomation();
       target=c;
-      prepareDisplay();
       SharedPreferences phase=getContext().getSharedPreferences("vm",0);
+      mark("CE saved="+phase.getBoolean("saved",false));
+      prepareDisplay();
       if(phase.getBoolean("saved",false)){
         mark("second boot");
         click("Открыть Волны");
