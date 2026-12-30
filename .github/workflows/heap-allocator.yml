@@ -1,0 +1,21 @@
+name: Android 15 metadata allocator
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/heap-allocator/**','.github/workflows/heap-allocator.yml']
+permissions:
+  contents: read
+jobs:
+  allocator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: bash heap-allocator/build.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: heap-allocator-${{ github.sha }}
+          path: experiments/virt-hal/A/allocator-service
