@@ -34,12 +34,12 @@ echo "9f66f710d044e7b8539441d75a34a873445f6e803c6377f15dda1377495172e6  $aidl" |
 
 mkdir api hdr gen
 find hal/common -name .hash
-for spec in android.hardware.common/2 android.hardware.common.fmq/1 android.media.audio.common.types/3 android.hardware.audio.common/3 android.hardware.audio.core.sounddose/2 android.hardware.audio.effect/2 android.hardware.audio.core/2; do
+for spec in android.hardware.common/2 android.hardware.common.fmq/1 android.media.audio.common.types/3 android.hardware.audio.common/3 android.hardware.audio.core.sounddose/2 android.hardware.audio.effect/2 android.hardware.audio.core/2 android.hardware.bluetooth.audio/4; do
  dir=$(find hal sys -type d -path "*/aidl_api/$spec" -print -quit)
  echo "$spec $dir"
  cp -r "$dir/android" api/
 done
-for spec in android.hardware.common/2 android.hardware.common.fmq/1 android.media.audio.common.types/3 android.hardware.audio.common/3 android.hardware.audio.core.sounddose/2 android.hardware.audio.effect/2 android.hardware.audio.core/2; do
+for spec in android.hardware.common/2 android.hardware.common.fmq/1 android.media.audio.common.types/3 android.hardware.audio.common/3 android.hardware.audio.core.sounddose/2 android.hardware.audio.effect/2 android.hardware.audio.core/2 android.hardware.bluetooth.audio/4; do
  dir=$(find hal sys -type d -path "*/aidl_api/$spec" -print -quit)
  echo "$spec $(tail -1 "$dir/.hash")"
  "$aidl" --lang=ndk --structured --stability=vintf --version="${spec##*/}" --hash="$(tail -1 "$dir/.hash")" --min_sdk_version=35 -Iapi --out=gen --header_out=hdr $(cd "$dir"; find android -name '*.aidl' | LC_ALL=C sort | sed 's|^|api/|')
@@ -98,8 +98,11 @@ d=hal/audio/aidl/default
 bash schema15/build.sh
 test "$(git -C libxml rev-parse HEAD)" = 37c2e690d875f6a2ae2a943a0ebcacab863bb0e2
 sha256sum -c audio-v2/schemas.sha256
-inc=(hdr schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
-flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+git -C av ls-tree -r --name-only HEAD | grep '/MediaDefs.h' || true
+git -C av sparse-checkout add media/libstagefright media/module libaudiohal
+fetch system/apex apex
+git -C apex ls-tree -r --name-only HEAD | grep -E 'apexsupport|apex_info.*h schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
+flags=(-std=c++20 -fPIC -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
 for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
@@ -107,6 +110,7 @@ for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,E
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
 done
+"$bin/llvm-nm" -uC *.cpp.o | grep -E 'AApex|libxml|xml(Read|Free)|AServiceManager|AIBinder|ALooper|android::base::GetProperty' | sort -u | sed -n '1,18p' || true
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
 export cxx
@@ -117,3 +121,19 @@ sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 exit "${failed:-0}"
 
+ || true
+git -C apex sparse-checkout set libs
+grep -nE 'include|AApex' "$d"/EffectConfig.cpp | head -35 || true
+sed -n '78,107p' "$d"/include/core-impl/XmlConverter.h
+find "$ndk" -name '*apex*.h' | head -12 || true
+inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
+flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+for dir in "${inc[@]}"; do flags+=("-I$dir");done
+find media -name Android.bp | head -20 || true
+for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
+ test -f "$f" || continue
+ echo "IMPLEMENTATION $f"
+ "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
+done
+for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
+exit "${failed:-0}"
