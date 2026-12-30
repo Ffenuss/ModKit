@@ -13,16 +13,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          git -c http.version=HTTP/1.1 clone --depth 1 -q --filter=blob:none --sparse -b android-15.0.0_r1 https://android.googlesource.com/device/generic/goldfish
-          git -C goldfish sparse-checkout set provision
-          cd goldfish
-          test "$(git rev-parse HEAD)" = bf456f45b33733b943cbd32bc8f8967240232963
-          find provision -type f | head -50
-          cat provision/{EmulatorProvisonLib,SdkSetup}/src/com/android/sdksetup/*.java
-          sha256sum provision/{EmulatorProvisonLib,SdkSetup}/src/com/android/sdksetup/*.java
-          for tree in 35/module-lib 35/system 35/test;do
-            curl -fsSL "https://android.googlesource.com/platform/prebuilts/sdk/+/refs/tags/android-15.0.0_r1/$tree/android.jar?format=TEXT" | base64 -d >test.jar || continue
-            sha256sum test.jar
-            jar tf test.jar | grep -E 'LockPatternUtils|ServiceManager.class|SystemProperties.class|IBackupManager.class' | head -10 || true
-          done
+      - working-directory: experiments/virt-hal
+        run: bash sdk-board/build.sh
