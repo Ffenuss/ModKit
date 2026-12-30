@@ -14,22 +14,10 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for repo in device/generic/goldfish device/generic/goldfish-opengl platform/packages/apps/Provision platform/frameworks/base; do
-            git -c http.version=HTTP/1.1 clone --depth 1 -q --filter=blob:none --no-checkout -b android-15.0.0_r1 https://android.googlesource.com/$repo "$repo" || continue
-            git -C "$repo" rev-parse HEAD
-            git -C "$repo" ls-tree -r --name-only HEAD | grep -Ei 'sdksetup|DefaultActivity.java' | head -24 || true
-            for f in $(git -C "$repo" ls-tree -r --name-only HEAD | grep -Ei '(SdkSetup/(Android.bp|AndroidManifest.xml)|sdksetup/DefaultActivity.java)$');do git -C "$repo" -c http.version=HTTP/1.1 show "HEAD:$f" | tee inspect; sha256sum inspect; done
-          done
-      - working-directory: experiments/virt-hal
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y erofs-utils fdisk
-          bash archives.sh >inspect.log
-          sed '/^find ref -path/,$d' reference.sh | bash >ref.log
-          file partitions/*.img
-          for f in $(find ref -iname '*sdksetup*.apk' -o -name framework-res.apk); do
-            sha256sum "$f"
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$f" | head -4
-            "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$f" | head -14
-          done
-          grep -riE 'name="android.hardware.wifi"|com.android.sdksetup' ref/*/etc/permissions ref/system/system/etc/permissions | head -14 || true
+          git -c http.version=HTTP/1.1 clone --depth 1 -q --filter=blob:none --sparse -b android-15.0.0_r1 https://android.googlesource.com/device/generic/goldfish
+          git -C goldfish sparse-checkout set provision
+          cd goldfish
+          test "$(git rev-parse HEAD)" = bf456f45b33733b943cbd32bc8f8967240232963
+          find provision -type f | head -50
+          grep -rEn 'Wifi|WIFI|wifi|Settings|SystemProperties|^import' provision --include='*.java' | head -95
+          curl -fsSL 'https://android.googlesource.com/platform/build/+/refs/tags/android-15.0.0_r1/target/product/security/platform.x509.pem?format=TEXT' | base64 -d | openssl x509 -noout -fingerprint -sha256
