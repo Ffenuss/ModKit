@@ -1,11 +1,9 @@
 set -euo pipefail
-base=https://android.googlesource.com/platform/hardware/interfaces/+/488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6/audio/aidl/default
-for path in main.cpp EffectMain.cpp EffectConfig.cpp EffectFactory.cpp audio_effects_config.xml Android.bp primary/PrimaryMixer.cpp; do
- echo "SOURCE $path"
- curl -fsSL --retry 3 "$base/$path?format=TEXT" | base64 -d > src
- case "$path" in
- main.cpp|EffectMain.cpp) sed -n '30,156p' src;;
- Android.bp) sed -n '154,310p' src;;
- *) grep -Ein 'config|library |libpath|mixer_open|apex|stub|effect.*path|effect.*xml' src | sed -n '1,20p' || true;;
- esac
+for f in art/artd/artd.cc art/artd/artd_main.cc art/artd/file_utils.cc art/artd/utils.cc art/runtime/runtime.cc build/target/product/runtime_libart.mk;do
+ repo=${f%%/*}
+ echo "$f"
+ if curl -fsSL --retry 2 "https://android.googlesource.com/platform/$repo/+/refs/tags/android-15.0.0_r1/${f#*/}?format=TEXT" | base64 -d >src;then
+ sha256sum src
+ grep -C6 -Ei 'dex2oat64|dex2oat32|Dex2OatBinary' src || true
+ fi
 done
