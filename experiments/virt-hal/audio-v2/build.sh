@@ -67,15 +67,15 @@ clone frameworks/native native libs
 clone system/libfmq fmq include base
 clone hardware/libhardware hardware include_all
 for d in hal sys core native av media libbase; do
- git -C "$d" ls-tree -r --name-only HEAD | grep -E '/error/(Result|expected_utils).h|/audio_utils/|/audioaidlcommon/|/alsa_device_profile.h' | awk -v d="$d" -F '/include/' '{print d,$1}' | sort -u | sed -n '1,15p'
+ git -C "$d" ls-tree -r --name-only HEAD | grep -E '/error/(Result|expected_utils).h|/audio_utils/|/audioaidlcommon/|/alsa_device_profile.h' | awk -v d="$d" -F '/include/' '{print d,$1}' | sort -u | sed -n '1,15p' || true
 done
 curl -fsSL --retry 2 "$base/manifest/+/refs/tags/$tag/default.xml?format=TEXT" | base64 -d | grep -E 'tinyalsa|liberror|libexpected|audio_utils' || true
-git -C av sparse-checkout add media/liberror media/libmediautils media/libstagefright/foundation media/libaudioclient media/libaudiohal media/libmedia
+git -C av sparse-checkout add media/liberror media/utils media/libmediautils media/libstagefright/foundation media/libaudioclient media/libaudiohal media/libmedia
 d=hal/audio/aidl/default
 inc=(hdr "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include tinyalsa/include core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
 flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
-ls media/alsa_utils
+find media -name Android.bp | head -20 || true
 for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d"/EffectFactory.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
