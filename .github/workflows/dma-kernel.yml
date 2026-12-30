@@ -1,0 +1,21 @@
+name: Android 15 metadata kernel
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/dma-kernel/**','.github/workflows/dma-kernel.yml']
+permissions:
+  contents: read
+jobs:
+  soundkernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: bash dma-kernel/kernel.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: heap-ack-${{ github.sha }}
+          path: experiments/virt-ack/Image
