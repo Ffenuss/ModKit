@@ -1,0 +1,17 @@
+name: Mesa Android ARM64 source checks
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/mesa-inspect/**','.github/workflows/mesa-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  mesa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/mesa-inspect
+        run: bash build.sh
