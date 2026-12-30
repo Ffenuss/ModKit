@@ -1,0 +1,57 @@
+package dev.modkit.indexprobe;
+import android.app.Activity;
+import android.graphics.*;
+import android.os.*;
+import android.view.*;
+import java.nio.file.*;
+import java.util.concurrent.*;
+import java.io.*;
+public final class Viewer extends Activity {
+    private SurfaceView view;
+    static volatile Viewer current;
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
+        view=new SurfaceView(this);
+        setContentView(view);
+        current=this;
+    }
+    protected void onDestroy(){if(current==this)current=null;super.onDestroy();}
+    static void present(Path dir,int n) throws Exception {
+        Viewer v=current;
+        if(v==null) throw new IOException("no viewer");
+        byte[] data=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
+        int offset=0;
+        for(int i=0;i<3;i++){while(offset<100&&data[offset++]!=10){}}
+        String[] fields=new String(data,0,offset,"US-ASCII").trim().split("\\s+");
+        if(fields.length!=4||!fields[0].equals("P6")||!fields[3].equals("255"))throw new IOException("ppm");
+        int w=Integer.parseInt(fields[1]),h=Integer.parseInt(fields[2]);
+        if(w<1||h<1||w>1920||h>1920||data.length!=offset+w*h*3)throw new IOException("size");
+        int[] pixels=new int[w*h];
+        for(int i=0;i<pixels.length;i++)pixels[i]=Color.rgb(data[offset++]&255,data[offset++]&255,data[offset++]&255);
+        Bitmap src=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);
+        v.runOnUiThread(()->v.view.getHolder().setFixedSize(w,h));
+        Surface surface=v.view.getHolder().getSurface();
+        for(int t=0;t<20;t++){
+            Thread.sleep(80);
+            if(!surface.isValid())continue;
+            Canvas canvas=surface.lockCanvas(null);
+            boolean right=canvas.getWidth()==w&&canvas.getHeight()==h;
+            try {if(right)canvas.drawBitmap(src,null,new Rect(0,0,w,h),null);}
+            finally{surface.unlockCanvasAndPost(canvas);}
+            if(!right)continue;
+            Bitmap dst=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+            CountDownLatch done=new CountDownLatch(1);
+            int[] status={-1};
+            PixelCopy.request(surface,dst,r->{status[0]=r;done.countDown();},new Handler(Looper.getMainLooper()));
+            if(!done.await(2,TimeUnit.SECONDS)||status[0]!=PixelCopy.SUCCESS)throw new IOException("copy "+status[0]);
+            int[] actual=new int[w*h];dst.getPixels(actual,0,w,0,0,w,h);
+            int diff=0;
+            for(int i=0;i<pixels.length;i++)if(actual[i]!=pixels[i])diff++;
+            try(FileWriter out=new FileWriter(dir.resolve("copies").toFile(),true)){
+                out.write("PixelCopy "+n+" "+w+"x"+h+" mismatch="+diff+"\n");
+            }
+            src.recycle();dst.recycle();return;
+        }
+        throw new IOException("surface not ready");
+    }
+}
