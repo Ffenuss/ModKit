@@ -7,7 +7,7 @@ s=p.read_text().replace('"-monitor","none"', '"-monitor","none","-audiodev","wav
 s=s.replace('while (p.isAlive()) {','''int shot=0;
             while (p.isAlive()) {
                 if (shot<4 && SystemClock.elapsedRealtime()-start >= 610000+shot*120000) {
-                    Scanout.take(dir,shot++);
+                    Scanout.take(this,dir,shot++);
                 }''')
 assert 'gpu.qmp' in s and 'Scanout.take' in s
 s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivitySync(new android.content.Intent(getTargetContext(),Viewer.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); b.putString("proof",runBoot());')

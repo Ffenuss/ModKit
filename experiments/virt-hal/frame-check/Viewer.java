@@ -8,11 +8,32 @@ import java.util.concurrent.*;
 import java.io.*;
 public final class Viewer extends Activity {
     private SurfaceView view;
+    private final CountDownLatch click = new CountDownLatch(1);
+    // One-button bridge. No touch injection into other packages.
+    static void tap(android.app.Instrumentation test) throws Exception {
+        Viewer v=current;
+        if(v==null) throw new IOException("viewer closed");
+        int[] xy=new int[2];
+        test.runOnMainSync(()->{
+            v.view.getLocationOnScreen(xy);
+            xy[0]+=v.view.getWidth()/2;
+            xy[1]+=v.view.getHeight()/2;
+        });
+        long t=SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),action,xy[0],xy[1],0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try{test.sendPointerSync(e);}finally{e.recycle();}
+            SystemClock.sleep(70);
+        }
+        if(!v.click.await(3,TimeUnit.SECONDS))throw new IOException("no host tap");
+    }
     static volatile Viewer current;
     public void onCreate(Bundle b) {
         super.onCreate(b);
         view=new SurfaceView(this);
         view.getHolder().setFormat(PixelFormat.RGBA_8888);
+        view.setOnClickListener(x->click.countDown());
         setContentView(view);
         current=this;
     }

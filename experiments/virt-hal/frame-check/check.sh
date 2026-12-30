@@ -44,6 +44,7 @@ grep -A14 'WATCHDOG KILLING SYSTEM PROCESS' "$trace" | cut -c1-250 | head -16 ||
 grep -A4 'FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | head -8 || true
 grep -A1 '^ANIMATION' "$trace" | head -2 || true
 grep -E 'GuestFrame:|[Mm]ain annotated stack trace|BlockingGc|WaitForGcToComplete|Forcing collection' "$trace" | tail -10 || true
+grep -Ei 'dma.heap|metadata DMA|metadata heap|failed to mmap reserved|invalid.*metadata|[Mm]apper.*import|linear RGB import' "$trace" android.log | cut -c1-235 | head -15 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
@@ -167,6 +168,7 @@ for name in media.audio_policy media.audio_flinger package activity; do
 done
 
 grep -F 'GuestFrame: draw=0' "$trace"
+adb exec-out run-as dev.modkit.indexprobe cat cache/copies | grep -Fx 'host tap -> VirtIO SPACE'
 grep -F 'GuestFrame: input=1' "$trace"
 grep -F 'GuestFrame: draw=1' "$trace"
 adb exec-out run-as dev.modkit.indexprobe cat cache/copies | grep -E '^PixelCopy [0-3] .* mismatch=0' | grep -c . | grep -x 4
