@@ -1,0 +1,17 @@
+name: Actual AOSP Audio V2 ARM64
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/audio-v2/**']
+permissions:
+  contents: read
+jobs:
+  aidlaudio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal
+        run: bash audio-v2/build.sh
