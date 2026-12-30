@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: bash -n experiments/virt-hal/waves-check/check.sh
       - uses: actions/cache/restore@v4
         with:
           key: heap-ack-89d69c39db753648da572992c304bb616e79e4ab
