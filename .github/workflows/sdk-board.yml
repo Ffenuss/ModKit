@@ -1,0 +1,23 @@
+name: Android 15 SDK board audit
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/sdk-board/**','.github/workflows/sdk-board.yml']
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none --sparse -b android-15.0.0_r1 https://android.googlesource.com/platform/development
+          cd development
+          git sparse-checkout set apps/SdkSetup
+          git rev-parse HEAD
+          git ls-tree HEAD:apps | grep -i setup
+          find apps/SdkSetup -type f -exec sha256sum '{}' ';'
+          cat apps/SdkSetup/{Android.bp,AndroidManifest.xml} apps/SdkSetup/src/*/*/*/*.java
