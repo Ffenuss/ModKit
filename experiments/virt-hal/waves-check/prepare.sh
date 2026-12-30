@@ -18,6 +18,18 @@ s=s.replace('for (Path path :','if(!again) for (Path path :')
 s=s.replace('if (trace.contains("Reboot ending")','if (trace.contains("reboot: System halted") && trace.contains("sync() after umount took") && trace.contains("Reboot ending, jumping to kernel")) { Scanout.quitHalted(dir); if(!p.waitFor(20,TimeUnit.SECONDS))throw new IOException("QMP quit"); break; } if (trace.contains("Kernel panic")')
 s=s.replace('return "FIRST_STAGE','if(p.isAlive() || p.exitValue()!=0 || !new String(Files.readAllBytes(log),"UTF-8").contains("reboot: System halted")) throw new IOException("no clean poweroff"); return "FIRST_STAGE')
 s=s.replace('p.destroyForcibly();','if(p.isAlive())p.destroyForcibly();')
+# Once AVB and second-stage init are established, poll only the UART tail.
+s=s.replace('String trace=new String(Files.readAllBytes(log),"UTF-8");','''String trace;
+                try(RandomAccessFile uart=new RandomAccessFile(log.toFile(),"r")){
+                    long len=uart.length();
+                    byte[] tail=new byte[(int)Math.min(len,second<0?8388608:131072)];
+                    uart.seek(len-tail.length);
+                    uart.readFully(tail);
+                    trace=new String(tail,"UTF-8");
+                }''')
+s=s.replace('if (trace.contains("init first stage started")','if (second>=0 || (trace.contains("init first stage started")').replace('&& ledger.read(0)==3) {','&& ledger.read(0)==3)) {')
+s=s.replace('Thread.sleep(200);','Thread.sleep(second<0?200:1200);')
+s=s.replace('throw new IOException("no clean poweroff")','throw new IOException("no clean poweroff ms="+(SystemClock.elapsedRealtime()-start)+" live="+p.isAlive()+" uart="+Files.size(log)+" trace="+Files.size(dir.resolve("trace.log")))')
 p.write_text(s)
 PY
 sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1810000/g;s/waitFor(250/waitFor(1850/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh

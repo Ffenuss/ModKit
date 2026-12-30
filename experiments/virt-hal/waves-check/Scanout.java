@@ -22,6 +22,21 @@ final class Scanout {
             }
         }
     }
+    private static long offset;
+    private static boolean observed(Path dir,String gate)throws IOException{
+        try(RandomAccessFile trace=new RandomAccessFile(dir.resolve("trace.log").toFile(),"r")){
+            long end=trace.length();
+            if(end>16777216)throw new IOException("trace bound");
+            long from=Math.max(0,offset-512);
+            if(from>end)from=0;
+            trace.seek(from);
+            byte[] chunk=new byte[(int)(end-from)];
+            trace.readFully(chunk);
+            boolean found=new String(chunk,"UTF-8").contains("WaveProof: "+gate);
+            if(!found)offset=end;
+            return found;
+        }
+    }
     static boolean take(android.app.Instrumentation test, Path dir, int n) {
         try (LocalSocket socket = new LocalSocket()) {
             socket.connect(new LocalSocketAddress(dir.resolve("gpu.qmp").toString(), LocalSocketAddress.Namespace.FILESYSTEM));
@@ -29,7 +44,7 @@ final class Scanout {
             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(),"UTF-8"));
             if (!new JSONObject(reader.readLine()).has("QMP")) throw new IOException("no greeting");
             String[] gates={"original ready","original Волна 1 · здоровье 20","profile Волна 1 · здоровье 15","return Волна 1 · здоровье 20","persisted Волна 1 · здоровье 15","restored Волна 1 · здоровье 20"};
-            if(!new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("WaveProof: "+gates[n]))return false;
+            if(!observed(dir,gates[n]))return false;
             Thread.sleep(2000);
             for (String op : new String[]{"qmp_capabilities","screendump"}) {
                 

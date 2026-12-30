@@ -9,7 +9,11 @@ adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/pa
 trace="$RUNNER_TEMP/pass$pass"
 grep -E 'WaveProof:|SAFE_POWER|BOOT_UUID_|COLD_|INSTRUMENTATION_CODE|shutdown.*(denied|error)|SecurityException|Waves.apk|Manager.apk' "$trace" | cut -c1-240 | tail -48 || true
 grep -E 'LIBAVB|CHANNEL CLOSED|Power down|Shutdown|shutdown|Reboot ending|sys.powerctl|Unmoun' android.log | tail -24 || true
-test "$status" = 0
+if [ "$status" != 0 ];then
+ tail -8 android.log
+ grep -Ei 'Watchdog|ANR in |KeyguardService|fatal exception|waveproof:|kernel panic|app died|SystemServer.*died' "$trace" | cut -c1-190 | tail -26 || true
+ exit "$status"
+fi
 tail -5 android.log
 grep -F 'reboot: System halted' android.log
 grep -F 'sync() after umount took' android.log
