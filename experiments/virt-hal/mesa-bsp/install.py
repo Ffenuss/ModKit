@@ -57,7 +57,7 @@ assert sorted(' '.join(s.split()) for s in modes)==['/dev/dri/card0 0660 system 
 
 
 # Fingerprint and install only the Mesa libraries in this separate image.
-for rel,sha in {"egl/libEGL_mesa.so":"e42bbded2d983b9f2bf7e1491d97058fc15d16bd9a4645123236da44dd6b949e","egl/libGLESv1_CM_mesa.so":"937c618dac485d6bd72c02e10c233009793f08cdf7d7de6ec8a80a4b8a4620b6","egl/libGLESv2_mesa.so":"cecb6c76bc51c62083e83f1bc470cbfb3e67dcfdb04bddfc923a732aa395bcdc","dri/kms_swrast_dri.so":"610f8b813d54082638202948b54667ac4731213aeae8c31ede9d918ea611e15e","libglapi.so":"39fa624385a4325f295acc4b065aad2e2c3c7bfb901092107ca03fb3a7097aba"}.items():
+for rel,sha in {"egl/libEGL_mesa.so":"d82a6420b72fdf34d58cc607ea853822a7fe0831c0c11bced5ad62d3d26d415a","egl/libGLESv1_CM_mesa.so":"937c618dac485d6bd72c02e10c233009793f08cdf7d7de6ec8a80a4b8a4620b6","egl/libGLESv2_mesa.so":"cecb6c76bc51c62083e83f1bc470cbfb3e67dcfdb04bddfc923a732aa395bcdc","dri/kms_swrast_dri.so":"610f8b813d54082638202948b54667ac4731213aeae8c31ede9d918ea611e15e","libglapi.so":"39fa624385a4325f295acc4b065aad2e2c3c7bfb901092107ca03fb3a7097aba"}.items():
     dst=root/'lib64'/rel
     install(Path('softpipe/package')/rel,dst,sha)
     queue.append(dst)
