@@ -45,3 +45,9 @@ def effects(s):
     i=s.index('    if constexpr (__ANDROID_VENDOR_API__ >= 202404)')
     return s[:i]+s[s.index('    // If audio effects libs are not in vendor apex',i):]
 edit('EffectConfig.cpp',effects)
+
+def effectmain(s):
+    i=s.index('    if constexpr (__ANDROID_VENDOR_API__ >= 202404)')
+    j=s.index('    return android::audio_find_readable_configuration_file',i)
+    return s[:i]+s[j:]
+edit('EffectMain.cpp',effectmain)

@@ -122,7 +122,7 @@ sudo apt-get install -y erofs-utils gdisk fdisk
 bash archives.sh
 bash reference.sh
 libs=()
-for lib in lib{binder_ndk,log,c++,base,cutils,utils,fmq,hidlbase,xml2,audioutils,audioaidlcommon,audio_aidl_conversion_common_ndk,media_helper,stagefright_foundation,mediautils_vendor,hardware,sync,alsautilsv2,processgroup}; do
+for lib in lib{binder_ndk,log,c++,base,cutils,utils,fmq,hidlbase,xml2,audioutils,media_helper,stagefright_foundation,mediautils_vendor,hardware,sync,alsautilsv2,processgroup}; do
  for dir in ref/vendor/lib64 ref/system/system/lib64;do
   if [[ -f $dir/$lib.so ]];then libs+=("$dir/$lib.so");break;fi
  done
@@ -147,7 +147,10 @@ for f in media/alsa_utils/{alsa_device_profile,alsa_device_proxy,alsa_format,als
 done
 printf '%s\n' "${flags[@]}" > impl.rsp
 export cxx
-printf '%s\n' av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp | xargs -P4 -n1 bash -ec 'f=$1; echo "IMPLEMENTATION $f"; "$cxx" @impl.rsp -ferror-limit=3 -c "$f" -o "$(basename "$f").o"' _ || failed=1
+git -C av ls-tree -r --name-only HEAD | grep -Ei 'downmix|aidl.*effect.*(bp|cpp)' | sed -n '1,35p'
+ls ref/vendor/lib64/soundfx
+sed -n '110,147p' av/media/audioaidlconversion/Android.bp
+printf '%s\n' hal/audio/aidl/common/{StreamWorker,EffectRangeSpecific}.cpp av/media/audioaidlconversion/{AidlConversionCppNdk,AidlConversionNdk}.cpp av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectMain,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp | xargs -P4 -n1 bash -ec 'f=$1; echo "IMPLEMENTATION $f"; "$cxx" @impl.rsp -ferror-limit=3 -c "$f" -o "$(basename "$f").o"' _ || failed=1
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
 export cxx
@@ -158,6 +161,7 @@ sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 
 if [[ -z ${failed:-} ]]; then
+ mv EffectMain.cpp.o effect-entry.o
  if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o *.c.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/libc.so ref/system/system/lib64/bootstrap/libdl.so -ldl -o audio-service 2>link.log; then
     grep 'undefined symbol:' link.log | cut -c1-155 | sort -u > unresolved.txt || true
     wc -l unresolved.txt
@@ -172,6 +176,12 @@ if [[ -z ${failed:-} ]]; then
     mkdir audio-out
     cp audio-service libtinyalsav2.so audio-out/
  fi
+fi
+if test -f effect-entry.o; then
+ "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 effect-entry.o EffectFactory.cpp.o EffectConfig.cpp.o tinyxml2.cpp.o EffectRangeSpecific.cpp.o obj/*.o -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/{libc,libdl}.so -ldl -o effect-service
+ sha256sum effect-service
+ readelf -hd effect-service | grep -E 'Machine:|NEEDED'
+ cp effect-service audio-out/
 fi
 exit "${failed:-0}"
 
