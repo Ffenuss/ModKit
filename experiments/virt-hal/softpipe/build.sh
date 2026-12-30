@@ -58,7 +58,8 @@ endian='little'
 [built-in options]
 cpp_link_args=['-static-libstdc++']
 EOF
-meson setup out mesa --cross-file cross --wrap-mode=nodownload --buildtype=release -Dplatforms=android -Dplatform-sdk-version=35 -Dandroid-stub=false -Dandroid-libbacktrace=disabled -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=disabled -Dglx=disabled -Dgbm=disabled -Dopengl=false -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dshared-glapi=enabled -Dbuild-tests=false -Dprefix=/vendor -Dlibdir=lib64 -Dzstd=disabled
+grep -nE 'DRI_DRIVER|dri-drivers-path|with_dri|with_gallium_drisw_kms' mesa/meson.build | tail -22
+meson setup out mesa --cross-file cross --wrap-mode=nodownload --buildtype=release -Dplatforms=android -Dplatform-sdk-version=35 -Dandroid-stub=false -Dandroid-libbacktrace=disabled -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=disabled -Dglx=disabled -Dgbm=disabled -Dopengl=true -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dshared-glapi=enabled -Dbuild-tests=false -Dprefix=/vendor -Dlibdir=lib64 -Dzstd=disabled
 ninja -C out -j4 -k4 >build.log 2>&1 || { grep -E 'FAILED:|error:|undefined symbol' build.log | cut -c1-230 | head -40; exit 1; }
 DESTDIR="$PWD/pkg" ninja -C out install >install.log
 find pkg/vendor/lib64 -name '*.so*' -ls
