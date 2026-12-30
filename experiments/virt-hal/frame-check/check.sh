@@ -54,7 +54,7 @@ grep -Ei 'ANR in |input dispatching timed out|focus.*dev.modkit.frame|dev.modkit
 grep -A5 'AndroidRuntime: Process: com.android.systemui' "$trace" | head -8 || true
 grep -E 'mCurrentFocus|mFocusedApp|Service appwidget:|GuestFrame:|E ActivityManager: Reason:| FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | cut -c1-240 | tail -36 || true
 grep -E 'mCurrentFocus|FRAME_SDKSETUP_DIALOG_BACK|GuestFrame:' "$trace" | head -26 || true
-grep -A10 '^BOARD_SETUP' "$trace" || true
+grep -E 'BOARD_(USER|DEVICE|MULTIPLIER)|Service wifi:' "$trace" || true
 grep -E 'SdkSetup:|virt keyboard|sdksetup.*(error|Exception)|mCurrentFocus|GuestFrame:' "$trace" | head -32 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
