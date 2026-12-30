@@ -91,6 +91,10 @@ sed -i '/^bash compile.sh/i cat se/vendor/hal_graphics_composer_default.te\ncat 
 # Exact native mapper instance in the vendor service manager context map.
 grep -hE '^mapper/' ref/{vendor,system/system}/etc/selinux/*service_contexts || true
 sed -i '/^\.\/checkfc linked.bin/a install -m644 storage/mapper_service_contexts "$dst/vendor_service_contexts"\n./checkfc -s linked.bin "$dst/vendor_service_contexts"' policy.sh
+git init -q drm-events
+git -C drm-events fetch -q --depth 1 https://android.googlesource.com/platform/external/drm_hwcomposer 6e158615ef02ea7b3da95ef8028ef3369125efca
+git -C drm-events checkout -q FETCH_HEAD
+git -C drm-events grep -nE 'RegisterHotplugHandler|UEventListener::Create|NETLINK_KOBJECT_UEVENT|setsockopt\(|recvmsg\(' -- '*.cpp'
 bash -eu -o pipefail vendor-only.sh
 grep -Fx 'mapper/minigbm u:object_r:hal_graphics_mapper_service:s0' target/vendor/etc/selinux/vendor_service_contexts
 grep pastel report/needed.txt
