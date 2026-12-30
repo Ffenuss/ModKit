@@ -41,7 +41,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: audio-arm64-ad3a96fdc70945b664fa0138565b7bbb41f3366f
+          key: audio-arm64-889e866a03be020b3cab137a4c2e7d88a6577979
           path: experiments/virt-hal/audio-out
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal
