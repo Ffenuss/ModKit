@@ -28,3 +28,9 @@ grep -h '^#include' schemas/*.cpp | sort -u
 git -c http.version=HTTP/1.1 clone -q --depth 1 -b "$tag" "$base/external/libxml2" libxml
 git -C libxml rev-parse HEAD
 find libxml -name xmlversion.h -o -name config.h
+
+for u in system/apex/+/896cdde58b67ddbf37ffdfe06f5b2567ef770f70/libs/libapexsupport/include/android/apexsupport.h hardware/interfaces/+/488942f82bd1bc9ad1cb65a02c71421dc3a6a3d6/audio/aidl/default/EffectConfig.cpp; do
+ curl -fsSL --retry 2 "$base/$u?format=TEXT" | base64 -d | sed -n '15,55p'
+done
+git -c http.version=HTTP/1.1 clone -q --depth 1 --filter=blob:none --sparse -b "$tag" "$base/frameworks/av" av
+git -C av ls-tree -r --name-only HEAD | grep -E 'media/TypeConverter.h|/TypeConverter.cpp'
