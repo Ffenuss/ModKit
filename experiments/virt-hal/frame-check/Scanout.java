@@ -13,7 +13,7 @@ final class Scanout {
         int start=0;
         for(int i=0;i<3;i++)while(start<p.length && p[start++]!=10){}
         int hits=0;
-        int color=n==2?0x175477:0xa03457;
+        int color=n==2?0x775417:0x5734a0;
         for(int i=start;i+2<p.length;i+=3)
             if((((p[i]&255)<<16)|((p[i+1]&255)<<8)|(p[i+2]&255))==color)hits++;
         if ((samples++%10)==0) {
@@ -30,7 +30,11 @@ final class Scanout {
             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(),"UTF-8"));
             if (!new JSONObject(reader.readLine()).has("QMP")) throw new IOException("no greeting");
             boolean input=n==2;
-            if(n>=2&&!new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("GuestFrame: draw="+(n-2))) return false;
+            if(n>=2){
+                String log=new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8");
+                if(!log.contains("GuestFrame: draw="+(n-2))||
+                   log.lastIndexOf("GuestFrame: focus=true")<=log.lastIndexOf("GuestFrame: focus=false")) return false;
+            }
             for (String op : input ? new String[]{"qmp_capabilities","screendump","send-key"} : new String[]{"qmp_capabilities","screendump"}) {
                 
                 JSONObject request = new JSONObject().put("execute",op);

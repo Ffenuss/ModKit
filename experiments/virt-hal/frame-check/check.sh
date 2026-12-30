@@ -178,6 +178,8 @@ for name in media.audio_policy media.audio_flinger package activity; do
  grep -F "Service $name: found" "$trace" | tail -2
 done
 
+grep -Fx BOARD_USER_1 "$trace"
+grep -Fx BOARD_DEVICE_1 "$trace"
 grep -F 'virt keyboard/display configured, WLAN absent' "$trace"
 grep -F 'GuestFrame: focus=true' "$trace"
 grep -F 'GuestFrame: draw=0' "$trace"
@@ -187,6 +189,16 @@ grep -F 'GuestFrame: draw=1' "$trace"
 adb exec-out run-as dev.modkit.indexprobe cat cache/copies | grep -E '^PixelCopy [0-3] .* mismatch=0' | grep -c . | grep -x 4
 python3 - <<'PY'
 from pathlib import Path
-def rgb(n):return Path(f'scan{n}.verified.ppm').read_bytes().split(b'\n',3)[3]
+import hashlib,subprocess
+def rgb(n):
+    raw=Path(f'scan{n}.verified.ppm').read_bytes().split(b'\n',3)[3]
+    actual=subprocess.check_output(['adb','exec-out','run-as','dev.modkit.indexprobe','cat',f'cache/visible{n}.rgb'])
+    expected=bytearray(len(raw))
+    expected[0::3],expected[1::3],expected[2::3]=raw[2::3],raw[1::3],raw[0::3]
+    assert actual==expected and len(actual)==360*640*3
+    assert actual.count(bytes.fromhex('fbcc42'))>10000
+    print('Surface readback',n,hashlib.sha256(actual).hexdigest())
+    Path(f'surface{n}.verified.ppm').write_bytes(b'P6\n360 640\n255\n'+actual)
+    return actual
 assert rgb(2).count(bytes.fromhex('175477'))>10000 and rgb(3).count(bytes.fromhex('a03457'))>10000
 PY

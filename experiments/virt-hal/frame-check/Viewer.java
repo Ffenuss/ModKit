@@ -11,6 +11,12 @@ public final class Viewer extends Activity {
     private final CountDownLatch click = new CountDownLatch(1);
     // One-button bridge. No touch injection into other packages.
     static void tap(android.app.Instrumentation test) throws Exception {
+        copyFrame(dir,n,false);
+        if(n>=2)copyFrame(dir,n,true);
+    }
+    // This BSP's Android scanout has BGR byte order (see calibration run).
+    // Retain a separate unconverted Surface readback before presentation.
+    static void copyFrame(java.nio.file.Path dir,int n,boolean bgr) throws Exception {
         Viewer v=current;
         if(v==null) throw new IOException("viewer closed");
         int[] xy=new int[2];
@@ -49,7 +55,10 @@ public final class Viewer extends Activity {
         int w=Integer.parseInt(fields[1]),h=Integer.parseInt(fields[2]);
         if(w<1||h<1||w>1920||h>1920||data.length!=offset+w*h*3)throw new IOException("size");
         int[] pixels=new int[w*h];
-        for(int i=0;i<pixels.length;i++)pixels[i]=Color.rgb(data[offset++]&255,data[offset++]&255,data[offset++]&255);
+        for(int i=0;i<pixels.length;i++){
+            int x=data[offset++]&255,y=data[offset++]&255,z=data[offset++]&255;
+            pixels[i]=bgr?Color.rgb(z,y,x):Color.rgb(x,y,z);
+        }
         Bitmap src=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);
         v.runOnUiThread(()->v.view.getHolder().setFixedSize(w,h));
         Surface surface=v.view.getHolder().getSurface();
@@ -71,7 +80,12 @@ public final class Viewer extends Activity {
             int diff=0;
             for(int i=0;i<pixels.length;i++)if(actual[i]!=pixels[i]){if(diff++==0)sample=" first="+Integer.toHexString(pixels[i])+"/"+Integer.toHexString(actual[i]);}
             try(FileWriter out=new FileWriter(dir.resolve("copies").toFile(),true)){
-                out.write("PixelCopy "+n+" "+w+"x"+h+" mismatch="+diff+sample+"\n");
+                out.write((bgr?"SurfaceRGB ":"PixelCopy ")+n+" "+w+"x"+h+" mismatch="+diff+sample+"\n");
+            }
+            if(bgr){
+                byte[] rgb=new byte[3*w*h];int k=0;
+                for(int c:actual){rgb[k++]=(byte)Color.red(c);rgb[k++]=(byte)Color.green(c);rgb[k++]=(byte)Color.blue(c);}
+                Files.write(dir.resolve("visible"+n+".rgb"),rgb);
             }
             src.recycle();dst.recycle();return;
         }

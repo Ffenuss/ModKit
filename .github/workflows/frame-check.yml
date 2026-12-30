@@ -77,3 +77,4 @@ jobs:
             experiments/virt-hal/fulldisk/android.log
             experiments/virt-hal/fulldisk/rss.txt
             experiments/virt-hal/fulldisk/scan*.verified.ppm
+            experiments/virt-hal/fulldisk/surface*.verified.ppm
