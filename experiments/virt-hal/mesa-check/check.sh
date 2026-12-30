@@ -37,6 +37,18 @@ for tag in 'IHealth/default|vendor.health|healthd|hal_health|power_supply|Batter
  echo "HEALTH CHECK $tag"
  grep -Eih "$tag" android.log "$trace" | cut -c1-370 | awk 'NR<=9{print}{a[NR%5]=$0}END{for(i=NR-4;i<=NR;i++)if(i>9)print a[i%5]} ' || true
 done
+grep -F 'BatteryService: health: Waited' "$trace"
+grep -F 'healthd: No battery devices found' android.log
+python3 - "$trace" <<'PY'
+import sys,re
+raw=open(sys.argv[1],errors='replace').read().splitlines()
+for pid in sorted({l.split()[2] for l in raw if 'Entered the Android system server!' in l}):
+    rows=[l for l in raw if len(l.split())>4 and l.split()[2]==pid]
+    for pattern,limit in [(r' [EFW] (Watchdog|ActivityManager|AndroidRuntime|SystemServer|Zygote|SystemServiceManager|PackageManager|libc |WindowManager|BootReceiver|system_server)',28),(r'StartPackageManager|StartActivityManager|PackageManagerService|ActivityManagerService|Starting phase',14),(r'SystemServerTiming|SystemServiceManager: Starting',10),(r' [EF] ',15),(r'.',10)]:
+        print('SERVER',pid,pattern)
+        for row in [l for l in rows if re.search(pattern,l)][-limit:]: print(row[:360])
+PY
+grep -Ei 'lowmemorykiller|lmkd.*kill|out of memory|killed process|oom-kill|watchdog|system_server.*(kill|signal|died)|fatal exception in system' android.log "$trace" | cut -c1-350 | tail -22 || true
 wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
