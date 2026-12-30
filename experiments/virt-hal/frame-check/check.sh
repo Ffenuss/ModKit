@@ -178,8 +178,15 @@ for name in media.audio_policy media.audio_flinger package activity; do
  grep -F "Service $name: found" "$trace" | tail -2
 done
 
-grep -Fx BOARD_USER_1 "$trace"
-grep -Fx BOARD_DEVICE_1 "$trace"
+python3 - "$trace" <<'PY'
+import sys
+from pathlib import Path
+rows=Path(sys.argv[1]).read_bytes().split(b'\n')
+for marker in (b'BOARD_USER_1', b'BOARD_DEVICE_1', b'BOARD_MULTIPLIER_5'):
+    matching=[r for r in rows if r.rstrip(b'\r')==marker]
+    print("hvc0",repr(matching))
+    assert matching
+PY
 grep -F 'virt keyboard/display configured, WLAN absent' "$trace"
 grep -F 'GuestFrame: focus=true' "$trace"
 grep -F 'GuestFrame: draw=0' "$trace"
