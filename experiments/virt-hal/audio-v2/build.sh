@@ -184,11 +184,29 @@ if test -f effect-entry.o; then
  cp effect-service audio-out/
 fi
 test "${failed:-0}" = 0
-git -C av sparse-checkout add media/libeffects/downmix
+git -C av sparse-checkout add media/libeffects/downmix media/libeffects/include
 cat av/media/libeffects/downmix/Android.bp
 grep -i downmix "$d/audio_effects_config.xml"
 grep -nE 'ConfigName|\.xml|[Ll]ib[Pp]ath' "$d"/{EffectMain,EffectConfig}.cpp
 mkdir fx
+for tree in av media hardware; do
+ path=$(git -C "$tree" ls-tree -r --name-only HEAD | grep '/audio_effects/effect_downmix.h
+for src in "$d"/{EffectImpl,EffectContext,EffectThread}.cpp av/media/libeffects/downmix/aidl/*.cpp; do
+ "$cxx" @impl.rsp -Iav/media/libeffects/downmix/aidl -Imedia/audio/include/system -Iav/media/libeffects/include -c "$src" -o "fx/$(basename "$src").o"
+done
+"$cxx" -shared -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0,-soname,libdownmixaidl.so fx/*.o EffectRangeSpecific.cpp.o StreamWorker.cpp.o AidlConversion*.o obj/*.o -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/{libc,libdl}.so -ldl -o audio-out/libdownmixaidl.so
+readelf -hd audio-out/libdownmixaidl.so | grep -E 'Machine:|NEEDED'
+"$bin/llvm-nm" -D audio-out/libdownmixaidl.so | grep -Ei ' T (createEffect|queryEffect|destroyEffect)'
+cp "$d"/{android.hardware.audio.service-aidl.xml,android.hardware.audio.service-aidl.example.rc,audio_effects_config.xml} audio-out/
+sha256sum audio-out/*
+
+ | head -1 || true)
+ if [[ -n $path ]]; then
+    git -C "$tree" sparse-checkout add "$(dirname "$path")"
+    echo "-I$tree/${path%/audio_effects/*}" >>impl.rsp
+    echo "$tree/$path"
+ fi
+done
 for src in "$d"/{EffectImpl,EffectContext,EffectThread}.cpp av/media/libeffects/downmix/aidl/*.cpp; do
  "$cxx" @impl.rsp -Iav/media/libeffects/downmix/aidl -c "$src" -o "fx/$(basename "$src").o"
 done
