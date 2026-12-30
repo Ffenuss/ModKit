@@ -58,12 +58,14 @@ cpu_family='aarch64'
 cpu='armv8-a'
 endian='little'
 [built-in options]
-cpp_link_args=['-static-libstdc++']
+c_link_args=['-llog']
+cpp_link_args=['-static-libstdc++','-llog']
 EOF
 grep -nE 'DRI_DRIVER|dri-drivers-path|with_dri|with_gallium_drisw_kms' mesa/meson.build | tail -22
 meson setup out mesa --cross-file cross --wrap-mode=nodownload --buildtype=release -Dplatforms=android -Dplatform-sdk-version=35 -Dandroid-stub=false -Dandroid-libbacktrace=disabled -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=disabled -Dglx=disabled -Dgbm=disabled -Dopengl=true -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dshared-glapi=enabled -Dbuild-tests=false -Dprefix=/vendor -Dlibdir=lib64 -Dzstd=disabled
 ninja -C out -j4 -k4 >build.log 2>&1 || { grep -E 'FAILED:|error:|undefined symbol' build.log | cut -c1-230 | head -40; exit 1; }
 DESTDIR="$PWD/pkg" ninja -C out install >install.log
+find out/src -name '*.so*' -type f | grep -v '.so.p/' | head -24
 find pkg/vendor/lib64 -name '*.so*' -ls
 for entry in egl/libEGL_mesa.so:libEGL.so egl/libGLESv1_CM_mesa.so:libGLESv1_CM.so egl/libGLESv2_mesa.so:libGLESv2.so dri/kms_swrast_dri.so:dri/kms_swrast_dri.so libglapi.so:libglapi.so;do
  dst=package/${entry%:*}
