@@ -5,6 +5,32 @@ echo 'ecd2e7b1c73998f4103542f39c6b8c968d251637ccc8caa42641aecb86cd2566  release'
 mkdir mesa
 tar xf release -C mesa --strip-components=1
 cd mesa
+# Backport Mesa 25.3.6 RGB handling for linear minigbm buffers.  The
+# auxiliary reserved-region memfd is never a second colour plane.
+python3 - <<'PY'
+from pathlib import Path
+p=Path("src/util/u_gralloc/u_gralloc_fallback.c")
+s=p.read_text()
+start=s.index("   num_planes = get_native_buffer_fds(hnd->handle, fds);")
+end=s.index("   drm_fourcc = get_fourcc_from_hal_format",start)
+assert 'assert(num_planes == 1);' in s[start:end]
+s=s[:start]+'''   if (!hnd->handle || hnd->handle->numFds < 1 ||
+       hnd->handle->numFds > 2 || hnd->handle->data[0] < 0)
+      return -EINVAL;
+   if (hnd->handle->numFds == 2) {
+      struct stat metadata;
+      if (fstat(hnd->handle->data[1], &metadata) != 0 || !S_ISREG(metadata.st_mode))
+         return -EINVAL;
+   }
+   num_planes = 1;
+   fds[0] = hnd->handle->data[0];
+   mesa_logi("linear RGB import: descriptors=%d planes=%d", hnd->handle->numFds, num_planes);
+
+'''+s[end:]
+s=s.replace('#include <', '#include <sys/stat.h>\\n#include <',1)
+p.write_text(s)
+PY
+sha256sum src/util/u_gralloc/u_gralloc_fallback.c
 grep -in 'protected' src/gallium/frontends/dri/dri2.c | head -18
 sha256sum docs/license.rst src/egl/drivers/dri2/platform_android.c
 sed -n '1697,1719p' meson.build
