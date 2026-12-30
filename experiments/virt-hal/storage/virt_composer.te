@@ -5,3 +5,7 @@ hal_client_domain(hal_graphics_composer_default, hal_graphics_allocator)
 # DRM hotplug listener in this BSP only. Receive events from the kernel on
 # the composer's own uevent socket. No send/write or networking permissions.
 allow hal_graphics_composer_default self:netlink_kobject_uevent_socket { create bind read setopt };
+
+# Only metadata memfds transferred from this allocator to SurfaceFlinger.
+# No open, create, execute, filesystem access or generic tmpfs grant.
+allow surfaceflinger hal_graphics_allocator_default_tmpfs:file { read write map getattr };
