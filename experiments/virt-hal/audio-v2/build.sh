@@ -133,12 +133,19 @@ find ref/vendor/lib64 -iname '*audio*' | sort
 
 python3 audio-v2/product.py
 printf '%s\n' -nostdinc++ -isystem "$PWD/site" -isystem "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/c++/v1" -fdata-sections -ffunction-sections >abi.rsp
-flags=(@abi.rsp -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+find ref/system -name libc.so -o -name '*.runtime*.apex'
+for a in ref/{vendor,system/system}/lib64/*.so; do
+ if readelf --dyn-syms -W "$a" 2>/dev/null | grep 'UND.*android_mallopt' >/dev/null;then echo MALL "$a";fi
+done
+flags=(@abi.rsp -fno-rtti -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 head -58 av/media/audioaidlconversion/include/media/AidlConversionUtil.h
 head -48 av/media/audioaidlconversion/include/media/AidlConversionCppNdk-impl.h
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
-for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp;do
+for f in media/alsa_utils/{alsa_device_profile,alsa_device_proxy,alsa_format,alsa_logging}.c; do
+ "$bin/aarch64-linux-android35-clang" -fPIC -D__ANDROID_VENDOR__ -Ita/include -Imedia/alsa_utils/include -Ilogging/liblog/include -Icore/libcutils/include -Icore/libutils/include -Imedia/audio/include -c "$f" -o "$(basename "$f").o" || failed=1
+done
+for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
@@ -153,7 +160,7 @@ sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 
 if [[ -z ${failed:-} ]]; then
- if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" -ldl -o audio-service 2>link.log; then
+ if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o *.c.o obj/*.o -L. -ltinyalsav2 -nostdlib++ -Wl,--gc-sections,--as-needed "${libs[@]}" ref/system/system/lib64/bootstrap/libc.so -ldl -o audio-service 2>link.log; then
     grep 'undefined symbol:' link.log | cut -c1-155 | sort -u > unresolved.txt || true
     wc -l unresolved.txt
     sed -n '1,160p' unresolved.txt
@@ -162,6 +169,7 @@ if [[ -z ${failed:-} ]]; then
     failed=1
  else
     sha256sum audio-service
+    "$bin/llvm-nm" -uD audio-service | head -25 || true
     "$bin/llvm-readelf" -hd audio-service | grep -E 'Machine:|NEEDED'
  fi
 fi
