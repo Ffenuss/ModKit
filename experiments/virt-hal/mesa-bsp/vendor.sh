@@ -95,6 +95,9 @@ git init -q drm-events
 git -C drm-events fetch -q --depth 1 https://android.googlesource.com/platform/external/drm_hwcomposer 6e158615ef02ea7b3da95ef8028ef3369125efca
 git -C drm-events checkout -q FETCH_HEAD
 git -C drm-events grep -nE 'RegisterHotplugHandler|UEventListener::Create|NETLINK_KOBJECT_UEVENT|setsockopt\(|recvmsg\(' -- '*.cpp'
+# The guest uses a fixed GPU BDF. Match only read-only PCI discovery
+# attributes for that device to the public Android GPU sysfs type.
+sed -i '/^bash compile.sh/i cat mesa-bsp/gpu.genfs >> se/vendor/genfs_contexts' policy.sh
 bash -eu -o pipefail vendor-only.sh
 grep -Fx 'mapper/minigbm u:object_r:hal_graphics_mapper_service:s0' target/vendor/etc/selinux/vendor_service_contexts
 grep -E 'libEGL_mesa|kms_swrast' report/needed.txt
