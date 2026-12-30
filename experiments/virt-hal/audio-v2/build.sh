@@ -109,7 +109,7 @@ git -C apex sparse-checkout set libs
 grep -nE 'include|AApex' "$d"/EffectConfig.cpp | head -35 || true
 sed -n '78,107p' "$d"/include/core-impl/XmlConverter.h
 find "$ndk" -name '*apex*.h' | head -12 || true
-inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
+inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/ndk/include_cpp native/libs/binder/ndk/include_ndk native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
 fetch() {
  curl -fsSL --retry 3 "https://android.googlesource.com/platform/$1/+/refs/tags/android-15.0.0_r1/$2?format=TEXT" | base64 -d > "$3"
  echo "$4  $3" | sha256sum -c -
@@ -153,9 +153,14 @@ ls ref/vendor/lib64/soundfx
 sed -n '110,147p' av/media/audioaidlconversion/Android.bp
 printf '%s\n' hal/audio/aidl/common/{StreamWorker,EffectRangeSpecific}.cpp av/media/audioaidlconversion/{AidlConversionCppNdk,AidlConversionNdk}.cpp av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectMain,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,AidlConversionXsdc,XsdcConversion,Module,Stream,SoundDose,Telephony}.cpp | xargs -P4 -n1 bash -ec 'f=$1; echo "IMPLEMENTATION $f"; "$cxx" @impl.rsp -ferror-limit=3 -c "$f" -o "$(basename "$f").o"' _ || failed=1
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
+find native/libs/binder/ndk -name 'binder_auto_utils.h' -o -name 'binder_interface_utils.h'
+for src in gen/android/hardware/audio/effect/IFactory.cpp "$d/EffectFactory.cpp";do
+ "$cxx" @impl.rsp -M "$src" | tr ' ' '\n' | grep -E '(binder_auto_utils|binder_interface_utils|binder_status|IFactory).h' | sort -u
+done
+grep -nE 'Status|queryEffects' gen/android/hardware/audio/effect/IFactory.cpp | head -18 || true
 mkdir obj
 export cxx
-find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" @abi.rsp -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
+find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" @impl.rsp -c "$f" -o "obj/${f//\//_}.o"' _
 "$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -nostdlib++ -Wl,--as-needed "${libs[@]}" -o libmodkit_audio_ipc_probe.so
 sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
