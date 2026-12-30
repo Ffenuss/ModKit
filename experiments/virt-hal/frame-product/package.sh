@@ -15,7 +15,7 @@ apksigner sign --ks "$RUNNER_TEMP/frame.p12" --ks-pass pass:ephemeral --out Fram
 apksigner verify --verbose Frame.apk
 sha256sum Frame.apk
 )
-sed -i 's/d82a6420b72fdf34d58cc607ea853822a7fe0831c0c11bced5ad62d3d26d415a/63cfe154cf686bfb9797ddb7b9acb48cc17b849677dc2d2b94c3401ca5bedcf8/' mesa-bsp/install.py
+sed -i 's/d82a6420b72fdf34d58cc607ea853822a7fe0831c0c11bced5ad62d3d26d415a/4841b51acb6c1efd286419976fd8b0c2d116278db31469db51ac3a30a172269a/' mesa-bsp/install.py
 cat frame-product/add.py >> audio-product/install.py
 # No allocator tmpfs metadata in this variant. Omit the older grant in CI staging.
 sed -i '/^allow surfaceflinger hal_graphics_allocator_default_tmpfs:file/d' storage/virt_composer.te
