@@ -33,6 +33,10 @@ for tag in 'SuspendAll|culprit|jit thread|[EF] zygote|Failed to map|mmap.*fail|m
  echo "DIAG $tag"
  grep -Ei "$tag" "$trace" | cut -c1-800 | awk 'NR<=12{print}{a[NR%6]=$0}END{for(i=NR-5;i<=NR;i++)if(i>12)print a[i%6]}' || true
 done
+for tag in 'IHealth/default|vendor.health|healthd|hal_health|power_supply|BatteryService' 'Failed to start service|Caused by:|SystemServer.*(Exception|failed)|[EF] SystemServer' 'PackageManagerService|ActivityManagerService|StartActivityManager|StartPackageManager|SystemServiceManager.*Starting|sys.boot_completed|Boot is finished' 'IModule/default|IFactory/default|AudioFlinger::onFirstRef' 'drm.*(atomic|plane|scanout)|virtio_gpu.*(flush|scanout)' ; do
+ echo "HEALTH CHECK $tag"
+ grep -Eih "$tag" android.log "$trace" | cut -c1-370 | awk 'NR<=9{print}{a[NR%5]=$0}END{for(i=NR-4;i<=NR;i++)if(i>9)print a[i%5]} ' || true
+done
 wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
@@ -90,3 +94,6 @@ PY
 grep -qE ' I SystemServer *:' "$trace"
 
 grep -Ei 'RenderEngine: renderer +: .*softpipe' "$trace"
+
+if grep -E 'Failed to start service com.android.server.BatteryService|Could not find android.hardware.health.IHealth/default' "$trace" android.log; then exit 1; fi
+grep -Ei 'BatteryService|IHealth/default' "$trace" | head -10 || test "$?" = 141
