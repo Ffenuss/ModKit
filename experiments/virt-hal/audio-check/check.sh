@@ -57,6 +57,11 @@ adb shell run-as dev.modkit.indexprobe ls -l cache/pcm.wav || true
 for tag in 'AudioPolicyService|media.audio_policy|media.audio_flinger|AudioFlinger.*(start|register|initialized)' 'AHAL_Main|AHAL_.*(fail|error)|AudioPolicyManager|FactoryHal.*Aidl' 'boot_completed|Boot is finished|StartAudioService|StartWindowManager|I Watchdog|KILLING SYSTEM|OnBootPhase_[0-9]' 'E Zygote|F DEBUG.*#0[0-4] pc|E AndroidRuntime|F libc|F AHAL|F Audio|F system_server'; do
  grep -Ei "$tag" "$trace" | cut -c1-340 | awk 'NR<=14{print}{a[NR%8]=$0}END{for(i=NR-7;i<=NR;i++)if(i>14)print a[i%8]}' || true
 done
+grep -F 'init: processing action (sys.boot_completed=1)' android.log | head -4 || true
+grep -E 'Service (media.audio_policy|media.audio_flinger|activity|package):|GUEST_BOOT|service: (not found|Permission denied)' "$trace" | tail -26 || true
+for tag in 'eglInitialize|EGL_NOT_INITIALIZED|avc:.*(gpu_device|sysfs_gpu|dri/|renderD|card0)|failed to (open|load).*dri' 'dex2oat32|ART.*exception|Failed to execute.*dex2oat' 'pcm_open|openProxy|PrimaryMixer|Downmix|libdownmixaidl|E AHAL' ; do
+ grep -Ei "$tag" "$trace" | cut -c1-310 | sed -n '1,8p' || true
+done
 wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
@@ -121,4 +126,8 @@ grep -Ei 'BatteryService|IHealth/default' "$trace" | head -10 || test "$?" = 141
 grep -F '#0: VirtIO SoundCard at pci/0000:00:06.0' android.log
 grep -E 'hasAidlHalService android.hardware.audio.core.IModule/default: true|Successfully connected.*IModule|IModule/default.*registered' "$trace"
 grep -E 'hasAidlHalService android.hardware.audio.effect.IFactory/default: true|Successfully connected.*IFactory|IFactory/default.*registered' "$trace"
-grep -Ei 'media.audio_policy.*(connected|registered|published|found)|AudioPolicyService.*(ready|registered)|AudioPolicyManager.*initialize.*done' "$trace"
+# Require direct Binder registration evidence, not an optional vendor log string.
+grep -F 'init: processing action (sys.boot_completed=1)' android.log
+for name in media.audio_policy media.audio_flinger package activity; do
+ grep -F "Service $name: found" "$trace" | tail -2
+done
