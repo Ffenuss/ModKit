@@ -15,3 +15,15 @@ jobs:
           persist-credentials: false
       - working-directory: experiments/virt-hal
         run: bash sdk-board/build.sh
+      - working-directory: experiments/virt-hal
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fdisk
+          bash archives.sh >inspect.log
+          sed '/^file partitions/,$d' reference.sh | bash >ref.log
+          curl -fsSL --retry 3 'https://android.googlesource.com/platform/external/avb/+/refs/tags/android-15.0.0_r1/avbtool.py?format=TEXT' | base64 -d > avbtool.py
+          echo '78a50c8620985709f2e131cf948dcd66ecc43f09ed735e09d75751a7e21e4eb8  avbtool.py' | sha256sum -c -
+          keys=$(mktemp -d)
+          openssl genrsa -out "$keys/root.pem" 4096
+          sed 's@../sdk-product/@sdk-product/@g' sdk-board/stage.sh > test-stage.sh
+          source test-stage.sh

@@ -17,7 +17,7 @@ s=prefix+'''    protected void doProvision() {
         // Configure the real single display and keyboard, retaining the
         // platform lock screen, package verification and debugging defaults.
         if (!Settings.Secure.putInt(getContentResolver(),
-                Settings.Secure.SHOW_IME_WITH_HARD_KEYBOARD, 1)
+                "show_ime_with_hard_keyboard", 1)
                 || !Settings.Global.putInt(getContentResolver(),
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 1)) {
             throw new IllegalStateException("Board settings rejected");
