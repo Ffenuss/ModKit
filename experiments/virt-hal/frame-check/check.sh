@@ -25,6 +25,8 @@ PY
 # Never upload raw logcat. Only display selected graphics and system diagnostics.
 adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
 trace="$RUNNER_TEMP/guest-trace"
+grep -Ei 'GuestFrame|dex2oat32|DisplayDeviceInfo|HWCDisplay|drmhwc|DrmDevice|DrmResources|kms_swrast|EGL-MAIN|EGL_NOT_INITIALIZED|gralloc4|E (mapper|drm|hwc)|atomic.*failed' "$trace" | cut -c1-260 | tail -52 || true
+grep -E 'started service .vendor.hwcomposer|virtio.*input|input:|drm.*virtio' android.log | head -18 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do

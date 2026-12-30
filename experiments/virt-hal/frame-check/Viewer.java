@@ -12,6 +12,7 @@ public final class Viewer extends Activity {
     public void onCreate(Bundle b) {
         super.onCreate(b);
         view=new SurfaceView(this);
+        view.getHolder().setFormat(PixelFormat.RGBA_8888);
         setContentView(view);
         current=this;
     }
@@ -45,10 +46,11 @@ public final class Viewer extends Activity {
             PixelCopy.request(surface,dst,r->{status[0]=r;done.countDown();},new Handler(Looper.getMainLooper()));
             if(!done.await(2,TimeUnit.SECONDS)||status[0]!=PixelCopy.SUCCESS)throw new IOException("copy "+status[0]);
             int[] actual=new int[w*h];dst.getPixels(actual,0,w,0,0,w,h);
+            String sample="";
             int diff=0;
-            for(int i=0;i<pixels.length;i++)if(actual[i]!=pixels[i])diff++;
+            for(int i=0;i<pixels.length;i++)if(actual[i]!=pixels[i]){if(diff++==0)sample=" first="+Integer.toHexString(pixels[i])+"/"+Integer.toHexString(actual[i]);}
             try(FileWriter out=new FileWriter(dir.resolve("copies").toFile(),true)){
-                out.write("PixelCopy "+n+" "+w+"x"+h+" mismatch="+diff+"\n");
+                out.write("PixelCopy "+n+" "+w+"x"+h+" mismatch="+diff+sample+"\n");
             }
             src.recycle();dst.recycle();return;
         }
