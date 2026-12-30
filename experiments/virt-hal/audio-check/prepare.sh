@@ -16,4 +16,8 @@ sed -i 's/210000/580000/g;s/waitFor(250/waitFor(620/g;s/|| Files.size(log)>20971
 sed -i 's/loglevel=7/loglevel=8 drm.debug=0x14/' handoff.h
 grep -F drm.debug handoff.h
 sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead -25 gpu-errors.txt\ngrep -c virtio_gpu_cmd gpu-errors.txt || true@' test.sh
+# Only this new GPT. disk.py obtains its exact partition length from signed vendor.img.
+grep -F 'add_hashtree_footer --hash_algorithm sha256 --partition_name vendor --partition_size 67108864' build.sh
+sed -i '/add_hashtree_footer .*--partition_name vendor /s/--partition_size 67108864/--partition_size 100663296/' build.sh
+grep -F 'partition_name vendor --partition_size 100663296' build.sh
 bash ../storage/boot.sh
