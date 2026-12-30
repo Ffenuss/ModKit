@@ -96,6 +96,7 @@ git -C hal ls-tree -r --name-only HEAD | grep -E 'audio.*(policy|engine).*xsd' |
 curl -fsSL "$base/prebuilts/build-tools/+/refs/tags/$tag/linux-x86/bin/?format=JSON" | grep -Ei 'xsdc|xsd_config' || true
 d=hal/audio/aidl/default
 bash schema15/build.sh
+sha256sum schema15/build.sh
 test "$(git -C libxml rev-parse HEAD)" = 37c2e690d875f6a2ae2a943a0ebcacab863bb0e2
 sha256sum -c audio-v2/schemas.sha256
 git -C av ls-tree -r --name-only HEAD | grep '/MediaDefs.h' || true
