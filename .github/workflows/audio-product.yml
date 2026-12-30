@@ -1,0 +1,52 @@
+name: Android 15 audio product
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/audio-product/**','.github/workflows/audio-product.yml']
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: sound-ack-7ff6c46b58b9ae9f3c693b57d599e2c8dfab85f2
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
+      - uses: actions/cache/restore@v4
+        with:
+          key: softpipe-75cd3ecdc131cb4e0a32b1fe53e19a81b7075894
+          path: experiments/virt-hal/softpipe/package
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: binder-allocator-9b5968fb0e2bf3facde093f9561222b1407f5487
+          path: experiments/virt-hal/A/allocator-service
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: audio-arm64-ad3a96fdc70945b664fa0138565b7bbb41f3366f
+          path: experiments/virt-hal/audio-out
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal
+        run: bash audio-product/build.sh
+      - uses: actions/cache/save@v4
+        with:
+          key: storage-vendor-${{ github.sha }}
+          path: experiments/virt-hal/images/vendor.img
