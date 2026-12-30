@@ -2,7 +2,7 @@ set -eu
 python3 - <<'PY'
 from pathlib import Path
 p=Path("Probe.java")
-s=p.read_text().replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1"')
+s=p.read_text().replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6"')
 assert 'pcm.wav' in s
 p.write_text(s)
 PY
