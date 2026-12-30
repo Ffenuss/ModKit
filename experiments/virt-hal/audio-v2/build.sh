@@ -189,6 +189,11 @@ git -C av sparse-checkout add media/libeffects/downmix media/libeffects/include
 cat av/media/libeffects/downmix/Android.bp
 grep -i downmix "$d/audio_effects_config.xml"
 grep -nE 'ConfigName|\.xml|[Ll]ib[Pp]ath' "$d"/{EffectMain,EffectConfig}.cpp
+# Keep the assert and use the size_t already read by this scope.
+dm=av/media/libeffects/downmix/aidl/EffectDownmix.cpp
+sed -n '184,205p' "$dm"
+sed -i '203s/std::max(availableToRead(), availableToWrite)/std::max(availableToRead, availableToWrite)/' "$dm"
+sha256sum "$dm"
 mkdir fx
 for tree in av media hardware; do
  path=$(git -C "$tree" ls-tree -r --name-only HEAD | grep '/audio_effects/effect_downmix.h' | head -1 || true)
