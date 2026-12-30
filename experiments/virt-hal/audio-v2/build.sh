@@ -42,7 +42,7 @@ done
 for spec in android.hardware.common/2 android.hardware.common.fmq/1 android.media.audio.common.types/3 android.hardware.audio.common/3 android.hardware.audio.core.sounddose/2 android.hardware.audio.effect/2 android.hardware.audio.core/2; do
  dir=$(find hal sys -type d -path "*/aidl_api/$spec" -print -quit)
  echo "$spec $(tail -1 "$dir/.hash")"
- "$aidl" --lang=ndk --structured --stability=vintf --version="${spec##*/}" --hash="$(tail -1 "$dir/.hash")" --min_sdk_version=35 -Iapi --out=gen --header_out=hdr $(cd "$dir"; find android -name '*.aidl' | sed 's|^|api/|')
+ "$aidl" --lang=ndk --structured --stability=vintf --version="${spec##*/}" --hash="$(tail -1 "$dir/.hash")" --min_sdk_version=35 -Iapi --out=gen --header_out=hdr $(cd "$dir"; find android -name '*.aidl' | LC_ALL=C sort | sed 's|^|api/|')
 done
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 cxx="$bin/aarch64-linux-android35-clang++"
@@ -52,13 +52,6 @@ cat tinyalsa/Android.bp | sed -n '1,90p'
 cd hal/audio/aidl/default
 find . -iname '*Factory*.cpp' -o -name '*Mixer*'
 cd ../../../..
-mkdir obj
-export cxx
-find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
-"$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -lbinder_ndk -llog -o libmodkit_audio_ipc_probe.so
-sha256sum libmodkit_audio_ipc_probe.so
-"$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
-"$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 clone() {
  local repo=$1 dst=$2
  shift 2
@@ -67,21 +60,33 @@ clone() {
  grep -Fx "$repo $(git -C "$dst" rev-parse HEAD)" composer.lock
 }
 
-clone system/core core libutils libcutils libsystem
+clone system/core core libutils libcutils libsystem libvendorsupport
 clone system/libbase libbase include
 clone system/logging logging liblog
 clone frameworks/native native libs
 clone system/libfmq fmq include base
 clone hardware/libhardware hardware include_all
-git -C av sparse-checkout add media/libmediautils media/libstagefright/foundation media/libaudioclient media/libaudiohal media/libmedia
+for d in hal sys core native av media libbase; do
+ git -C "$d" ls-tree -r --name-only HEAD | grep -E '/error/(Result|expected_utils).h|/audio_utils/|/audioaidlcommon/|/alsa_device_profile.h' | awk -v d="$d" -F '/include/' '{print d,$1}' | sort -u | sed -n '1,15p'
+done
+curl -fsSL --retry 2 "$base/manifest/+/refs/tags/$tag/default.xml?format=TEXT" | base64 -d | grep -E 'tinyalsa|liberror|libexpected|audio_utils' || true
+git -C av sparse-checkout add media/liberror media/libmediautils media/libstagefright/foundation media/libaudioclient media/libaudiohal media/libmedia
 d=hal/audio/aidl/default
-inc=(hdr "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include tinyalsa/include core/{libutils,libutils/binder,libcutils,libsystem}/include logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include av/media/libstagefright/foundation/include)
+inc=(hdr "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include tinyalsa/include core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
 flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 ls media/alsa_utils
-for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d"/**/EffectFactory.cpp;do
+for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d"/EffectFactory.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -c "$f" -o "$(basename "$f").o" || failed=1
 done
+mkdir obj
+export cxx
+find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
+"$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -lbinder_ndk -llog -o libmodkit_audio_ipc_probe.so
+sha256sum libmodkit_audio_ipc_probe.so
+"$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
+"$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
 exit "${failed:-0}"
+
