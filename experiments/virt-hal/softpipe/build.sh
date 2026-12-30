@@ -3,11 +3,12 @@ base=https://android.googlesource.com/platform
 git -c http.version=HTTP/1.1 clone -q --depth=1 -b android-15.0.0_r1 "$base/external/mesa3d" mesa
 cd mesa
 git rev-parse HEAD
-cat VERSION
-sha256sum src/egl/drivers/dri2/platform_android.c meson.build
-grep -niE 'android|kms_swrast|softpipe|swrast' meson.build | head -80
-grep -nEi 'swrast|dri2_load|driver_name|gralloc|native_handle|mapper|drm_fd' src/egl/drivers/dri2/platform_android.c | tail -65
-git grep -nE 'softpipe|kms_swrast' -- src/gallium/targets/dri src/gallium/auxiliary/target-helpers src/gallium/winsys/sw/kms-dri | head -35
-git grep -nE 'ANDROID|android' -- src/egl/meson.build src/util/meson.build src/loader/meson.build
-cd ../../..
-git grep 'external/mesa3d ' -- virt-* | head -12 || true
+test "$(git rev-parse HEAD)" = 943e5e6813ddadf746cf4276c2593079a0cfd8f8
+sed -n '907,924p' meson.build
+cat src/util/u_gralloc/meson.build
+grep -n 'U_GRALLOC_TYPE' src/util/u_gralloc/u_gralloc.c
+grep -nE 'Android|android|with_gallium_drisw_kms|with_gallium_softpipe' meson.build | grep -E 'kms|softpipe|version|strict'
+git grep -hE '#\s*include <(cutils|system/|hardware/|sync/|android/|nativewindow|utils/|vndk|log/)' -- src/egl/drivers/dri2/platform_android.c src/util/u_gralloc src/loader src/util/u_debug_stack_android.cpp | sort -u
+grep -nE 'android|swrast|softpipe' meson_options.txt | head -45
+ls docs/license*
+cat ../..//composer.lock | head -18
