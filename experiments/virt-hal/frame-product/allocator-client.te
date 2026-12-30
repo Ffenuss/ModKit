@@ -1,0 +1,4 @@
+
+# Only handles received over Binder from minigbm. The reserved metadata
+# region travels with the DMA-BUF. No path access, create, exec or DRM grants.
+allow hal_graphics_allocator_client hal_graphics_allocator_default_tmpfs:file { getattr read write map };
