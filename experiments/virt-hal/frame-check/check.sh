@@ -39,6 +39,9 @@ for service in vendor.hwcomposer-3 vendor.graphics.allocator surfaceflinger; do
 done
 grep -E 'GuestFrame:|eglSwapBuffers|dequeueBuffer failed|[FWE] (gralloc|BufferQueue|Mapper|libEGL|DRM|hwcomposer)|EGL_BAD|FB_ID|atomic.*failed|[Ss]etClientTarget' "$trace" | cut -c1-220 | tail -32 || true
 grep -Ei 'drm.*(commit|plane|crtc|fb=|modeset)' android.log | cut -c1-240 | tail -18 || true
+grep -F 'GuestFrame:' "$trace" | tail -16 || true
+grep -A14 'WATCHDOG KILLING SYSTEM PROCESS' "$trace" | cut -c1-250 | head -16 || true
+grep -A4 'FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | head -8 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
