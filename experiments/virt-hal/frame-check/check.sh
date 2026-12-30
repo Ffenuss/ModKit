@@ -19,6 +19,8 @@ for p in sorted(pathlib.Path('.').glob('scan*.ppm')):
     w,h=map(int,dim.split())
     assert len(buf)==w*h*3 and depth==b'255'
     print('QMP',p,w,h,hashlib.sha256(buf).hexdigest(),'nonblack',sum(bool(x) for x in buf),'sample_colors',len(set(buf[i:i+3] for i in range(0,len(buf),51))))
+    from collections import Counter
+    print('RGB histogram',Counter(buf[i:i+3].hex() for i in range(0,len(buf),3)).most_common(6))
     p.rename(p.with_suffix('.verified.ppm'))
 PY
 
@@ -50,6 +52,7 @@ grep -A5 '^FRAME_START' "$trace" || true
 grep -E 'GuestFrame:|WATCHDOG KILLING|Watchdog: +at |linear RGB import|memfd|[gG]ralloc.*failed' "$trace" | grep -v 'linear RGB import' | cut -c1-245 | tail -30 || true
 grep -Ei 'ANR in |input dispatching timed out|focus.*dev.modkit.frame|dev.modkit.frame.*focus|Displayed dev.modkit.frame|app died.*dev.modkit.frame|Window.*not responding|[FW] InputDispatcher' "$trace" | cut -c1-245 | tail -24 || true
 grep -A5 'AndroidRuntime: Process: com.android.systemui' "$trace" | head -8 || true
+grep -E 'mCurrentFocus|mFocusedApp|Service appwidget:|GuestFrame:|E ActivityManager: Reason:| FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | cut -c1-240 | tail -36 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do

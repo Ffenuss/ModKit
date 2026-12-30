@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 /** Only inspect this run's own GPU, through the APK-private filesystem. */
 final class Scanout {
+    private static int samples;
     static boolean visible(Path dir,int n)throws IOException {
         byte[] p=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
         int start=0;
@@ -15,6 +16,11 @@ final class Scanout {
         int color=n==2?0x175477:0xa03457;
         for(int i=start;i+2<p.length;i+=3)
             if((((p[i]&255)<<16)|((p[i+1]&255)<<8)|(p[i+2]&255))==color)hits++;
+        if ((samples++%10)==0) {
+            try(FileWriter log=new FileWriter(dir.resolve("copies").toFile(),true)){
+                log.write("probe "+n+" hits="+hits+" rgb="+Integer.toHexString((p[start+((p.length-start)/30)*3]&255)*65536+(p[start+((p.length-start)/30)*3+1]&255)*256+(p[start+((p.length-start)/30)*3+2]&255))+"\n");
+            }
+        }
         return hits>10000;
     }
     static boolean take(android.app.Instrumentation test, Path dir, int n) {
