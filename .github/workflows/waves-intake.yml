@@ -1,0 +1,34 @@
+name: Waves private host intake
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/waves-intake/**','.github/workflows/waves-intake.yml']
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/waves-intake
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir classes
+          javac --release 11 -cp "$jar" -d classes Intake.java
+          d8 --min-api 29 --lib "$jar" --output . classes/dev/modkit/waveshost/*.class
+          aapt2 link -I "$jar" --manifest AndroidManifest.xml -o unsigned.apk
+          zip -q unsigned.apk classes.dex
+          zipalign -f 4 unsigned.apk aligned.apk
+          keytool -genkeypair -alias intake -keyalg RSA -keystore "$RUNNER_TEMP/intake.p12" -storepass ephemeral -dname CN=Intake
+          apksigner sign --ks "$RUNNER_TEMP/intake.p12" --ks-pass pass:ephemeral --out Intake.apk aligned.apk
+          apksigner verify --verbose Intake.apk
+          aapt2 dump badging Intake.apk | grep -E '^package:|launchable-activity:'
+          aapt2 dump permissions Intake.apk > permissions
+          if grep 'uses-permission' permissions; then exit 1; fi
+          sha256sum Intake.apk
