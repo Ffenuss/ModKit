@@ -21,7 +21,5 @@ with Path("bsp/sepolicy/file_contexts").open("a") as out:
         assert Path(obj).read_bytes()==Path('ref'+path).read_bytes()
         matched=any(re.fullmatch(p,path) for p in patterns)
         print("SPHAL",path,hashlib.sha256(Path(obj).read_bytes()).hexdigest(),matched)
-        if matched or path=="/vendor/lib64/libdrm.so":
-            print(re.escape(path),label,file=out)
-        else:
-            print("REVIEW",path)
+        assert matched, path
+        print(re.escape(path),label,file=out)
