@@ -34,6 +34,11 @@ jobs:
           key: pastel-a15-07f91ccddb861abe08882ef9bf3bd7b95f83257c
           path: experiments/virt-hal/swift/vulkan.pastel.so
           fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: binder-allocator-9b5968fb0e2bf3facde093f9561222b1407f5487
+          path: experiments/virt-hal/A/allocator-service
+          fail-on-cache-miss: true
       - working-directory: experiments/virt-hal
         run: bash storage/vendor.sh
       - uses: actions/cache/save@v4

@@ -13,9 +13,17 @@ sudo apt-get update -qq
 sudo apt-get install -y erofs-utils gdisk fdisk cpio lz4
 mv images/vendor.img input.erofs
 /usr/bin/fsck.erofs --extract="$PWD/verified" input.erofs
-mkdir A
 cp verified/bin/hw/android.hardware.composer.hwc3-service.drm composer3
-cp verified/bin/hw/android.hardware.graphics.allocator-service.minigbm A/allocator-service
+echo '86a939c809c3bc4e3ee6705d4d89993ce547b8346a81d69b4dc7cd78d5fe19e8  verified/bin/hw/android.hardware.graphics.allocator-service.minigbm' | sha256sum -c -
+echo '03619afd8be13db3dabfea3072c65759e276efa7335b7733ea39dcc7004ca918  A/allocator-service' | sha256sum -c -
+readelf --dyn-syms -W A/allocator-service | grep AIBinder_markVintfStability
+python3 - <<'PY'
+import json
+from pathlib import Path
+pins=json.loads(Path('joint-v1.json').read_text())
+pins['pair/allocator-service']='03619afd8be13db3dabfea3072c65759e276efa7335b7733ea39dcc7004ca918'
+Path('joint-binder.json').write_text(json.dumps(pins,sort_keys=True))
+PY
 cp verified/lib64/hw/mapper.minigbm.so A/
 python3 - <<'PY'
 import pathlib,json,shutil
@@ -56,6 +64,7 @@ mkdir stock
 /usr/sbin/debugfs -R 'rdump / stock' stock.ext4 2>stock-extract.log
 diff -qr stock ref/vendor | head -15 || true
 sed '/^# Only copy transitive/i exec(compile(Path("storage/install.py").read_text(), "storage/install.py", "exec"))' vendor-v1.py > with-storage.py
+sed -i 's/joint-v1.json/joint-binder.json/' with-storage.py
 sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,/' bsp/fstab.virt
 grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
 sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
