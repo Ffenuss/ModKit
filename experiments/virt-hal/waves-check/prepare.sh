@@ -14,7 +14,7 @@ assert 'gpu.qmp' in s and 'Scanout.take' in s
 s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivitySync(new android.content.Intent(getTargetContext(),Viewer.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); b.putString("proof",runBoot());')
 p.write_text(s)
 PY
-sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1130000/g;s/waitFor(250/waitFor(1175/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
+sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1560000/g;s/waitFor(250/waitFor(1605/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
 sed -i 's/loglevel=7/loglevel=8 drm.debug=0x04/' handoff.h
 grep -F drm.debug handoff.h
 sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead -25 gpu-errors.txt\ngrep -c virtio_gpu_cmd gpu-errors.txt || true@' test.sh

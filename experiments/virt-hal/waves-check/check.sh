@@ -63,6 +63,7 @@ grep -Ei 'KeyguardManager|isKeyguardSecure|isDeviceSecure|LockSettingsService|is
 grep -E '^PERF_|^cpu |^MemAvailable:|^SwapFree:|^Dirty:|^pgmajfault |^pswp|^ *[0-9]+ +[0-9]+ +vda |^[0-9]+[.][0-9]+ [0-9]+[.][0-9]+|^ *[0-9]+ +[A-Z].*(system_server|systemui|dex2oat|waveskit)|BOARD_LOW_RAM' "$trace" | head -210 || true
 grep -E 'CPU usage from|% TOTAL:|% .*com.android.systemui:|pressure/(cpu|memory|io)|^.*ActivityManager: Load:|Binder.*slow|Slow Binder|Slow operation|Slow dispatch|[Ww]aited .*ms for|WaitForGcToComplete blocked|dex2oat.*SystemUI|ActivityManager: Reason:' "$trace" | cut -c1-250 | tail -55 || true
 grep -Ei 'systemui.*(start proc|bindApplication|bind service|KeyguardService|start took|slow)|Start proc .*systemui|SystemUIService|SystemUIApplication|SystemUIFactory|binder.*(starved|slow)|long monitor contention.*(binder|main)' "$trace" | cut -c1-230 | head -35 || true
+grep -E 'WaveProof:|^.{0,1}[a-f0-9]{64}  /vendor/app|binder.*(starved|blocking|slow)' "$trace" | tail -44 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
@@ -197,6 +198,8 @@ PY
 grep -F 'virt keyboard/display configured, WLAN absent' "$trace"
 grep -F 'WaveProof: original Волна 1 · здоровье 20' "$trace"
 grep -F 'WaveProof: profile Волна 1 · здоровье 15' "$trace"
+grep -F 'WaveProof: both processes stopped' "$trace"
+grep -F 'WaveProof: reopened Волна 1 · здоровье 15' "$trace"
 grep -F 'WaveProof: return Волна 1 · здоровье 20' "$trace"
 grep -F 'INSTRUMENTATION_CODE: -1' "$trace"
 for hash in 062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e;do
