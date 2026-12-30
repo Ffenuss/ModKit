@@ -9,6 +9,9 @@ wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
 test -s "$trace"
+for tag in ' I RenderEngine: (renderer|vendor|version|EGL)|EGLConfig|EGL_CONFIG_ID' 'E (DRM|hwc|composer|gralloc|mapper|surfaceflinger|vulkan|GraphicBuffer|skia)' 'I (SystemServer|ActivityManager|WindowManager|bootanimation)' 'E (AndroidRuntime|Zygote|SystemServer)|F (libc|DEBUG.*Abort)' 'avc:.*denied.*(find|execmem|map|read|write)' ; do
+  grep -Ei "$tag" "$trace" | cut -c1-390 | sed -n '1,16p' || true
+done
 for tag in 'PastelProbe' 'ANGLE.*error' 'libEGL|EGLConfig|GLES:|GL_RENDERER' 'mapper.minigbm|vndksupport|vulkan.pastel|gralloc|native.buffer' ' I SystemServer |system_server|Zygote.*fork' 'avc:.*(execmem|gpu_device|vendor_file|same_process_hal|graphics|surfaceflinger)' ' I (RenderEngine|SurfaceFlinger)'; do
   grep -Ei "$tag" "$trace" | cut -c1-450 | sed -n '1,12p' || true
 done
