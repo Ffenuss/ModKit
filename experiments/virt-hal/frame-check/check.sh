@@ -25,6 +25,7 @@ PY
 # Never upload raw logcat. Only display selected graphics and system diagnostics.
 adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
 trace="$RUNNER_TEMP/guest-trace"
+grep -Ei 'metadata DMA|metadata heap|unexpected RGB|invalid reserved|linear RGB import|Failed to create a valid texture' "$trace" | head -8 || true
 grep -Ei 'GuestFrame|dex2oat32|DisplayDeviceInfo|HWCDisplay|drmhwc|DrmDevice|DrmResources|kms_swrast|EGL-MAIN|EGL_NOT_INITIALIZED|gralloc4|E (mapper|drm|hwc)|atomic.*failed' "$trace" | cut -c1-260 | tail -52 || true
 grep -E 'started service .vendor.hwcomposer|virtio.*input|input:|drm.*virtio' android.log | head -18 || true
 grep -Ei 'binder.*(failed|error|undelivered|fds)|avc:.*(gpu|gralloc|allocator|dma|graphics|binder|memfd|ashmem|tmpfs)' android.log | cut -c1-420 | head -40 || true
