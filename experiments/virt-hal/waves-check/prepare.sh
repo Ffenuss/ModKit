@@ -4,14 +4,20 @@ python3 - <<'PY'
 from pathlib import Path
 p=Path("Probe.java")
 s=p.read_text().replace('"-m","1024"','"-m","1536"').replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6","-device","virtio-keyboard-pci,addr=0x7","-trace","enable=virtio_gpu_cmd_set_scanout*","-trace","enable=virtio_gpu_cmd_res_flush*","-qmp","unix:"+dir.resolve("gpu.qmp")+",server=on,wait=off"')
-s=s.replace('while (p.isAlive()) {','''int shot=0; long due=400000;
+s=s.replace('while (p.isAlive()) {','''int shot=again?4:0; long due=220000;
             while (p.isAlive()) {
-                if (shot<4 && SystemClock.elapsedRealtime()-start >= due) {
+                if (shot<(again?6:4) && SystemClock.elapsedRealtime()-start >= due) {
                     if(Scanout.take(this,dir,shot))shot++;
                     due=SystemClock.elapsedRealtime()-start+(2500);
                 }''')
 assert 'gpu.qmp' in s and 'Scanout.take' in s
 s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivitySync(new android.content.Intent(getTargetContext(),Viewer.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); b.putString("proof",runBoot());')
+s=s.replace('@Override public void onCreate(Bundle args) {','private boolean again; @Override public void onCreate(Bundle args) { again="yes".equals(args.getString("again"));')
+s=s.replace('ledger.provision();','if(!again){ledger.provision();').replace('ledger.advance(0,3);','ledger.advance(0,3);} if(ledger.read(0)!=3)throw new SecurityException("ledger");')
+s=s.replace('for (Path path :','if(!again) for (Path path :')
+s=s.replace('if (trace.contains("Reboot ending")','if (trace.contains("reboot: Power down") && p.waitFor(20,TimeUnit.SECONDS) && p.exitValue()==0) break; if (trace.contains("Kernel panic")')
+s=s.replace('return "FIRST_STAGE','if(p.isAlive() || p.exitValue()!=0 || !new String(Files.readAllBytes(log),"UTF-8").contains("reboot: Power down")) throw new IOException("no clean poweroff"); return "FIRST_STAGE')
+s=s.replace('p.destroyForcibly();','if(p.isAlive())p.destroyForcibly();')
 p.write_text(s)
 PY
 sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1560000/g;s/waitFor(250/waitFor(1605/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
@@ -26,4 +32,6 @@ grep -F 'partition_name vendor --partition_size 100663296' build.sh
 sed -i '/^mkdir payload$/i (source ../sdk-board/stage.sh)' build.sh
 sed -i 's/^for n in system product system_ext system_dlkm; do ln/ln -s ..\/board\/system_ext.img system_ext.img\nfor n in system product system_dlkm; do ln/' build.sh
 grep -F 'ln -s ../board/system_ext.img system_ext.img' build.sh
+sed -n '/^adb shell am instrument/,$p' test.sh | sed 's/am instrument -w/am instrument -w -e again yes/' > rerun.sh
+sed -i '1i set -eu; pkg=dev.modkit.indexprobe' rerun.sh
 bash ../storage/boot.sh

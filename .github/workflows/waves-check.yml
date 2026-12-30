@@ -8,7 +8,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 48
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +25,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: storage-vendor-42cd1e7474ed884f213eca3252c76cec6a33d2f3
+          key: storage-vendor-b88658a6e619400a2896ccb25071d34b45ae24ac
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal/fulldisk
@@ -33,7 +33,7 @@ jobs:
           echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
           echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
           cp ../../virt-ack/Image .
-          echo '628e261bf31284606cb953d1e1839d75d652fd5580a5ea292984b0d79b97f125  ../images/vendor.img' | sha256sum -c -
+          echo '7c1617599971f134cdc233b92c6e4f5bbb6cd30c66f33f0c1c7b73dc306f0d6a  ../images/vendor.img' | sha256sum -c -
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           bash ../waves-check/prepare.sh
@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: warn
           path: |
             experiments/virt-hal/fulldisk/good.log
-            experiments/virt-hal/fulldisk/android.log
+            experiments/virt-hal/fulldisk/android*.log
             experiments/virt-hal/fulldisk/rss.txt
             experiments/virt-hal/fulldisk/scan*.verified.ppm
             experiments/virt-hal/fulldisk/surface*.verified.ppm

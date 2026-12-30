@@ -13,7 +13,7 @@ final class Scanout {
             socket.setSoTimeout(2500);
             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(),"UTF-8"));
             if (!new JSONObject(reader.readLine()).has("QMP")) throw new IOException("no greeting");
-            String[] gates={"original ready","original Волна 1 · здоровье 20","profile Волна 1 · здоровье 15","return Волна 1 · здоровье 20"};
+            String[] gates={"original ready","original Волна 1 · здоровье 20","profile Волна 1 · здоровье 15","return Волна 1 · здоровье 20","persisted Волна 1 · здоровье 15","restored Волна 1 · здоровье 20"};
             if(!new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("WaveProof: "+gates[n]))return false;
             Thread.sleep(2000);
             for (String op : new String[]{"qmp_capabilities","screendump"}) {
