@@ -48,6 +48,8 @@ grep -E 'GuestFrame:|[Mm]ain annotated stack trace|BlockingGc|WaitForGcToComplet
 grep -Ei 'dma.heap|metadata DMA|metadata heap|failed to mmap reserved|invalid.*metadata|[Mm]apper.*import|linear RGB import' "$trace" android.log | cut -c1-235 | head -15 || true
 grep -A5 '^FRAME_START' "$trace" || true
 grep -E 'GuestFrame:|WATCHDOG KILLING|Watchdog: +at |linear RGB import|memfd|[gG]ralloc.*failed' "$trace" | grep -v 'linear RGB import' | cut -c1-245 | tail -30 || true
+grep -Ei 'ANR in |input dispatching timed out|focus.*dev.modkit.frame|dev.modkit.frame.*focus|Displayed dev.modkit.frame|app died.*dev.modkit.frame|Window.*not responding|[FW] InputDispatcher' "$trace" | cut -c1-245 | tail -24 || true
+grep -A5 'AndroidRuntime: Process: com.android.systemui' "$trace" | head -8 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do

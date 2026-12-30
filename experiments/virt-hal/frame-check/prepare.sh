@@ -4,10 +4,11 @@ python3 - <<'PY'
 from pathlib import Path
 p=Path("Probe.java")
 s=p.read_text().replace('"-m","1024"','"-m","1536"').replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6","-device","virtio-keyboard-pci,addr=0x7","-trace","enable=virtio_gpu_cmd_set_scanout*","-trace","enable=virtio_gpu_cmd_res_flush*","-qmp","unix:"+dir.resolve("gpu.qmp")+",server=on,wait=off"')
-s=s.replace('while (p.isAlive()) {','''int shot=0;
+s=s.replace('while (p.isAlive()) {','''int shot=0; long due=400000;
             while (p.isAlive()) {
-                if (shot<4 && SystemClock.elapsedRealtime()-start >= 745000+shot*115000) {
-                    Scanout.take(this,dir,shot++);
+                if (shot<4 && SystemClock.elapsedRealtime()-start >= due) {
+                    if(Scanout.take(this,dir,shot))shot++;
+                    due=SystemClock.elapsedRealtime()-start+(shot==1?90000:2500);
                 }''')
 assert 'gpu.qmp' in s and 'Scanout.take' in s
 s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivitySync(new android.content.Intent(getTargetContext(),Viewer.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); b.putString("proof",runBoot());')

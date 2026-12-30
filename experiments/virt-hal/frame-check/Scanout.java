@@ -7,18 +7,30 @@ import org.json.JSONObject;
 
 /** Only inspect this run's own GPU, through the APK-private filesystem. */
 final class Scanout {
-    static void take(android.app.Instrumentation test, Path dir, int n) {
+    static boolean visible(Path dir,int n)throws IOException {
+        byte[] p=Files.readAllBytes(dir.resolve("scan"+n+".ppm"));
+        int start=0;
+        for(int i=0;i<3;i++)while(start<p.length && p[start++]!=10){}
+        int hits=0;
+        int color=n==2?0x175477:0xa03457;
+        for(int i=start;i+2<p.length;i+=3)
+            if((((p[i]&255)<<16)|((p[i+1]&255)<<8)|(p[i+2]&255))==color)hits++;
+        return hits>10000;
+    }
+    static boolean take(android.app.Instrumentation test, Path dir, int n) {
         try (LocalSocket socket = new LocalSocket()) {
             socket.connect(new LocalSocketAddress(dir.resolve("gpu.qmp").toString(), LocalSocketAddress.Namespace.FILESYSTEM));
             socket.setSoTimeout(2500);
             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(),"UTF-8"));
             if (!new JSONObject(reader.readLine()).has("QMP")) throw new IOException("no greeting");
-            boolean input=n==2 && new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("GuestFrame: draw=0");
+            boolean input=n==2;
+            if(n>=2&&!new String(Files.readAllBytes(dir.resolve("trace.log")),"UTF-8").contains("GuestFrame: draw="+(n-2))) return false;
             for (String op : input ? new String[]{"qmp_capabilities","screendump","send-key"} : new String[]{"qmp_capabilities","screendump"}) {
                 
                 JSONObject request = new JSONObject().put("execute",op);
                 if (op.equals("screendump")) request.put("arguments",new JSONObject().put("filename",dir.resolve("scan"+n+".ppm").toString()));
                 if (input && op.equals("send-key")) {
+                    if(!visible(dir,n))return false;
                     Viewer.present(dir,n);
                     Viewer.tap(test);
                     try(FileWriter out=new FileWriter(dir.resolve("copies").toFile(),true)){out.write("host tap -> VirtIO SPACE\n");}
@@ -29,10 +41,12 @@ final class Scanout {
                 do { reply=new JSONObject(reader.readLine()); } while(reply.has("event"));
                 if(!reply.has("return")) throw new IOException(reply.toString());
             }
-            if(!input)Viewer.present(dir,n);
+            if(n==3&&!visible(dir,n))return false;
+            if(!input)Viewer.present(dir,n);return true;
         } catch (Exception e) {
             try(FileWriter log=new FileWriter(dir.resolve("scan-errors").toFile(),true)){ log.write(e.toString()+"\n"); }
             catch(IOException ignored) {}
+            throw new IllegalStateException(e);
         }
     }
 }
