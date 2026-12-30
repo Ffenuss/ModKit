@@ -8,6 +8,7 @@ import android.opengl.EGL14;
 public final class Frame extends Activity {
   protected void onCreate(Bundle state) {
     super.onCreate(state);
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     Log.i("GuestFrame","create uid="+android.os.Process.myUid());
     try {
       android.opengl.EGLDisplay display=EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
