@@ -76,6 +76,20 @@ git -C ta sparse-checkout set include src
 fetch external/tinyxml2 xml
 fetch external/fmtlib fmt
 git -C fmt sparse-checkout set include
+tail -3 revisions | diff -u audio-v2/native.lock -
+# Preserve the nonzero-denominator assertion. Its upstream operand is misspelled.
+bq=media/audio_utils/include/audio_utils/BiquadFilter.h
+grep -F 'reduceCoefficients(const T& coef)' "$bq"
+sed -n '428,448p' "$bq"
+sed -i '437s/assert(coefs\[/assert(coef[/' "$bq"
+grep -F 'assert(coef[offset + 3] != 0)' "$bq"
+sha256sum "$bq"
+"$bin/aarch64-linux-android35-clang" -fPIC -shared -Werror -Wno-macro-redefined -Ita/include ta/src/{mixer,mixer_hw,mixer_plugin,pcm,pcm_hw,pcm_plugin,snd_card_plugin}.c -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,-soname,libtinyalsav2.so -ldl -o libtinyalsav2.so
+sha256sum libtinyalsav2.so
+"$bin/llvm-readelf" -hd libtinyalsav2.so | grep -E 'Machine:|NEEDED'
+"$bin/llvm-nm" -D libtinyalsav2.so | grep -E ' T (pcm_open|pcm_write|mixer_open)'
+find hal/audio/aidl/default/config -name Android.bp -exec grep -En 'xsd|package_name|api_dir|schema|name:' {} +
+sha256sum hal/audio/aidl/default/{android.hardware.audio.service-aidl.*,config/audioPolicy/{,engine/}*.xsd}
 cat ta/Android.bp | sed -n '1,78p'
 find ta -name '*.c'
 git -C hal ls-tree -r --name-only HEAD | grep -E 'audio.*(policy|engine).*xsd' || true
@@ -90,6 +104,7 @@ for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -c "$f" -o "$(basename "$f").o" || failed=1
 done
+for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
 export cxx
 find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
