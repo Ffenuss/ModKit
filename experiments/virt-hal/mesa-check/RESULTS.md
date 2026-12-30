@@ -31,3 +31,21 @@ Previous 52665742244 at 02:54:40.707 ART tid 397 reported SuspendAll timeout wai
 SurfaceFlinger one start, 363.286 s without logged exit. SystemServer PIDs 431/622/800 each missing android.hardware.health.IHealth/default at 255.193593/332.552156/410.366513 s. BatteryService.onStart failed in startCoreServices, system_server died, parent Zygote exited (four starts, three SIGKILL). PackageParsing observed, no confirmation of PackageManager/ActivityManager readiness or boot completion. Audio tombstone frame android::AudioFlinger::onFirstRef()+704 (b6a18e938bf112998a20398e46afa013), null SIGSEGV. VINTF lacks android.hardware.audio.core.IModule/default and android.hardware.audio.effect.IFactory/default. Verify actual audio implementation and symbolized call before attributing the dereference.
 
 No verified DRM atomic/scanout trace. BootAnimation logged No animation file, shown 151036 ms, stop 152012 ms, between samples. All four QMP dumps matched the previous 640x480 hash. No proven guest frame or Surface presentation. Next integrate actual AIDL Health service and its VINTF, policy and hardware dependencies first. Sample around boot animation and verify QEMU trace backend before drawing display conclusions.
+
+## Health AIDL V3
+
+[Vendor 5af0324](https://github.com/Ffenuss/ModKit/actions/runs/52669464139) COMPATIBLE, CONFIG_POWER_SUPPLY=y. Unchanged [AOSP implementation](https://android.googlesource.com/platform/hardware/interfaces/+/refs/tags/android-15.0.0_r1/health/aidl/default/) from the reference SDK, standard hal_health_default and hal_health_service contexts. No battery overrides. SHA256:
+
+    946821092542b4514c8198596480fd43ef29efc70a72b9e576730e7f6c8f1beb  android.hardware.health-service.example
+    c1a8a66c52719cdce5d0d6d88b39b3e453e7f1133405371162c7b86031cb63cc  init rc
+    25fe85c1947d8efa93b30c6dce65e830d92f87bb1035f0b837674f4f57873ae5  VINTF fragment
+    8379c77d8e3dac20ae99ea2e7938bbc6e6f6b9dc3ecdd897dd717398b38c5eea  android.hardware.health-V3-ndk.so
+    63bfafc826ff4b5902b958c8dbf435ceba0b19547bb31b6f2533290995dc5830  vendor.img
+
+[First run](https://github.com/Ffenuss/ModKit/actions/runs/52669749924) Health PID 303, no battery, SystemServer 422 received update and completed BatteryService phase 200. Later termination, Zygote restart. [Second run 8fb2f1c](https://github.com/Ffenuss/ModKit/actions/runs/52671559079) passes lifecycle and health gates. [Logs](https://github.com/Ffenuss/ModKit/actions/runs/52671559079/artifacts/18209210382). Trace SHA256 b1491b484b5bb43bce9c3cfc039eed5794676200f4abe2099670ff73f2c1a098. 460024 ms observed, peak RSS 1656840 KiB, AVB 1513 ms, init 3544 ms, second stage 13042 ms. One start each for Zygote and SurfaceFlinger over 354.146 and 346.857 guest seconds respectively.
+
+    I BatteryService: health: Waited 0ms and received the update.
+    V SystemServerTiming: StartActivityManager took to complete: 7859ms
+    D AudioSystem: getService: waiting for media.audio_policy
+
+PID 424 resumed packagemanagermain watchdog and dexopt, then repeatedly waited for audio policy. Pre-watchdog warnings. AudioFlinger::onFirstRef()+704 crashes persist. Next integrate real Audio core/effect HALs and policy, verify media.audio_policy registration. No boot completion or confirmed scanout. Four samples identical to previous hash. All tests in x86-64 Android emulator with AArch64 TCG guest.
