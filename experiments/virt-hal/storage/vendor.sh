@@ -59,7 +59,7 @@ sed '/^# Only copy transitive/i exec(compile(Path("storage/install.py").read_tex
 sed -i '/^\/dev\/block\/by-name\/userdata /s/,latemount,/,latemount,formattable,/' bsp/fstab.virt
 grep -F 'latemount,formattable,quota,fileencryption=' bsp/fstab.virt
 sed -n '/^git rev-parse HEAD$/,/^test "$full" = 0$/p; /^cat ref\/system\/system\/etc\/selinux\/plat_file_contexts/,/^\/usr\/bin\/fsck.erofs/p' trust-v1.sh > vendor-only.sh
-sed -i 's/python3 vendor-v1.py/python3 with-storage.py/' vendor-only.sh
+sed -i 's/python3 vendor-v1.py/python3 with-storage.py\npython3 storage\/sphal.py/' vendor-only.sh
 sed -i '/^git -C hal-src rev-parse HEAD/,/^git -C sepolicy show HEAD:vendor/d' vendor-only.sh
 grep -E 'vulkan|mapper|same_process_hal_file' ref/vendor/etc/selinux/vendor_file_contexts | head -25 || true
 grep -E '/dev/dri|gpu_device' ref/vendor/etc/selinux/vendor_file_contexts | head -10 || true
