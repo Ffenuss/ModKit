@@ -27,7 +27,7 @@ s=s[:start]+'''   if (!hnd->handle || hnd->handle->numFds < 1 ||
    mesa_logi("linear RGB import: descriptors=%d planes=%d", hnd->handle->numFds, num_planes);
 
 '''+s[end:]
-s=s.replace('#include <', '#include <sys/stat.h>\\n#include <',1)
+s='#include <sys/stat.h>'+chr(10)+s
 p.write_text(s)
 PY
 sha256sum src/util/u_gralloc/u_gralloc_fallback.c
