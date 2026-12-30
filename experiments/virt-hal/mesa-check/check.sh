@@ -23,6 +23,16 @@ PY
 # Never upload raw logcat. Only display selected graphics and system diagnostics.
 adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/guest-trace"
 trace="$RUNNER_TEMP/guest-trace"
+grep -A2 ART_CONFIG "$trace" || true
+grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
+for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
+  grep -Eic "$tag" android.log || true
+  grep -Ei "$tag" android.log | tail -9 || true
+done
+for tag in 'SuspendAll|culprit|jit thread|[EF] zygote|Failed to map|mmap.*fail|mprotect' 'AudioFlinger|audio.*(error|fail|not found)|[EF] (Audio|audioserver)|audio.*IConfig' 'Fatal signal|Abort message|F DEBUG.*#0[0-4]' 'SystemServer +:' 'PackageManager +:' 'ActivityManager +:' 'boot_completed|FinishedBooting|Boot is finished|BOOT_COMPLETED|boot_progress|system_server.*died' 'drmhwc|presentDisplay|validateDisplay|hotplug|HWCDisplay|no display|DisplayDevice|bootanimation'; do
+ echo "DIAG $tag"
+ grep -Ei "$tag" "$trace" | cut -c1-800 | awk 'NR<=12{print}{a[NR%6]=$0}END{for(i=NR-5;i<=NR;i++)if(i>12)print a[i%6]}' || true
+done
 wc -c "$trace"
 sha256sum "$trace"
 grep -Ei 'Abort message:|Fatal signal|F SurfaceFlinger|E libEGL|E EGL|CANNOT LINK|F DEBUG +: +#0[0-7] |F libc |E hwcomposer|E Gralloc|E mapper|E composer|I SystemServer|Start proc.*system_server|I Zygote.*fork' "$trace" | cut -c1-300 | sed -n '1,55p' || true
