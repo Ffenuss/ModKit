@@ -59,6 +59,9 @@ grep -E 'SdkSetup:|virt keyboard|sdksetup.*(error|Exception)|mCurrentFocus|Guest
 grep -Ei 'WaveProof|dev.modkit.waveskit|INSTRUMENTATION_|BOARD_|mCurrentFocus|Application Error|Waves.apk|Manager.apk|Error type|SecurityException' "$trace" | cut -c1-225 | tail -55 || true
 grep -F 'WaveProof:' "$trace" | tail -26 || true
 grep -Ei 'KeyguardManager|isKeyguardSecure|isDeviceSecure|LockSettingsService|isSimPinSecure|SIM_STATE|isSimLocked|keyguard.*(exception|error)' "$trace" | cut -c1-220 | tail -18 || true
+grep -E '^PERF_|^cpu |^MemAvailable:|^SwapFree:|^Dirty:|^pgmajfault |^pswp|^ *[0-9]+ +[0-9]+ +vda |^[0-9]+[.][0-9]+ [0-9]+[.][0-9]+|^ *[0-9]+ +[A-Z].*(system_server|systemui|dex2oat|waveskit)|BOARD_LOW_RAM' "$trace" | head -210 || true
+grep -E 'CPU usage from|% TOTAL:|% .*com.android.systemui:|pressure/(cpu|memory|io)|^.*ActivityManager: Load:|Binder.*slow|Slow Binder|Slow operation|Slow dispatch|[Ww]aited .*ms for|WaitForGcToComplete blocked|dex2oat.*SystemUI|ActivityManager: Reason:' "$trace" | cut -c1-250 | tail -55 || true
+grep -Ei 'systemui.*(start proc|bindApplication|bind service|KeyguardService|start took|slow)|Start proc .*systemui|SystemUIService|SystemUIApplication|SystemUIFactory|binder.*(starved|slow)|long monitor contention.*(binder|main)' "$trace" | cut -c1-230 | head -35 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
