@@ -27,6 +27,9 @@ adb exec-out run-as dev.modkit.indexprobe cat cache/trace.log > "$RUNNER_TEMP/gu
 trace="$RUNNER_TEMP/guest-trace"
 grep -Ei 'GuestFrame|dex2oat32|DisplayDeviceInfo|HWCDisplay|drmhwc|DrmDevice|DrmResources|kms_swrast|EGL-MAIN|EGL_NOT_INITIALIZED|gralloc4|E (mapper|drm|hwc)|atomic.*failed' "$trace" | cut -c1-260 | tail -52 || true
 grep -E 'started service .vendor.hwcomposer|virtio.*input|input:|drm.*virtio' android.log | head -18 || true
+grep -Ei 'binder.*(failed|error|undelivered|fds)|avc:.*(gpu|gralloc|allocator|dma|graphics|binder|memfd|ashmem|tmpfs)' android.log | cut -c1-420 | head -40 || true
+grep -Ei 'Gralloc[45]|minigbm|cros_gralloc|GraphicBufferAllocator|allocat.*binder|binder.*(failed|error|fd)|mapper.*(error|fail)|avc:.*(gpu|allocator|memfd|tmpfs)' "$trace" | cut -c1-320 | head -65 || true
+grep -B12 -A2 -m2 'GraphicBufferAllocator: Failed.*-129' "$trace" | cut -c1-260 || true
 for service in vendor.hwcomposer-3 vendor.graphics.allocator surfaceflinger; do
  pid=$(grep -F "started service '$service' has pid" android.log | head -1 | awk '{print $NF}' || true)
  echo "Rendering process $service $pid"
