@@ -95,14 +95,17 @@ find ta -name '*.c'
 git -C hal ls-tree -r --name-only HEAD | grep -E 'audio.*(policy|engine).*xsd' || true
 curl -fsSL "$base/prebuilts/build-tools/+/refs/tags/$tag/linux-x86/bin/?format=JSON" | grep -Ei 'xsdc|xsd_config' || true
 d=hal/audio/aidl/default
-inc=(hdr "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
+bash schema15/build.sh
+test "$(git -C libxml rev-parse HEAD)" = 37c2e690d875f6a2ae2a943a0ebcacab863bb0e2
+sha256sum -c audio-v2/schemas.sha256
+inc=(hdr schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
 flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
-for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d"/EffectFactory.cpp;do
+for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
- "$cxx" "${flags[@]}" -c "$f" -o "$(basename "$f").o" || failed=1
+ "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
 done
 for o in *.cpp.o; do sha256sum "$o"; "$bin/llvm-readelf" -h "$o" | grep Machine; done
 mkdir obj
