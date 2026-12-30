@@ -69,17 +69,14 @@ public final class Frame extends Instrumentation {
     throw new AssertionError("missing "+target+" "+t);
   }
   void click(String t){
-    for(int i=0;;i++){
-      AccessibilityNodeInfo n=find(t);
-      while(n!=null&&!n.isClickable())n=n.getParent();
-      if(n==null||!target.equals(String.valueOf(n.getPackageName())))throw new AssertionError("not actionable "+t);
-      Rect bounds=new Rect();n.getBoundsInScreen(bounds);
-      mark("target "+t+" "+bounds+" enabled="+n.isEnabled());
-      if(n.refresh()&&n.isVisibleToUser()&&n.isEnabled()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK))break;
-      if(!t.equals("Создать A")||i>=2)throw new AssertionError("no click "+t);
-      SystemClock.sleep(1800);
-    }
-    mark("clicked "+t); SystemClock.sleep(1200);
+    AccessibilityNodeInfo n=find(t);
+    while(n!=null&&!n.isClickable())n=n.getParent();
+    if(n==null||!target.equals(String.valueOf(n.getPackageName()))||!n.isEnabled()||!n.isVisibleToUser())throw new AssertionError("not actionable "+t);
+    // Android may return false after the accessibility IPC timeout even when
+    // the app receives the event. Never replay. Assert the resulting UI.
+    boolean ack=n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    mark("sent "+t+" ack="+ack);
+    SystemClock.sleep(1200);
   }
   void state(int h,String stage){
     String t="Волна 1 · здоровье "+h;
@@ -107,19 +104,21 @@ public final class Frame extends Instrumentation {
       target=c;
       prepareDisplay();
       click("Открыть Волны");click("Играть без профиля");target=g;
-      click("Удар");state(20,"original");
+      find("Волна 1 · здоровье 30");mark("original ready");SystemClock.sleep(6500);click("Удар");state(20,"original");
       click("Закрыть оригинал");target=c;SystemClock.sleep(4500);click("Создать A");
       Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"Morning");
-      if(!find("android.widget.EditText").performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))throw new AssertionError("name");
+      mark("name ack="+find("android.widget.EditText").performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b));find("Morning");
       click("Усиление");
+      for(int k=0;k<15&&!find("Усиление").isChecked();k++)SystemClock.sleep(400);
+      if(!find("Усиление").isChecked())throw new AssertionError("disabled");
       AccessibilityNodeInfo bar=find("android.widget.SeekBar");
       AccessibilityNodeInfo.RangeInfo range=bar.getRangeInfo();
       Bundle pct=new Bundle();
       pct.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,(range.getMin()+range.getMax())/2f);
-      if(!bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),pct))throw new AssertionError("progress");
+      mark("progress ack="+bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),pct));
       find("Урон · 150%, диапазон 100–200%");
       click("Сохранить");click("Запустить A · Morning");target=g;
-      click("Удар");state(15,"profile");
+      find("Волна 1 · здоровье 30");click("Удар");state(15,"profile");
       cold();
       click("Запустить A · Morning"); target=g;
       state(15,"reopened");
