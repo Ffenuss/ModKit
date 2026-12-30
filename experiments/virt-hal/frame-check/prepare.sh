@@ -3,17 +3,17 @@ cp ../frame-check/{Viewer,Scanout}.java .
 python3 - <<'PY'
 from pathlib import Path
 p=Path("Probe.java")
-s=p.read_text().replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6","-device","virtio-keyboard-pci,addr=0x7","-trace","enable=virtio_gpu_cmd_set_scanout*","-trace","enable=virtio_gpu_cmd_res_flush*","-qmp","unix:"+dir.resolve("gpu.qmp")+",server=on,wait=off"')
+s=p.read_text().replace('"-m","1024"','"-m","1536"').replace('"-monitor","none"', '"-monitor","none","-audiodev","wav,id=guest,path="+dir.resolve("pcm.wav"),"-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6","-device","virtio-keyboard-pci,addr=0x7","-trace","enable=virtio_gpu_cmd_set_scanout*","-trace","enable=virtio_gpu_cmd_res_flush*","-qmp","unix:"+dir.resolve("gpu.qmp")+",server=on,wait=off"')
 s=s.replace('while (p.isAlive()) {','''int shot=0;
             while (p.isAlive()) {
-                if (shot<4 && SystemClock.elapsedRealtime()-start >= 610000+shot*120000) {
+                if (shot<4 && SystemClock.elapsedRealtime()-start >= 745000+shot*115000) {
                     Scanout.take(this,dir,shot++);
                 }''')
 assert 'gpu.qmp' in s and 'Scanout.take' in s
 s=s.replace("b.putString(\"proof\",runBoot());".replace('"', '"'), 'startActivitySync(new android.content.Intent(getTargetContext(),Viewer.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); b.putString("proof",runBoot());')
 p.write_text(s)
 PY
-sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1010000/g;s/waitFor(250/waitFor(1055/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
+sed -i 's/xres=720,yres=1280/xres=360,yres=640/;s/210000/1130000/g;s/waitFor(250/waitFor(1175/g;s/|| Files.size(log)>2097152/|| Files.size(log)>8388608/' ../storage/boot.sh
 sed -i 's/loglevel=7/loglevel=8 drm.debug=0x04/' handoff.h
 grep -F drm.debug handoff.h
 sed -i 's@cat cache/error || true@cat cache/error > gpu-errors.txt || true\nhead -25 gpu-errors.txt\ngrep -c virtio_gpu_cmd gpu-errors.txt || true@' test.sh

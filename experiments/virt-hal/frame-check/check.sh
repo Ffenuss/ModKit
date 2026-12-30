@@ -46,6 +46,8 @@ grep -A4 'FATAL EXCEPTION IN SYSTEM PROCESS' "$trace" | head -8 || true
 grep -A1 '^ANIMATION' "$trace" | head -2 || true
 grep -E 'GuestFrame:|[Mm]ain annotated stack trace|BlockingGc|WaitForGcToComplete|Forcing collection' "$trace" | tail -10 || true
 grep -Ei 'dma.heap|metadata DMA|metadata heap|failed to mmap reserved|invalid.*metadata|[Mm]apper.*import|linear RGB import' "$trace" android.log | cut -c1-235 | head -15 || true
+grep -A5 '^FRAME_START' "$trace" || true
+grep -E 'GuestFrame:|WATCHDOG KILLING|Watchdog: +at |linear RGB import|memfd|[gG]ralloc.*failed' "$trace" | grep -v 'linear RGB import' | cut -c1-245 | tail -30 || true
 grep -A2 ART_CONFIG "$trace" || true
 grep -Ei 'clocksource|arch_timer|Memory:|out of memory|page allocation failure|[Mm]map|kernel command line' android.log | head -16 || true
 for tag in 'drm_atomic.*commit|atomic_commit|update_plane' 'drm.*(connector|crtc|fb=)' 'drm.*(fail|error)' 'boot_completed|sys.boot|bootanim|audioserver.*signal|zygote.*signal'; do
