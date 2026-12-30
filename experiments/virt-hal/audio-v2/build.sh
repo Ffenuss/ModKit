@@ -47,4 +47,41 @@ done
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 cxx="$bin/aarch64-linux-android35-clang++"
 sha256sum gen/android/hardware/audio/{core/IModule,effect/IFactory}.cpp
-"$cxx" -std=c++20 -fPIC -Ihdr -c gen/android/hardware/audio/core/IModule.cpp
+cat hal/audio/aidl/default/android.hardware.audio.service-aidl.{xml,example.rc}
+cat tinyalsa/Android.bp | sed -n '1,90p'
+cd hal/audio/aidl/default
+find . -iname '*Factory*.cpp' -o -name '*Mixer*'
+cd ../../../..
+mkdir obj
+export cxx
+find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c++20 -fPIC -Ihdr -c "$f" -o "obj/${f//\//_}.o"' _
+"$cxx" -shared -Wl,-z,defs,-z,now,-z,relro,-z,max-page-size=16384 -Wl,-soname,libmodkit_audio_ipc_probe.so obj/*.o -lbinder_ndk -llog -o libmodkit_audio_ipc_probe.so
+sha256sum libmodkit_audio_ipc_probe.so
+"$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
+"$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
+clone() {
+ local repo=$1 dst=$2
+ shift 2
+ git clone -q --depth 1 --filter=blob:none --sparse -b "$tag" "$base/$repo" "$dst"
+ git -C "$dst" sparse-checkout set "$@"
+ grep -Fx "$repo $(git -C "$dst" rev-parse HEAD)" composer.lock
+}
+
+clone system/core core libutils libcutils libsystem
+clone system/libbase libbase include
+clone system/logging logging liblog
+clone frameworks/native native libs
+clone system/libfmq fmq include base
+clone hardware/libhardware hardware include_all
+git -C av sparse-checkout add media/libmediautils media/libstagefright/foundation media/libaudioclient media/libaudiohal media/libmedia
+d=hal/audio/aidl/default
+inc=(hdr "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include tinyalsa/include core/{libutils,libutils/binder,libcutils,libsystem}/include logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include av/media/libstagefright/foundation/include)
+flags=(-std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+for dir in "${inc[@]}"; do flags+=("-I$dir");done
+ls media/alsa_utils
+for f in "$d"/{primary/StreamPrimary,alsa/StreamAlsa,ModulePrimary,main}.cpp "$d"/**/EffectFactory.cpp;do
+ test -f "$f" || continue
+ echo "IMPLEMENTATION $f"
+ "$cxx" "${flags[@]}" -c "$f" -o "$(basename "$f").o" || failed=1
+done
+exit "${failed:-0}"
