@@ -99,7 +99,7 @@ bash schema15/build.sh
 test "$(git -C libxml rev-parse HEAD)" = 37c2e690d875f6a2ae2a943a0ebcacab863bb0e2
 sha256sum -c audio-v2/schemas.sha256
 git -C av ls-tree -r --name-only HEAD | grep '/MediaDefs.h' || true
-git -C av sparse-checkout add media/libstagefright media/module libaudiohal
+git -C av sparse-checkout add media/libmediahelper media/libstagefright media/module libaudiohal
 fetch system/apex apex
 test "$(git -C apex rev-parse HEAD)" = 896cdde58b67ddbf37ffdfe06f5b2567ef770f70
 git -C apex ls-tree -r --name-only HEAD | grep -E 'apexsupport|apex_info.*h' || true
@@ -108,12 +108,12 @@ grep -nE 'include|AApex' "$d"/EffectConfig.cpp | head -35 || true
 sed -n '78,107p' "$d"/include/core-impl/XmlConverter.h
 find "$ndk" -name '*apex*.h' | head -12 || true
 inc=(hdr apex/libs/*/include av/media/module/*/include av/media/libstagefright/*/include schemas/include xsdc/utils/include libxml/include "$d" "$d/include" "$d/primary" hal/audio/aidl/common/include hal/audio/aidl/common media/{audio,audio_utils,alsa_utils}/include ta/include xml fmt/include expected/include fmq/base core/{libutils,libutils/binder,libcutils,libsystem}/include core/libvendorsupport/include_llndk logging/liblog/include libbase/include native/libs/binder/ndk/include_platform native/libs/binder/include fmq/include hardware/include_all av/media/*/include media/*/include hal/audio/aidl/*/include av/media/libstagefright/foundation/include)
-flags=(-DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
+flags=(-D__ANDROID_APEX__ -DBACKEND_NDK -D__ANDROID_VENDOR_API__=202404 -std=c++20 -fPIC -D__ANDROID_VENDOR__ -D__ANDROID_VNDK__)
 head -58 av/media/audioaidlconversion/include/media/AidlConversionUtil.h
 head -48 av/media/audioaidlconversion/include/media/AidlConversionCppNdk-impl.h
 for dir in "${inc[@]}"; do flags+=("-I$dir");done
 find media -name Android.bp | head -20 || true
-for f in schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
+for f in av/media/libmediahelper/TypeConverter.cpp xml/tinyxml2.cpp schemas/*.cpp "$d"/{primary/*,alsa/*,ModulePrimary,main,EffectFactory,EffectConfig,Config,Configuration,AudioPolicyConfigXmlConverter,EngineConfigXmlConverter,XsdcConversion,Module,Stream,StreamSwitcher,SoundDose,Telephony}.cpp;do
  test -f "$f" || continue
  echo "IMPLEMENTATION $f"
  "$cxx" "${flags[@]}" -ferror-limit=2 -c "$f" -o "$(basename "$f").o" || failed=1
@@ -126,5 +126,19 @@ find gen -name '*.cpp' -print0 | xargs -0 -n1 -P4 bash -ec 'f=$1; "$cxx" -std=c+
 sha256sum libmodkit_audio_ipc_probe.so
 "$bin/llvm-readelf" -hd libmodkit_audio_ipc_probe.so | grep -E 'Machine:|NEEDED'
 "$bin/llvm-nm" -DC libmodkit_audio_ipc_probe.so | grep -E 'Bn(Module|Factory)::Bn| U AIBinder_' | head -25 || true
+
+if [[ -z ${failed:-} ]]; then
+ if ! "$cxx" -pie -Wl,-z,defs,-z,relro,-z,now,-z,max-page-size=16384,--error-limit=0 *.cpp.o obj/*.o -L. -ltinyalsav2 -lbinder_ndk -llog -ldl -o audio-service 2>link.log; then
+    grep 'undefined symbol:' link.log | cut -c1-155 | sort -u > unresolved.txt || true
+    wc -l unresolved.txt
+    sed -n '1,30p' unresolved.txt
+    grep 'error:' link.log | grep -v 'undefined symbol:' | head -10 || true
+    sha256sum link.log
+    failed=1
+ else
+    sha256sum audio-service
+    "$bin/llvm-readelf" -hd audio-service | grep -E 'Machine:|NEEDED'
+ fi
+fi
 exit "${failed:-0}"
 
