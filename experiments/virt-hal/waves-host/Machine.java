@@ -181,7 +181,7 @@ public final class Machine extends Activity {
                         send("screendump",new JSONObject().put("filename",ppm.getPath()));
                         display(ppm);
                         Files.move(ppm.toPath(),dir.resolve("latest.ppm"),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-                        if(!firstFrame){android.util.Log.i("WavesVM","frame bytes="+ppm.length());firstFrame=true;}
+                        if(!firstFrame){android.util.Log.i("WavesVM","frame bytes="+Files.size(dir.resolve("latest.ppm")));firstFrame=true;}
                     }
                     Thread.sleep(ready?175:1200);
                 }

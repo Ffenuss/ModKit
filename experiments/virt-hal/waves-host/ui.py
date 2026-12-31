@@ -44,7 +44,9 @@ try:
         if 'FATAL EXCEPTION' in trace or 'E WavesVM' in trace:raise RuntimeError(trace[-1600:])
         for line in adb('shell','ps','-A','-o','RSS,NAME').splitlines():
             if 'libvirtprobe' in line:peak=max(peak,int(line.split()[0]))
-        if 'frame bytes=691215' in trace:break
+        if 'frame bytes=' in trace:
+            assert 'frame bytes=691215' in trace,trace[-300:]
+            break
     else:raise TimeoutError()
 finally:
     print('elapsed',time.monotonic()-start,'peak KiB',peak)
