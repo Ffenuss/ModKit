@@ -1,0 +1,40 @@
+    final Lease lease=new Lease();
+    TextView badge;
+    volatile boolean channelActive;
+    void attachMode(String path,java.lang.Process owner){
+        channelActive=true;
+        Runnable update=new Runnable(){
+            public void run(){
+                badge.setText(channelActive&&owner.isAlive()?lease.state(SystemClock.elapsedRealtime()):Lease.UNKNOWN);
+                if(channelActive&&owner.isAlive())badge.postDelayed(this,300);
+            }
+        };
+        badge.post(update);
+        new Thread(()->{
+            try(LocalSocket peer=new LocalSocket()){
+                peer.connect(new LocalSocketAddress(path,LocalSocketAddress.Namespace.FILESYSTEM));
+                peer.setSoTimeout(14000);
+                InputStream input=peer.getInputStream();
+                OutputStream output=peer.getOutputStream();
+                while(owner.isAlive()&&channelActive){
+                    String query=lease.query(SystemClock.elapsedRealtime());
+                    output.write((query+"\n").getBytes("US-ASCII"));output.flush();
+                    StringBuilder row=new StringBuilder();
+                    long start=SystemClock.elapsedRealtime();
+                    while(row.length()<650&&SystemClock.elapsedRealtime()-start<14000){
+                        int ch=input.read();
+                        if(ch<0)throw new EOFException();
+                        if(ch==10){
+                            if(row.toString().equals(query)||row.length()==0){row.setLength(0);continue;}
+                            break;
+                        }
+                        if(ch!=13)row.append((char)ch);
+                    }
+                    String status=lease.answer(row.toString(),SystemClock.elapsedRealtime());
+                    android.util.Log.i("VMStatus","reply "+(Lease.UNKNOWN.equals(status)?"unknown":status.equals("Оригинал")?"original":"profile")+" ms="+(SystemClock.elapsedRealtime()-start));
+                    Thread.sleep(2200);
+                }
+            }catch(Exception e){android.util.Log.w("VMStatus","closed "+e.getClass().getSimpleName());}
+            finally{lease.clear();channelActive=false;}
+        },"mode").start();
+    }
