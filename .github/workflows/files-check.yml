@@ -27,7 +27,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: files-vendor-05bc58a2d6ac389c4e0e69e98465607b875d8095
+          key: files-vendor-1d9665b0d7c4d3ecbbde31f674cfa1dcbb001982
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal/fulldisk
@@ -35,7 +35,7 @@ jobs:
           echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
           echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
           cp ../../virt-ack/Image .
-          echo '8a9d32de6c97a05335433c07e0fa0d1b2e7c8405fc5aadf71fe94784416ba304  ../images/vendor.img' | sha256sum -c -
+          echo '4af795a45e79089284e43e5078124d3b03ed59d93370ffcd4d53032d5ec0cc6b  ../images/vendor.img' | sha256sum -c -
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata" >> ../bsp/fstab.virt' ../storage/boot.sh
