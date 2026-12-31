@@ -131,6 +131,7 @@ public final class Machine extends Activity {
             if(!new JSONObject(reader.readLine()).has("QMP"))throw new IOException("QMP");
             send("qmp_capabilities",null);
             out.writeByte('C');out.flush();released=true;
+            boolean diskSeen=false;
             boolean ready=false;boolean firstFrame=false;
             try(RandomAccessFile uart=new RandomAccessFile(log,"r")){
                 while(p.isAlive()){
@@ -140,6 +141,10 @@ public final class Machine extends Activity {
                     if(tail.contains("reboot: System halted")&&tail.contains("sync() after umount took")&&tail.contains("Reboot ending, jumping to kernel")){
                         send("quit",null);if(!p.waitFor(20,TimeUnit.SECONDS)||p.exitValue()!=0)throw new IOException("quit");
                         return;
+                    }
+                    if(!diskSeen && tail.contains("[vdb]")){
+                        android.util.Log.i("WavesVM","guest discovered vdb");
+                        diskSeen=true;
                     }
                     if(!ready&&tail.contains("processing action (sys.boot_completed=1)")){
                         android.util.Log.i("WavesVM","guest boot completed");ready=true;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
@@ -158,6 +163,11 @@ public final class Machine extends Activity {
                 }
                 throw new IOException("unexpected VM exit");
             }
-        }finally{if(!released&&p.isAlive())p.destroy();}
+        }finally{
+            if(!released&&p.isAlive())p.destroy();
+            if(!released)try(BufferedReader errors=new BufferedReader(new FileReader(new File(getCacheDir(),"errors")))){
+                for(int n=0;n<4;n++){String error=errors.readLine();if(error==null)break;android.util.Log.e("WavesVM",error);}
+            }
+        }
     }
 }

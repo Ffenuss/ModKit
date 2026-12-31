@@ -11,7 +11,7 @@ def click(text, fallback=None):
             print('selected',r.get('text'),flush=True)
             time.sleep(2)
         for r in rows:
-            if text in r.get('text','') and r.get('enabled')=='true':
+            if text.casefold() in r.get('text','').casefold() and (fallback or text=='Downloads' or r.get('class')=='android.widget.Button') and r.get('enabled')=='true':
                 press(r)
                 return
         if fallback and i==1:
@@ -31,6 +31,9 @@ for name in ['ModKit-Waves','Waves-2.0']:
     click('Выбрать APK')
     click(name,True)
 click('Подготовить диск')
+adb('shell','uiautomator','dump','/sdcard/status.xml')
+print(adb('shell','cat','/sdcard/status.xml')[:1400])
+assert 'Диск проверен' in adb('shell','cat','/sdcard/status.xml')
 click('Запустить Android')
 start=time.monotonic()
 peak=0
