@@ -50,6 +50,7 @@ public final class Frame extends Instrumentation {
       }
     }
     if(keyguard.isKeyguardLocked())throw new AssertionError("guest still locked");
+    if(getContext().getSharedPreferences("vm",0).getBoolean("saved",false))return;
     android.os.storage.StorageManager sm=getContext().getSystemService(android.os.storage.StorageManager.class);
     boolean mounted=false;
     for(int k=0;k<60&&!mounted;k++){
@@ -228,6 +229,46 @@ public final class Frame extends Instrumentation {
     }
     target="com.android.packageinstaller";
   }
+  void state(int h,String stage){
+    String t="Волна 1 · здоровье "+h;
+    find(t); SystemClock.sleep(3500);find(t);mark(stage+" "+t);SystemClock.sleep(16000);
+  }
+
+
+  void exercise() throws Exception{
+    SharedPreferences phase=getContext().getSharedPreferences("vm",0);
+    target=c;
+    Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    for(int i=0;i<60&&!entry.hasWindowFocus();i++)SystemClock.sleep(1000);
+    if(!entry.hasWindowFocus())throw new AssertionError("no launch focus");
+    runOnMainSync(()->entry.startActivity(new Intent().setClassName(c,c+".Control")));
+    if(phase.getBoolean("saved",false)){
+      mark("second boot");
+      click("Открыть Волны");click("Запустить A · Morning");target=g;
+      state(15,"persisted");
+      click("К профилям");target=c;click("Играть без профиля");target=g;
+      state(20,"restored");
+      return;
+    }
+      click("Открыть Волны");click("Играть без профиля");target=g;
+      find("Волна 1 · здоровье 30");mark("original ready");SystemClock.sleep(6500);click("Удар");state(20,"original");
+      click("Закрыть оригинал");target=c;SystemClock.sleep(4500);click("Создать A");
+      Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"Morning");
+      mark("name ack="+find("android.widget.EditText").performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b));find("Morning");
+      click("Усиление");
+      for(int k=0;k<15&&!find("Усиление").isChecked();k++)SystemClock.sleep(400);
+      if(!find("Усиление").isChecked())throw new AssertionError("disabled");
+      AccessibilityNodeInfo bar=find("android.widget.SeekBar");
+      AccessibilityNodeInfo.RangeInfo range=bar.getRangeInfo();
+      Bundle pct=new Bundle();
+      pct.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,(range.getMin()+range.getMax())/2f);
+      mark("progress ack="+bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),pct));
+      find("Урон · 150%, диапазон 100–200%");
+      SystemClock.sleep(4500);click("Сохранить");click("Запустить A · Morning");target=g;
+      find("Волна 1 · здоровье 30");click("Удар");state(15,"profile");
+
+    if(!phase.edit().putBoolean("saved",true).commit())throw new AssertionError("CE commit");
+  }
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
     try{
@@ -235,6 +276,11 @@ public final class Frame extends Instrumentation {
       target="com.android.documentsui";
       prepareDisplay();
       ui=getUiAutomation();mark("automation ready");
+      if(getContext().getSharedPreferences("vm",0).getBoolean("saved",false)){
+      verify(c,1,"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e");
+      verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
+        code=Activity.RESULT_OK;return;
+      }
       for(int k=0;k<45;k++){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
         if(visit(root,"WAVES",0)!=null)break;
@@ -267,10 +313,16 @@ public final class Frame extends Instrumentation {
         awaitSourceWindow();find("Files");find("Allow from this source");
         if(getContext().getPackageManager().getPackageInfo("com.android.documentsui",0)==null)throw new AssertionError();
         if(enabled())click("Allow from this source");
-        SystemClock.sleep(3500);
+        for(int k=0;k<15;k++){
+          SystemClock.sleep(1800);
+          if(!enabled())break;
+        }
         if(enabled())throw new AssertionError("source still on");
         mark("Files source off");
       }catch(Throwable failure){Log.e("WaveProof","check Files source",failure);code=Activity.RESULT_CANCELED;}
+      if(code==Activity.RESULT_OK)try{exercise();}catch(Throwable failure){
+        Log.e("WaveProof","game failure",failure);code=Activity.RESULT_CANCELED;
+      }
       finish(code,new Bundle());
     }
   }
