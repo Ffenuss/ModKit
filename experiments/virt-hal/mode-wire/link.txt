@@ -1,6 +1,6 @@
     final Lease lease=new Lease();
     TextView badge;
-    volatile boolean channelActive;
+    volatile boolean channelActive, guestReady;
     void attachMode(String path,java.lang.Process owner){
         channelActive=true;
         Runnable update=new Runnable(){
@@ -28,7 +28,8 @@
                 }
                 if(!hello.toString().equals("MODE_READY"))throw new IOException("handshake");
                 android.util.Log.i("VMStatus","ready");
-                Thread.sleep(90000);
+                while(channelActive&&owner.isAlive()&&!guestReady)Thread.sleep(1000);
+                Thread.sleep(150000);
                 peer.setSoTimeout(14000);
                 while(owner.isAlive()&&channelActive){
                     String query=lease.query(SystemClock.elapsedRealtime());

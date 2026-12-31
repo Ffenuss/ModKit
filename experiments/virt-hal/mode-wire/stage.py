@@ -36,6 +36,7 @@ s=s.replace('"-audiodev",','"-chardev","socket,id=mode,path="+wire+",server=on,w
 s=s.replace('released=true;', 'released=true;attachMode(wire,p);').replace('finally{running=false;}', 'finally{channelActive=false;lease.clear();running=false;}')
 s=s.replace('if(e.getActionMasked()!=MotionEvent.ACTION_DOWN','if(e.getActionMasked()==MotionEvent.ACTION_DOWN)lease.clear();if(e.getActionMasked()!=MotionEvent.ACTION_DOWN')
 assert 'attachMode(wire,p)' in s
+s=s.replace('ready=true;status(', 'guestReady=true;ready=true;status(')
 edit(m,s)
 ui=prod/'ui.py'
 s=ui.read_text().replace("    data=diag()",'''    statuslog=adb("logcat","-d","-s","VMStatus:I")
@@ -47,4 +48,12 @@ s=s.replace('ids=set()', 'reports=[];ids=set()').replace('    data=diag()', '   
 s+='\nfor report in reports: assert "reply original" in report and "reply profile" in report, report[-600:]\n'
 ui.write_text(s)
 p=base/'files-probe/Frame.java'
-p.write_text(p.read_text().replace('SystemClock.sleep(16000);','SystemClock.sleep(34000);'))
+p.write_text(p.read_text().replace('consecutive<16','consecutive<36').replace('SystemClock.sleep(16000);','SystemClock.sleep(34000);'))
+
+# Both ports are dedicated QEMU virtconsoles. Reuse the BSP's console
+# device type on this one exact additional device. No allow/domain changes.
+p=base/'mesa-bsp/vendor.sh'
+s=p.read_text()
+needle='/dev/hvc0 u:object_r:console_device:s0'
+assert s.count(needle)==1
+p.write_text(s.replace(needle,needle+'\n/dev/hvc1 u:object_r:console_device:s0'))
