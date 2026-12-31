@@ -55,6 +55,11 @@ finally:
 
 def diag():
     return sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/diag']).decode(errors='replace')
+print('console length',len(diag()),'prefix',repr(diag()[:65]))
+if 'ART_CONFIG' not in diag():
+    for row in adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart').splitlines():
+        if 'crashlog' in row or 'virt-storage' in row:print(row[:220])
+    raise AssertionError('diagnostic console unavailable')
 for i in range(100):
     time.sleep(10)
     if 'FILES_FINISHED' in diag():break
