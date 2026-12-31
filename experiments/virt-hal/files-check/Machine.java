@@ -179,7 +179,7 @@ public final class Machine extends Activity {
                         android.util.Log.i("WavesVM","guest boot completed");ready=true;attachAt=SystemClock.elapsedRealtime()+95000;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
                     }
                     if(SystemClock.elapsedRealtime()>=attachAt){
-                        send("device_add",new JSONObject().put("driver","virtio-blk-pci").put("bus","cardbay").put("id","waves").put("drive","transfer").put("disable-legacy",true));
+                        send("device_add",new JSONObject().put("driver","virtio-blk-pci").put("bus","cardbay").put("id","waves").put("drive","transfer").put("disable-legacy","on"));
                         attachAt=Long.MAX_VALUE;
                         android.util.Log.i("WavesVM","card attached after initial user unlock window");
                     }
