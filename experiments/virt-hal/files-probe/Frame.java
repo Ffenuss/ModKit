@@ -125,6 +125,10 @@ public final class Frame extends Instrumentation {
   }
   boolean enabled(){
     AccessibilityNodeInfo t=toggle(ui.getRootInActiveWindow(),0);
+    for(int k=0;k<15&&t==null;k++){
+      SystemClock.sleep(1200);
+      t=toggle(ui.getRootInActiveWindow(),0);
+    }
     if(t==null)throw new AssertionError("no checkable source control");
     mark("source "+t.getClassName()+" checked="+t.isChecked());
     return t.isChecked();
@@ -179,6 +183,26 @@ public final class Frame extends Instrumentation {
     }while(SystemClock.elapsedRealtime()-start<60000);
     throw new AssertionError("Settings failed to take focus");
   }
+  void returnFiles(){
+    boolean back=false;
+    long start=SystemClock.elapsedRealtime();
+    while(SystemClock.elapsedRealtime()-start<60000){
+      AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+      String pkg=root==null?"":String.valueOf(root.getPackageName());
+      if("com.android.documentsui".equals(pkg)){target=pkg;return;}
+      if(!back&&"com.android.settings".equals(pkg)){
+        target=pkg;
+        if(visit(root,"Files",0)!=null&&visit(root,"Allow from this source",0)!=null){
+          mark("return from Files source settings");
+          back=true;
+          ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+        }
+      }
+      SystemClock.sleep(1500);
+    }
+    diagnostic(ui.getRootInActiveWindow(),0);
+    throw new AssertionError("Files not resumed");
+  }
   boolean sourceChanged;
   void sourceDialog(){
     // Disposable CI guest only. Require Files attribution and both Android UI stages.
@@ -231,10 +255,10 @@ public final class Frame extends Instrumentation {
       click("Install");
       result(c);
       verify(c,1,"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e");
-      target="com.android.documentsui";click("WAVES.APK");
+      returnFiles();click("WAVES.APK");
       target="com.android.packageinstaller";installerReady();find("Install");mark("game confirmation");click("Install");result(g);
       verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
-      code=Activity.RESULT_OK;
+      returnFiles();code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
     finally{
       if(sourceChanged)try{
