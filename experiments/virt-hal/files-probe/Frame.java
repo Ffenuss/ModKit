@@ -24,6 +24,7 @@ public final class Frame extends Instrumentation {
       setContentView(new android.widget.TextView(this));
     }
   }
+  Activity launched;
   void prepareDisplay(){
     KeyguardManager keyguard=getContext().getSystemService(KeyguardManager.class);
     for(int i=0;i<20;i++){
@@ -33,7 +34,7 @@ public final class Frame extends Instrumentation {
       SystemClock.sleep(8000);
     }
     if(keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("secure guest: stop");
-    Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    Activity entry=launched=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     for(int i=0;i<90&&!entry.hasWindowFocus();i++)SystemClock.sleep(1000);
     mark("entry focus="+entry.hasWindowFocus());
     if(!entry.hasWindowFocus()||keyguard.isDeviceSecure()||keyguard.isKeyguardSecure())throw new AssertionError("entry not ready or secure");
@@ -238,9 +239,13 @@ public final class Frame extends Instrumentation {
   void exercise() throws Exception{
     SharedPreferences phase=getContext().getSharedPreferences("vm",0);
     target=c;
-    Activity entry=startActivitySync(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    Activity entry=launched;
+    if(!entry.hasWindowFocus()){
+      getContext().startActivity(new Intent(getContext(),Entry.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+    }
     for(int i=0;i<60&&!entry.hasWindowFocus();i++)SystemClock.sleep(1000);
     if(!entry.hasWindowFocus())throw new AssertionError("no launch focus");
+    mark("resumed Entry, opening control");
     runOnMainSync(()->entry.startActivity(new Intent().setClassName(c,c+".Control")));
     if(phase.getBoolean("saved",false)){
       mark("second boot");
