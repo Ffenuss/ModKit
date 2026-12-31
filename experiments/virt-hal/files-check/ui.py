@@ -35,6 +35,7 @@ adb('shell','uiautomator','dump','/sdcard/status.xml')
 print(adb('shell','cat','/sdcard/status.xml')[:1400])
 assert 'Диск проверен' in adb('shell','cat','/sdcard/status.xml')
 ids=set()
+shutdown=[]
 for phase in range(2):
     adb("logcat","-c")
     click('Запустить Android')
@@ -100,14 +101,18 @@ for phase in range(2):
     
     boot=re.search(r'FILES_BOOT\s+([0-9a-f-]{36})\s+Enforcing\s+encrypted\s+file',data)
     print("security",boot and boot.group(),flush=True)
-    assert boot and boot[1] not in ids
-    ids.add(boot[1])
+    if boot:
+        assert boot[1] not in ids
+        ids.add(boot[1])
+    shutdown.append(re.findall(r'powerctl_shutdown_time_ms:(\d+):(\d+)',uart))
+    print("shutdown",shutdown,flush=True)
     for stage,hp in ([("persisted",15),("restored",20)] if phase else [("original",20),("profile",15)]):
         assert f"WaveProof: {stage} Волна 1 · здоровье {hp}" in data
     if not phase:assert "WaveProof: Files source off" in data
     else: assert "WaveProof: sent Install " not in data
     assert 'reboot: System halted' in uart and 'sync() after umount took' in uart
     adb('shell','uiautomator','dump','/sdcard/off.xml')
+    print(adb('shell','cat','/sdcard/off.xml')[:900])
     assert 'Гость выключен' in adb('shell','cat','/sdcard/off.xml')
     disk=adb('shell','run-as','dev.modkit.waveshost','stat','-c','%i','no_backup/user.raw')
     print("power off",phase,time.monotonic()-start,disk)
@@ -117,3 +122,6 @@ for phase in range(2):
         adb('shell','input','keyevent','BACK')
         time.sleep(2)
     
+
+assert len(ids)==2, "two distinct Enforcing FBE boots required"
+assert len(shutdown)==2 and all(x and x[-1][1]=='0' for x in shutdown),shutdown
