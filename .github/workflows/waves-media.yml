@@ -21,7 +21,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: media-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
