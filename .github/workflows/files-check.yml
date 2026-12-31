@@ -47,7 +47,7 @@ jobs:
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata" >> ../bsp/fstab.virt' ../storage/boot.sh
-          sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7/' ../waves-check/prepare.sh
+          sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7 drm.debug=0/' ../waves-check/prepare.sh
           bash ../waves-check/prepare.sh
           sed -i 's@"null,id=tr"@"file,id=tr,path="+new File(getCacheDir(),"diag")@' ../waves-host/Machine.java
           sed -i 's@android:extractNativeLibs@android:debuggable="true" android:extractNativeLibs@' ../waves-host/AndroidManifest.xml
