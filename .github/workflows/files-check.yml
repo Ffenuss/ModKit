@@ -27,7 +27,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: files-vendor-1d9665b0d7c4d3ecbbde31f674cfa1dcbb001982
+          key: files-vendor-bf51d4778c47a75668fa6651460a2b4429481971
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal/fulldisk
@@ -35,7 +35,7 @@ jobs:
           echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
           echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
           cp ../../virt-ack/Image .
-          echo '4af795a45e79089284e43e5078124d3b03ed59d93370ffcd4d53032d5ec0cc6b  ../images/vendor.img' | sha256sum -c -
+          echo 'd609f3769e8454710bbfb1006aa8750fda9e23c0e752ff32e458cb1f3b6c09a1  ../images/vendor.img' | sha256sum -c -
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata" >> ../bsp/fstab.virt' ../storage/boot.sh
@@ -44,6 +44,8 @@ jobs:
           sed -i 's@android:extractNativeLibs@android:debuggable="true" android:extractNativeLibs@' ../waves-host/AndroidManifest.xml
           cp ../files-check/Machine.java ../waves-host/Machine.java
           sed -i 's@"null,id=tr"@"file,id=tr,path="+new File(getCacheDir(),"diag")@' ../waves-host/Machine.java
+          cp ../files-volume/Media.java ../waves-intake/Media.java
+          sed -i 's/20c4e67e5dd9c93fe50e095f8a3038ac4a9c2509be176893a31ad7b29e4e91c9/6e6fa1581fd9c994fd512cb495515ea467c3dd493e0e4c21d5d4c0e101f010fb/g' ../waves-host/Machine.java
           bash ../waves-host/build.sh
 
       - uses: actions/download-artifact@v4

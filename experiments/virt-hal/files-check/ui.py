@@ -75,3 +75,5 @@ assert 'WaveProof: DocumentsUI shows both APKs' in data
 assert 'WaveProof: visible PackageInstaller confirmation' in data
 assert 'INSTRUMENTATION_CODE: -1' in data
 assert 'ANR in com.android.systemui' not in data
+
+for package in ('control','game'):assert 'WaveProof: verified dev.modkit.waveskit.'+package in data
