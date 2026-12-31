@@ -1,0 +1,42 @@
+name: Waves standalone host
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/waves-host/**','.github/workflows/waves-host.yml']
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash -n experiments/virt-hal/waves-check/check.sh
+      - uses: actions/cache/restore@v4
+        with:
+          key: heap-ack-89d69c39db753648da572992c304bb616e79e4ab
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: media-vendor-ad265f11df5bf415a4e4ee132da3fcbafb488fe6
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal/fulldisk
+        run: |
+          echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
+          echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
+          cp ../../virt-ack/Image .
+          echo '962a0fa39c0dfa7ff9bf5514d7dc6e885999dfd5f178beeef34609c77cccfccd  ../images/vendor.img' | sha256sum -c -
+          cp ../firststage/prepare.py .
+          sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
+          sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto" >> ../bsp/fstab.virt' ../storage/boot.sh
+          bash ../waves-check/prepare.sh
+          bash ../waves-host/build.sh

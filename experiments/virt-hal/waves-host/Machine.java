@@ -1,0 +1,161 @@
+package dev.modkit.waveshost;
+import android.app.*;
+import android.os.*;
+import android.graphics.*;
+import android.view.*;
+import android.widget.*;
+import android.net.LocalSocket;
+import android.net.LocalSocketAddress;
+import java.io.*;
+import java.nio.file.*;
+import java.security.*;
+import java.util.concurrent.*;
+import java.util.zip.GZIPInputStream;
+import org.json.*;
+
+public final class Machine extends Activity {
+    final ArrayBlockingQueue<String> events=new ArrayBlockingQueue<>(32);
+    TextView state;
+    ImageView screen;
+    volatile boolean running=true;
+    Path dir;
+    BufferedReader reader;
+    OutputStream writer;
+    void status(String s){runOnUiThread(()->state.setText(s));}
+    public void onCreate(Bundle b){
+        super.onCreate(b);
+        dir=getNoBackupFilesDir().toPath();
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(16,96,16,96);
+        state=new TextView(this);screen=new ImageView(this);
+        screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        screen.setOnTouchListener((v,e)->{
+            if(e.getActionMasked()!=MotionEvent.ACTION_DOWN && e.getActionMasked()!=MotionEvent.ACTION_UP &&
+              e.getActionMasked()!=MotionEvent.ACTION_MOVE && e.getActionMasked()!=MotionEvent.ACTION_CANCEL)return true;
+            Matrix inv=new Matrix();if(!screen.getImageMatrix().invert(inv))return true;
+            float[] p={e.getX(),e.getY()};inv.mapPoints(p);
+            int x=Math.min(32767,Math.max(0,(int)(p[0]*32768/360))),y=Math.min(32767,Math.max(0,(int)(p[1]*32768/640)));
+            if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&events.remainingCapacity()<4)return true;
+            boolean down=e.getActionMasked()==MotionEvent.ACTION_DOWN;
+            String point="{type:'abs',data:{axis:'x',value:"+x+"}},{type:'abs',data:{axis:'y',value:"+y+"}}";
+            String key=e.getActionMasked()==MotionEvent.ACTION_MOVE?"":",{type:'btn',data:{button:'left',down:"+down+"}}";
+            if(!events.offer("["+point+key+"]"))status("Очередь ввода заполнена");
+            return true;
+        });
+        layout.addView(state);layout.addView(screen,new LinearLayout.LayoutParams(-1,0,1));
+        for(String label:new String[]{"Питание","Назад","Домой"}){
+            Button key=new Button(this);key.setText(label);
+            key.setOnClickListener(v->events.offer(label.equals("Питание")?"power":label.equals("Назад")?"esc":"home"));
+            layout.addView(key);
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(layout);
+        new Thread(()->{try{boot();status("Гость выключен");}catch(Exception e){
+            android.util.Log.e("WavesVM","boot",e);status("Остановка: "+e.getClass().getSimpleName()+" · диск сохранён");
+        }finally{running=false;}}).start();
+    }
+    @Override public void onBackPressed(){if(!running)super.onBackPressed();else status("Сначала выключите Android через меню питания гостя");}
+    void send(String op,JSONObject args)throws Exception{
+        JSONObject req=new JSONObject().put("execute",op);
+        if(args!=null)req.put("arguments",args);
+        writer.write((req.toString()+"\n").getBytes("UTF-8"));writer.flush();
+        JSONObject reply;
+        do{reply=new JSONObject(reader.readLine());}while(reply.has("event"));
+        if(!reply.has("return"))throw new IOException(reply.toString());
+    }
+    void display(File ppm)throws Exception{
+        if(ppm.length()>4000000)throw new IOException("frame size");
+        byte[] data=Files.readAllBytes(ppm.toPath());int i=0;
+        for(int line=0;line<3;line++){while(i<data.length&&i<80&&data[i++]!=10){}}
+        if(!new String(data,0,i,"US-ASCII").trim().equals("P6\n360 640\n255")||data.length-i!=360*640*3)return;
+        int[] pixels=new int[360*640];
+        for(int n=0;n<pixels.length;n++,i+=3)pixels[n]=Color.rgb(data[i+2]&255,data[i+1]&255,data[i]&255);
+        Bitmap picture=Bitmap.createBitmap(pixels,360,640,Bitmap.Config.ARGB_8888);
+        runOnUiThread(()->screen.setImageBitmap(picture));
+    }
+    void extract(String name,Path dst,String digest,long max)throws Exception{
+        if(Files.exists(dst))throw new IOException("exists");
+        File tmp=File.createTempFile("disk",".part",getNoBackupFilesDir());
+        try(InputStream in=new GZIPInputStream(getAssets().open(name));FileOutputStream out=new FileOutputStream(tmp)){
+            MessageDigest md=MessageDigest.getInstance("SHA-256");
+            byte[] b=new byte[262144];int n;
+            while((n=in.read(b))!=-1){if((max-=n)<0)throw new IOException("oversize");md.update(b,0,n);out.write(b,0,n);}
+            if(!Intake.hex(md.digest()).equals(digest))throw new SecurityException("asset");
+            out.getFD().sync();
+            Files.move(tmp.toPath(),dst);
+        }finally{tmp.delete();}
+    }
+    void boot()throws Exception{
+        try(RandomAccessFile lock=new RandomAccessFile(dir.resolve("machine.lock").toFile(),"rw");
+            java.nio.channels.FileLock held=lock.getChannel().tryLock()){
+            if(held==null)throw new IOException("in use");
+            Path raw=dir.resolve("user.raw"),rom=dir.resolve("firmware"),media=dir.resolve("waves.img");
+            if(Files.size(media)!=16777216||!Intake.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(media))).equals("20c4e67e5dd9c93fe50e095f8a3038ac4a9c2509be176893a31ad7b29e4e91c9"))throw new SecurityException("media");
+            Indices ledger=new Indices(this);
+            if(!Files.exists(raw)){
+                if(Files.exists(dir.resolve("indices")))throw new SecurityException("missing disk");
+                status("Распаковка и проверка диска…");
+                if(!Files.exists(rom))extract("rom.gz",rom,Pin.ROM,33554432);
+                extract("disk.gz",raw,Pin.DISK,3300000000L);
+                ledger.provision();ledger.advance(0,3);
+            }
+            if(ledger.read(0)!=3||!Intake.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(rom))).equals(Pin.ROM))throw new SecurityException("firmware");
+            status("Загрузка Android…");
+            runVm(raw,rom,media,ledger);
+        }
+    }
+    void runVm(Path raw,Path rom,Path media,Indices ledger)throws Exception{
+        File log=new File(getCacheDir(),"uart"),ppm=new File(getCacheDir(),"frame.ppm");
+        String socket=new File(getCacheDir(),"qmp").getPath();
+        java.lang.Process p=new ProcessBuilder(getApplicationInfo().nativeLibraryDir+"/libvirtprobe.so",
+            "-machine","virt,secure=on,virtualization=on,gic-version=2","-cpu","cortex-a57","-m","1536","-smp","1",
+            "-nodefaults","-display","none","-monitor","none","-no-reboot",
+            "-serial","file:"+log,"-serial","stdio","-bios",rom.toString(),
+            "-drive","if=none,file="+raw+",format=raw,id=d","-device","virtio-blk-pci,drive=d",
+            "-device","virtio-rng-pci","-device","virtio-gpu-pci,xres=360,yres=640",
+            "-device","virtio-serial-pci","-chardev","null,id=tr","-device","virtconsole,chardev=tr",
+            "-audiodev","none,id=guest","-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6",
+            "-device","virtio-keyboard-pci,addr=0x7","-device","virtio-tablet-pci,addr=0x9",
+            "-drive","if=none,file="+media+",format=raw,readonly=on,id=transfer",
+            "-device","virtio-blk-pci,drive=transfer,addr=0x8",
+            "-qmp","unix:"+socket+",server=on,wait=off")
+            .directory(dir.toFile()).redirectError(new File(getCacheDir(),"errors")).start();
+        boolean released=false;
+        try(DataInputStream in=new DataInputStream(p.getInputStream());DataOutputStream out=new DataOutputStream(p.getOutputStream());
+            LocalSocket q=new LocalSocket()){
+            if(in.readUnsignedByte()!='S')throw new IOException("EL3");
+            out.writeLong(ledger.read(0));out.flush();
+            if(in.readUnsignedByte()!='V')throw new IOException("AVB");
+            q.connect(new LocalSocketAddress(socket,LocalSocketAddress.Namespace.FILESYSTEM));q.setSoTimeout(5000);
+            reader=new BufferedReader(new InputStreamReader(q.getInputStream(),"UTF-8"));writer=q.getOutputStream();
+            if(!new JSONObject(reader.readLine()).has("QMP"))throw new IOException("QMP");
+            send("qmp_capabilities",null);
+            out.writeByte('C');out.flush();released=true;
+            boolean ready=false;
+            try(RandomAccessFile uart=new RandomAccessFile(log,"r")){
+                while(p.isAlive()){
+                    int size=(int)Math.min(131072,uart.length());
+                    uart.seek(uart.length()-size);byte[] buf=new byte[size];uart.readFully(buf);
+                    String tail=new String(buf,"UTF-8");
+                    if(tail.contains("reboot: System halted")&&tail.contains("sync() after umount took")&&tail.contains("Reboot ending, jumping to kernel")){
+                        send("quit",null);if(!p.waitFor(20,TimeUnit.SECONDS)||p.exitValue()!=0)throw new IOException("quit");
+                        return;
+                    }
+                    if(!ready&&tail.contains("processing action (sys.boot_completed=1)")){
+                        ready=true;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
+                    }
+                    String e;
+                    while((e=events.poll())!=null){
+                        if(e.startsWith("["))send("input-send-event",new JSONObject().put("events",new JSONArray(e)));
+                        else send("send-key",new JSONObject().put("keys",new JSONArray().put(new JSONObject().put("type","qcode").put("data",e))).put("hold-time",e.equals("power")?1500:90));
+                    }
+                    if(ready){
+                        send("screendump",new JSONObject().put("filename",ppm.getPath()));
+                        display(ppm);
+                    }
+                    Thread.sleep(ready?300:1200);
+                }
+                throw new IOException("unexpected VM exit");
+            }
+        }finally{if(!released&&p.isAlive())p.destroy();}
+    }
+}
