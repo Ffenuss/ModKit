@@ -129,6 +129,16 @@ public final class Frame extends Instrumentation {
     mark("source "+t.getClassName()+" checked="+t.isChecked());
     return t.isChecked();
   }
+  void installerReady(){
+    long end=SystemClock.elapsedRealtime()+150000;
+    while(SystemClock.elapsedRealtime()<end){
+      AccessibilityNodeInfo r=ui.getRootInActiveWindow();
+      if(visit(r,"Settings",0)!=null&&visit(r,"Files",0)!=null)return;
+      if(visit(r,"Install",0)!=null||visit(r,"Done",0)!=null)return;
+      SystemClock.sleep(1500);
+    }
+    throw new AssertionError("PackageInstaller did not show an actionable window");
+  }
   boolean sourceChanged;
   void sourceDialog(){
     // Disposable CI guest only. Require Files attribution and both Android UI stages.
@@ -173,16 +183,16 @@ public final class Frame extends Instrumentation {
       mark("DocumentsUI shows both APKs");
       click("MANAGER.APK");
       target="com.android.packageinstaller";
-      SystemClock.sleep(15000);
+      installerReady();
       diagnostic(ui.getRootInActiveWindow(),0);
       sourceDialog();
       find("Install");
       mark("visible PackageInstaller confirmation");
       click("Install");
-      click("Done");
+      installerReady();click("Done");
       verify(c,1,"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e");
       target="com.android.documentsui";click("WAVES.APK");
-      target="com.android.packageinstaller";find("Install");mark("game confirmation");click("Install");click("Done");
+      target="com.android.packageinstaller";installerReady();find("Install");mark("game confirmation");click("Install");click("Done");
       verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
       code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
