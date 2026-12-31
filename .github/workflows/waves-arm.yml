@@ -53,5 +53,5 @@ jobs:
           sed 's@lib/x86_64@lib/arm64-v8a@g;s@cp ../../qemu/libvirtprobe.so lib/arm64-v8a/@cp ../../qemu/arm.so lib/arm64-v8a/libvirtprobe.so@' ../waves-host/build.sh > arm.sh
           bash arm.sh
           unzip -p Host.apk lib/arm64-v8a/libvirtprobe.so | cmp - ../../qemu/arm.so
-          aapt2 dump badging Host.apk | grep -Fx "native-code: 'arm64-v8a'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging Host.apk | grep -Fx "native-code: 'arm64-v8a'"
 
