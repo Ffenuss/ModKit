@@ -53,14 +53,22 @@ public final class Frame extends Instrumentation {
     if(keyguard.isKeyguardLocked())throw new AssertionError("guest still locked");
     if(getContext().getSharedPreferences("vm",0).getBoolean("saved",false))return;
     android.os.storage.StorageManager sm=getContext().getSystemService(android.os.storage.StorageManager.class);
-    boolean mounted=false;
-    for(int k=0;k<60&&!mounted;k++){
-      for(android.os.storage.StorageVolume v:sm.getStorageVolumes())
-        if("4D4B-0001".equalsIgnoreCase(v.getUuid())&&Environment.MEDIA_MOUNTED.equals(v.getState()))mounted=true;
-      if(!mounted)SystemClock.sleep(1500);
+    // Keep Entry visible while vold recovers. A transient public mount can
+    // disappear on the internal session's 20 s timeout or during rebind.
+    int consecutive=0;
+    for(int k=0;k<120&&consecutive<16;k++){
+      boolean primary=false,external=false;
+      for(android.os.storage.StorageVolume v:sm.getStorageVolumes()){
+        if(!Environment.MEDIA_MOUNTED.equals(v.getState()))continue;
+        if(v.isPrimary()&&v.isEmulated())primary=true;
+        if("4D4B-0001".equalsIgnoreCase(v.getUuid()))external=true;
+      }
+      if(k%8==0)mark("volumes primary="+primary+" public="+external+" stable samples="+consecutive);
+      consecutive=primary&&external?consecutive+1:0;
+      if(consecutive<16)SystemClock.sleep(2000);
     }
-    if(!mounted)throw new AssertionError("public volume not ready");
-    mark("public volume available");
+    if(consecutive<16)throw new AssertionError("public or emulated volume unstable");
+    mark("both volumes available");
     Intent files=getContext().getPackageManager().getLaunchIntentForPackage(target);
     if(files==null)throw new AssertionError("Files not launchable");
     mark("Files "+files.getComponent());
