@@ -68,7 +68,9 @@ for phase in range(2):
     wake_seen=set()
     for i in range(190):
         time.sleep(10)
-        if 'FILES_FINISHED' in diag():break
+        console=diag()
+        if 'FILES_FINISHED' in console:break
+        if 'WaveProof: Files source off' in console and 'WaveProof: resumed Entry' not in console and 'WaveProof: game failure' in console:break
         uart=adb('exec-out','run-as','dev.modkit.waveshost','tail','-n','20','cache/uart')
         if 'PM: suspend exit' not in uart and 'Suspending console(s)' in uart:
             marker=next(x for x in uart.splitlines() if 'Suspending console(s)' in x)
