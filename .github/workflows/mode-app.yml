@@ -1,0 +1,44 @@
+name: Mode app
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/mode-app/**','.github/workflows/mode-app.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ac91c0ed3b14e52707559b1cdf41c6b404166fc2
+          path: waves-src
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: JVM rules, coexistence fixture and signed pair
+        working-directory: waves-src/experiments/offline-rules
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+          bash test.sh
+          bash build.sh
+          export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-app"
+          cd ../waves-kit
+          python3 "$MODE_SRC/prepare.py"
+          bash build.sh
+          sudo chmod 666 /dev/kvm
+      - name: API 35 clean
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          avd-name: kit35clean
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: cd waves-src/experiments/waves-kit && python3 ui.py 35 clean
