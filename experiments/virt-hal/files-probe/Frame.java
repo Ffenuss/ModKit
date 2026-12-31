@@ -115,6 +115,23 @@ public final class Frame extends Instrumentation {
     if(!file.getPath().startsWith("/data/app/")||file.length()>4194304||!pin.equals(hash(java.nio.file.Files.readAllBytes(file.toPath()))))throw new SecurityException(id);
     mark("verified "+id+" "+pin);
   }
+  boolean sourceChanged;
+  void sourceDialog(){
+    // Disposable CI guest only. Require Files attribution and both Android UI stages.
+    find("Files");find("Settings");
+    diagnostic(ui.getRootInActiveWindow(),0);
+    click("Settings");
+    target="com.android.settings";
+    find("Allow from this source");
+    find("Files");
+    diagnostic(ui.getRootInActiveWindow(),0);
+    click("Allow from this source");
+    sourceChanged=true;
+    SystemClock.sleep(3000);
+    AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+    if(visit(root,"Allow from this source",0)!=null)ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+    target="com.android.packageinstaller";
+  }
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
     try{
@@ -136,6 +153,7 @@ public final class Frame extends Instrumentation {
       target="com.android.packageinstaller";
       SystemClock.sleep(15000);
       diagnostic(ui.getRootInActiveWindow(),0);
+      sourceDialog();
       find("Install");
       mark("visible PackageInstaller confirmation");
       click("Install");
@@ -146,6 +164,18 @@ public final class Frame extends Instrumentation {
       verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
       code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
-    finally{finish(code,new Bundle());}
+    finally{
+      if(sourceChanged)try{
+        target="com.android.settings";
+        getContext().startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:com.android.documentsui")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        find("Files");find("Allow from this source");
+        if(getContext().getPackageManager().getPackageInfo("com.android.documentsui",0)==null)throw new AssertionError();
+        AccessibilityNodeInfo toggle=find("android.widget.Switch");
+        if(toggle.isChecked())click("Allow from this source");
+        if(find("android.widget.Switch").isChecked())throw new AssertionError("source still on");
+        mark("Files source off");
+      }catch(Throwable failure){Log.e("WaveProof","check Files source",failure);code=Activity.RESULT_CANCELED;}
+      finish(code,new Bundle());
+    }
   }
 }
