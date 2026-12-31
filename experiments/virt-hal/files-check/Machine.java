@@ -139,8 +139,8 @@ public final class Machine extends Activity {
             "-device","virtio-serial-pci","-chardev","null,id=tr","-device","virtconsole,chardev=tr",
             "-audiodev","none,id=guest","-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6",
             "-device","virtio-keyboard-pci,addr=0x7","-device","virtio-tablet-pci,addr=0x9",
-            "-blockdev","driver=raw,node-name=transfer,file.driver=file,file.filename="+media,
-            "-device","pcie-root-port,id=cardbay,chassis=8,slot=8,addr=0x8",
+            "-drive","if=none,file="+media+",format=raw,readonly=off,id=transfer",
+            "-device","virtio-blk-pci,drive=transfer,addr=0x8",
             "-qmp","unix:"+socket+",server=on,wait=off")
             .directory(dir.toFile()).redirectError(new File(getCacheDir(),"errors")).start();
         boolean released=false;
@@ -155,7 +155,7 @@ public final class Machine extends Activity {
             send("qmp_capabilities",null);
             out.writeByte('C');out.flush();released=true;
             boolean diskSeen=false;
-            long attachAt=Long.MAX_VALUE,hotUntil=0,lastSize=-1,frames=0,spent=0,interval=SystemClock.elapsedRealtime();
+            long hotUntil=0,lastSize=-1,frames=0,spent=0,interval=SystemClock.elapsedRealtime();
             String tail="";
             boolean ready=false;boolean firstFrame=false;
             try(RandomAccessFile uart=new RandomAccessFile(log,"r")){
@@ -176,12 +176,7 @@ public final class Machine extends Activity {
                         diskSeen=true;
                     }
                     if(!ready&&tail.contains("processing action (sys.boot_completed=1)")){
-                        android.util.Log.i("WavesVM","guest boot completed");ready=true;attachAt=SystemClock.elapsedRealtime()+95000;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
-                    }
-                    if(SystemClock.elapsedRealtime()>=attachAt){
-                        send("device_add",new JSONObject().put("driver","virtio-blk-pci").put("bus","cardbay").put("id","waves").put("drive","transfer").put("disable-legacy","on"));
-                        attachAt=Long.MAX_VALUE;
-                        android.util.Log.i("WavesVM","card attached after initial user unlock window");
+                        android.util.Log.i("WavesVM","guest boot completed");ready=true;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
                     }
                     String e=null;
                     if(ready)e=events.poll(SystemClock.elapsedRealtime()<hotUntil?145:2400,TimeUnit.MILLISECONDS);
