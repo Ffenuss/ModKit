@@ -2,6 +2,49 @@
 
 Экспериментальная ветка experiment/avb-store-0950343. Промежуточные установочные файлы не распространяются. Хост dev.modkit.waveshost, без root, профиля «Работа», разрешений на сеть и массовое чтение файлов. Целевой гость AArch64 работает под QEMU TCG. В исходном манифесте нет instrumentation. Отдельный диагностический вариант CI включает debuggable для чтения локальных журналов тестового эмулятора. Не использовать его для распространения.
 
+## Обновление · публичный носитель
+
+На 07284a85501d2e8d69611969f921395aa825254a приоритет имеют эти данные. Ниже оставлен исторический протокол. Копия public-fat.img теперь создаётся один раз. Исходный waves.img на хосте остаётся отдельным. Пользователю не следует форматировать переносной диск или переводить его во внутреннее хранилище. Проверки исходных файлов перед переносом не доказывают неизменность содержимого записываемой копии внутри гостя.
+
+[Аудит 52884084525](https://github.com/Ffenuss/ModKit/actions/runs/52884084525), android-15.0.0_r1. Для дополнительного PUBLIC StorageManagerService.java 1627–1630 добавляет VISIBLE_FOR_WRITE для isAdoptable(). system/vold/main.cpp 272–273 получает kAdoptable из is_encryptable(). system/core/fs_mgr/libfstab/fstab.cpp 213–217 определяет encryptable=userdata как объявление этой возможности. Применено только к voldmanaged=waves:auto на PCI 08.0, без изменения шифрования userdata или политик. [Vendor 52884154572](https://github.com/Ffenuss/ModKit/actions/runs/52884154572) SHA-256 4b1189b2484848085aa6dc2cc6cae8582975ba5570c007aa668bbf66644fac3a. Источники по порядку SMS, vold, fstab, reboot:
+
+```
+f11fd20bc4f55baee37a6fca3dd138b39ce436029161b72769238b5d56f699ec  sms
+8234be4e1654b74131eebf6240026d0c8b885d23ad48b9f6f063d378df5bc8d8  vold
+6c1583d2afef848de11ec0626878b32f746415cacade575fca2023d65a893d89  fstab
+3dc26c228f97f4a54d792ea93f63d8ac44673dd66bf62dbd1093e866f166fd84  reboot
+```
+
+[CI 52897169880](https://github.com/Ffenuss/ModKit/actions/runs/52897169880), 18f100b57eda38019fd537121e9a6e22f493484d, **ошибка**. Android 15 x86-64 эмулятор, гость ARM64. Оба SAF выбора и публичный том подтверждены. Время до первого буфера не является временем готовности UI. Системное окно ANR и экран блокировки зафиксированы OCR гостевого вывода. Клавиши попали в NotificationShade. 4466 мс относятся к одному событию InputDispatcher. Проверка обоих APK в DocumentsUI остаётся обязательной.
+
+```
+f477eb61990831fb82bf6bf4368876fdac2067182e7ef6c5202551bb6bf5002e  Host.apk
+selected ВЫБРАТЬ APK
+selected ModKit-Waves-1.0.apk
+selected Waves-2.0.apk
+selected ПОДГОТОВИТЬ ДИСК УСТАНОВКИ
+selected ЗАПУСТИТЬ ANDROID
+elapsed 654.153225133 peak KiB 2200560
+12-31 04:10:32.736  1918  2484 I WavesVM : guest boot completed
+12-31 04:11:37.975   443   698 I StorageSessionController:     path=/storage/4D4B-0001 internalPath=/mnt/media_rw/4D4B-0001 
+selected ПИТАНИЕ
+12-31 04:12:36.335   889   889 D StorageNotification:     path=/storage/4D4B-0001 internalPath=/mnt/media_rw/4D4B-0001 
+visible disk type=PUBLIC diskId=disk:254,16 partGuid= mountFlags=VISIBLE_FOR_WRITE 
+home [('4:14', 22, 12), ('System', 82, 284), ('UI', 130, 282), ("isn't", 163, 282), ('responding', 235, 284), ('Close', 125, 334), ('app', 162, 337), ('Wait', 121, 382)] 640ec69dc0bbf618b73a714441568953fef7a525a48741aabb1d8bb14727f25b 886.36
+selected ПОИСК
+home [('4:14', 22, 12)] 8450ef4c326b4ff57c92050caea5e1fa87f04b09a330f326e666dbb46c428125 928.46
+home [('Unlock', 105, 584), ('for', 138, 584), ('all', 157, 584), ('features', 193, 584), ('and', 234, 584), ('data', 263, 584)] 5c4c74cee9f3a814ccd2835f0e15e479db74a04b1e85bd9d6f82543366db768b 967.54
+12-31 04:15:31.814   443   690 I InputDispatcher: 115790 NotificationShade (server) spent 4466ms processing KeyEvent(deviceId=3, eventTime=892357541000, source=KEYBOARD, displayId=-1, action=DOWN, flags=0x00000008, keyCode=I(37), 
+home end [('O4', 182, 304), ('15', 182, 422)] e9cd370e29fba93644ede05b36e8d4ed0263f50ee605b235befcbf1162272e5c 1001.85
+AssertionError: Files launcher not visible
+```
+
+[CI 52900204919](https://github.com/Ffenuss/ModKit/actions/runs/52900204919) arm64-v8a, 749609645 байт, SHA-256 343df226db8942554a545a49c059e42ed1271b2b33582203d98221ec3bbe4599, подпись v3 и сравнение ELF прошли. Только упаковка, без запуска на ARM64.
+
+Следующий тест должен дождаться активного Launcher3 и наблюдать состояние Keyguard, ANR и фокус перед каждым жестом. Не вводить текст поверх неизвестного окна. Сначала открыть Files и проверить два имени. Затем проверить видимое согласие PackageInstaller, байты установленных пакетов, сохранение и повторный запуск. Не заявлять устранение :2, не выносить образ из пакета до этой проверки.
+
+## Исторический этап 5cf0084
+
 ## Проверенный путь
 
 1. Открыть «Волны · Android». Дважды нажать «Выбрать APK» и указать через системный диалог ModKit-Waves-1.0.apk и Waves-2.0.apk. Каждый файл сверяется по SHA-256, имени пакета, версии и сертификату до помещения в приватное хранилище.
