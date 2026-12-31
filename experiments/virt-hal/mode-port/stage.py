@@ -59,6 +59,8 @@ install('mode-port/Bridge.apk',root/'app/WavesBridge/WavesBridge.apk')
 with (root/'etc/ueventd.rc').open('a') as rules:
     print('/dev/vport0p1 0666 root root',file=rules)
 policy=root/'etc/selinux'
+policy.mkdir(exist_ok=True)
+assert not (policy/'vendor_mac_permissions.xml').exists()
 public=Path('mode-port/public.hex').read_text().strip()
 assert len(public)>500 and all(x in '0123456789abcdef' for x in public)
 (policy/'vendor_mac_permissions.xml').write_text('<policy><signer signature="'+public+'"><package name="dev.modkit.bridge"><seinfo value="wavesbridge"/></package></signer></policy>')
