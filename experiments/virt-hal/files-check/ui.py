@@ -60,9 +60,17 @@ if 'ART_CONFIG' not in diag():
     for row in adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart').splitlines():
         if 'crashlog' in row or 'virt-storage' in row:print(row[:220])
     raise AssertionError('diagnostic console unavailable')
+wake_seen=set()
 for i in range(73):
     time.sleep(10)
     if 'FILES_FINISHED' in diag():break
+    uart=adb('exec-out','run-as','dev.modkit.waveshost','tail','-n','20','cache/uart')
+    if 'PM: suspend exit' not in uart and 'Suspending console(s)' in uart:
+        marker=next(x for x in uart.splitlines() if 'Suspending console(s)' in x)
+        if marker not in wake_seen:
+            wake_seen.add(marker)
+            print("Guest asleep, sending one visible power-key press",marker,flush=True)
+            click("Питание")
 data=diag()
 print(adb('logcat','-d','-s','WavesVM:I')[-2200:])
 uart=adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart')
