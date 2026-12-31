@@ -60,12 +60,14 @@ if 'ART_CONFIG' not in diag():
     for row in adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart').splitlines():
         if 'crashlog' in row or 'virt-storage' in row:print(row[:220])
     raise AssertionError('diagnostic console unavailable')
-for i in range(100):
+for i in range(73):
     time.sleep(10)
     if 'FILES_FINISHED' in diag():break
 data=diag()
 print(adb('logcat','-d','-s','WavesVM:I')[-2200:])
-for pat in [r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
+uart=adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart')
+print("last UART",uart[-650:],"last console",data[-720:])
+for pat in [r'FilesProbe|dev.modkit.frame|FATAL EXCEPTION|Fatal signal|ANR in |Start proc.*documentsui|AndroidRuntime|instrumentation|out of memory|Watchdog.*KILLING',r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
     lines=[x[:320] for x in data.splitlines() if re.search(pat,x)]
     print("rows",len(lines),pat)
     for line in lines[:18]+lines[max(18,len(lines)-32):]:print(line)
