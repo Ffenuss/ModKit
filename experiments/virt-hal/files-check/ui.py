@@ -1,0 +1,70 @@
+import subprocess as sp, time, re, xml.etree.ElementTree as ET
+def adb(*args):
+    return sp.check_output(['adb',*args],text=True).strip()
+def click(text, fallback=None):
+    for i in range(12):
+        adb('shell','uiautomator','dump','/sdcard/window.xml')
+        rows=list(ET.fromstring(adb('shell','cat','/sdcard/window.xml')).iter('node'))
+        def press(r):
+            x,y,u,v=map(int,re.findall(r'\d+',r.attrib['bounds']))
+            adb('shell','input','tap',str((x+u)//2),str((y+v)//2))
+            print('selected',r.get('text'),flush=True)
+            time.sleep(2)
+        for r in rows:
+            if text.casefold() in r.get('text','').casefold() and (fallback or text=='Downloads' or r.get('class')=='android.widget.Button') and r.get('enabled')=='true':
+                press(r)
+                return
+        if fallback and i==1:
+            for r in rows:
+                if r.get('content-desc') in ('Show roots','Open navigation drawer','Show navigation drawer'):
+                    press(r)
+                    click('Downloads')
+                    break
+        time.sleep(1)
+    raise AssertionError([r.get('text') for r in rows][:24])
+print(adb('install','experiments/virt-hal/fulldisk/Host.apk'))
+for name in ['ModKit-Waves-1.0.apk','Waves-2.0.apk']:
+    adb('push','accepted/'+name,'/sdcard/Download/'+name)
+    adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Download/'+name)
+adb('shell','am','start','-n','dev.modkit.waveshost/.Intake')
+for name in ['ModKit-Waves','Waves-2.0']:
+    click('Выбрать APK')
+    click(name,True)
+click('Подготовить диск')
+adb('shell','uiautomator','dump','/sdcard/status.xml')
+print(adb('shell','cat','/sdcard/status.xml')[:1400])
+assert 'Диск проверен' in adb('shell','cat','/sdcard/status.xml')
+click('Запустить Android')
+start=time.monotonic()
+peak=0
+try:
+    for i in range(230):
+        time.sleep(5)
+        trace=adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')
+        if 'FATAL EXCEPTION' in trace or 'E WavesVM' in trace:raise RuntimeError(trace[-1600:])
+        for line in adb('shell','ps','-A','-o','RSS,NAME').splitlines():
+            if 'libvirtprobe' in line:peak=max(peak,int(line.split()[0]))
+        if 'frame bytes=' in trace:
+            assert 'frame bytes=691215' in trace,trace[-300:]
+            break
+    else:raise TimeoutError()
+finally:
+    print('elapsed',time.monotonic()-start,'peak KiB',peak)
+    print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1800:])
+
+
+def diag():
+    return sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/diag']).decode(errors='replace')
+for i in range(100):
+    time.sleep(10)
+    if 'FILES_FINISHED' in diag():break
+data=diag()
+print(adb('logcat','-d','-s','WavesVM:I')[-2200:])
+for pat in [r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
+    lines=[x[:320] for x in data.splitlines() if re.search(pat,x)]
+    print("rows",len(lines),pat)
+    for line in lines[:18]+lines[max(18,len(lines)-32):]:print(line)
+assert 'WaveProof: DocumentsUI shows both APKs' in data
+assert 'WaveProof: visible PackageInstaller confirmation' in data
+assert 'INSTRUMENTATION_CODE: -1' in data
+assert 'ANR in com.android.systemui' not in data
