@@ -5,6 +5,7 @@ on:
     paths: ['experiments/virt-hal/waves-host/**','.github/workflows/waves-host.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   boot:
     runs-on: ubuntu-24.04
@@ -40,3 +41,23 @@ jobs:
           sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto" >> ../bsp/fstab.virt' ../storage/boot.sh
           bash ../waves-check/prepare.sh
           bash ../waves-host/build.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52424380743
+          artifact-ids: 18104044056
+          merge-multiple: true
+          path: accepted
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          ram-size: 4096M
+          disk-size: 10240M
+          arch: x86_64
+          target: default
+          script: python3 experiments/virt-hal/waves-host/ui.py

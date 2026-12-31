@@ -8,6 +8,7 @@ import android.net.LocalSocket;
 import android.net.LocalSocketAddress;
 import java.io.*;
 import java.nio.file.*;
+import java.nio.file.Path;
 import java.security.*;
 import java.util.concurrent.*;
 import java.util.zip.GZIPInputStream;
@@ -130,7 +131,7 @@ public final class Machine extends Activity {
             if(!new JSONObject(reader.readLine()).has("QMP"))throw new IOException("QMP");
             send("qmp_capabilities",null);
             out.writeByte('C');out.flush();released=true;
-            boolean ready=false;
+            boolean ready=false;boolean firstFrame=false;
             try(RandomAccessFile uart=new RandomAccessFile(log,"r")){
                 while(p.isAlive()){
                     int size=(int)Math.min(131072,uart.length());
@@ -141,7 +142,7 @@ public final class Machine extends Activity {
                         return;
                     }
                     if(!ready&&tail.contains("processing action (sys.boot_completed=1)")){
-                        ready=true;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
+                        android.util.Log.i("WavesVM","guest boot completed");ready=true;status("Откройте «Файлы» → WAVES. Установите менеджер и игру по очереди.");
                     }
                     String e;
                     while((e=events.poll())!=null){
@@ -151,6 +152,7 @@ public final class Machine extends Activity {
                     if(ready){
                         send("screendump",new JSONObject().put("filename",ppm.getPath()));
                         display(ppm);
+                        if(!firstFrame){android.util.Log.i("WavesVM","frame bytes="+ppm.length());firstFrame=true;}
                     }
                     Thread.sleep(ready?300:1200);
                 }
