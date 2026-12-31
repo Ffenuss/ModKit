@@ -14,7 +14,7 @@ features.mkdir(parents=True,exist_ok=True)
 (features/'virt-widgets.xml').write_text('<permissions><feature name="android.software.app_widgets"/></permissions>')
 
 # Only the read-only public transfer device on PCI slot 8.
-fstab=root/'etc/fstab.virt'
+fstab=Path('bsp/fstab.virt')
 assert fstab.is_file(),list(root.glob('**/fstab*'))
 with fstab.open('a') as f:
     print('\n/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto',file=f)
