@@ -57,3 +57,26 @@ pgmajfault 4928
 ```
 
 Дальше нужны раздельные события готовности окна, источника и кнопки, измерения старта процесса и Binder до успешной установки и повторной сверки SHA-256 и подписанта. Независимый вариант — собственный непривилегированный DocumentsProvider с двумя read-only документами, без списка прочих файлов. Требует отдельного транспорта до приложения и проверки его идентичности, не устраняет первичный таймаут встроенного накопителя. Не публиковать тестовую сборку. Реальная установка, возврат разрешения, 20/15 после холодного старта, отсутствие :2 и физический ARM64 не подтверждены.
+
+## Follow-up: 94c5014 / aa3ab29
+
+52940726408 reached PM: suspend entry (s2idle) at 602.676533 and Suspending console(s) at 603.150366 after a session reset. The test now sends a single host power key per observed suspend marker. This does not change Android lock policy. [52944612211](https://github.com/Ffenuss/ModKit/actions/runs/52944612211) still failed with actual SystemUI and Phone ANRs before the foreground readiness check. Do not attribute all failures to FUSE. No installation or successful consent restoration on this revision.
+
+```
+elapsed 781.991118014 peak KiB 2196416
+12-31 10:25:01.667   496  1653 E ActivityManager: ANR in com.android.systemui
+12-31 10:25:15.554   496  1653 E ActivityManager: ANR in com.android.phone
+12-31 10:28:00.516   496  2153 E ActivityManager: ANR in com.android.phone
+12-31 10:28:49.796  2027  2056 I WaveProof: entry focus=false
+cpu  31420 1951 37470 29 92 2828 957 0 0 0
+MemAvailable:     800248 kB
+cpu  32384 2020 39093 29 92 2938 1000 0 0 0
+MemAvailable:     793356 kB
+cpu  33238 2089 40491 29 92 3037 1029 0 0 0
+MemAvailable:     758512 kB
+cpu  34116 2146 41949 29 92 3145 1065 0 0 0
+MemAvailable:     754148 kB
+12-31 10:25:01.667   496  1653 E ActivityManager: Reason: executing service com.android.systemui/.SystemUIService, waited 107305ms
+```
+
+Alternative design: an ordinary nonexported guest intake activity plus a DocumentsProvider exported under android.permission.MANAGE_DOCUMENTS with grantUriPermissions, two fixed read-only IDs and no arbitrary path support. Validate digest before parsing, then package/version/signing cert, expose only approved streams. Require explicit PackageInstaller consent and recheck the installed package. This requires a separately tested authenticated private host transport, not raw device permissions. It cannot fix the internal emulated;0 cold start, UI ANR or scheduler saturation. Next diagnostic: profile a CPU-bound single-vCPU guest on a stable runner against cold and warm userdata with the same Android boot and no extra card, including ANR stacks for the provider main thread. Do not repeat unattended installs until the system is responsive.
