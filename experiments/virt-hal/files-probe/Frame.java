@@ -115,6 +115,20 @@ public final class Frame extends Instrumentation {
     if(!file.getPath().startsWith("/data/app/")||file.length()>4194304||!pin.equals(hash(java.nio.file.Files.readAllBytes(file.toPath()))))throw new SecurityException(id);
     mark("verified "+id+" "+pin);
   }
+  AccessibilityNodeInfo toggle(AccessibilityNodeInfo n,int depth){
+    if(n==null||depth>20||!"com.android.settings".contentEquals(String.valueOf(n.getPackageName())))return null;
+    if(n.isCheckable()&&n.isVisibleToUser())return n;
+    for(int k=0;k<n.getChildCount();k++){
+      AccessibilityNodeInfo t=toggle(n.getChild(k),depth+1);if(t!=null)return t;
+    }
+    return null;
+  }
+  boolean enabled(){
+    AccessibilityNodeInfo t=toggle(ui.getRootInActiveWindow(),0);
+    if(t==null)throw new AssertionError("no checkable source control");
+    mark("source "+t.getClassName()+" checked="+t.isChecked());
+    return t.isChecked();
+  }
   boolean sourceChanged;
   void sourceDialog(){
     // Disposable CI guest only. Require Files attribution and both Android UI stages.
@@ -125,11 +139,19 @@ public final class Frame extends Instrumentation {
     find("Allow from this source");
     find("Files");
     diagnostic(ui.getRootInActiveWindow(),0);
-    click("Allow from this source");
+    if(enabled())throw new AssertionError("unexpected initial permission");
     sourceChanged=true;
+    click("Allow from this source");
     SystemClock.sleep(3000);
     AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-    if(visit(root,"Allow from this source",0)!=null)ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+    if(visit(root,"Allow from this source",0)!=null){
+      SystemClock.sleep(6000);
+      root=ui.getRootInActiveWindow();
+      if(visit(root,"Allow from this source",0)!=null){
+        if(!enabled())throw new AssertionError("source not enabled");
+        click("Navigate up");
+      }
+    }
     target="com.android.packageinstaller";
   }
   public void onStart(){
@@ -170,9 +192,9 @@ public final class Frame extends Instrumentation {
         getContext().startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:com.android.documentsui")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         find("Files");find("Allow from this source");
         if(getContext().getPackageManager().getPackageInfo("com.android.documentsui",0)==null)throw new AssertionError();
-        AccessibilityNodeInfo toggle=find("android.widget.Switch");
-        if(toggle.isChecked())click("Allow from this source");
-        if(find("android.widget.Switch").isChecked())throw new AssertionError("source still on");
+        if(enabled())click("Allow from this source");
+        SystemClock.sleep(3500);
+        if(enabled())throw new AssertionError("source still on");
         mark("Files source off");
       }catch(Throwable failure){Log.e("WaveProof","check Files source",failure);code=Activity.RESULT_CANCELED;}
       finish(code,new Bundle());
