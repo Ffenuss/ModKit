@@ -74,4 +74,6 @@ jobs:
           disk-size: 10240M
           arch: x86_64
           target: default
-          script: python3 experiments/virt-hal/waves-product/ui.py
+          script: |
+            adb shell 'for n in $(seq 1 60); do if test -d /sdcard/Download && test -w /sdcard/Download; then exit 0; fi; sleep 1; done; exit 1'
+            python3 experiments/virt-hal/waves-product/ui.py
