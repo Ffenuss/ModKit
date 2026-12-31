@@ -1,0 +1,24 @@
+name: Portable source audit
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['.github/workflows/portable-source.yml']
+permissions: {}
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -eo pipefail
+          fetch() {
+            curl -fsSL --retry 3 "https://android.googlesource.com/platform/$1/+/refs/tags/android-15.0.0_r1/$2?format=TEXT" | base64 -d > "$3"
+            sha256sum "$3"
+          }
+          fetch frameworks/base services/core/java/com/android/server/StorageManagerService.java sms
+          grep -nE -C5 'isAdoptable|MOUNT_FLAG_VISIBLE_FOR_WRITE' sms
+          fetch system/vold main.cpp vold
+          grep -nE -C5 'adoptable|kAdoptable|encryptable' vold
+          fetch system/core fs_mgr/libfstab/fstab.cpp fstab
+          grep -nE -C3 'encryptable=|IsAdoptable|vold_managed' fstab
+          fetch system/core init/reboot.cpp reboot
+          grep -nE -C3 'UmountStat|shutdown.timeout|shutdown_time_ms' reboot
