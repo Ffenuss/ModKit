@@ -63,7 +63,8 @@ width,height=map(int,adb('shell','wm','size').split()[-1].split('x'))
 from PIL import Image
 import io
 def ocr(tag):
-    raw=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/frame.ppm'])
+    raw=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','no_backup/latest.ppm'])
+    assert len(raw)==691215
     img=Image.open(io.BytesIO(raw))
     img.resize((1080,1920)).save('guest.png')
     result=sp.check_output(['tesseract','guest.png','stdout','--psm','11','tsv'],text=True)
@@ -83,7 +84,13 @@ def touch(x,y):
     scale=min((r-l)/360,(b-t)/640)
     adb('shell','input','tap',str(round((l+r)/2+(x-180)*scale)),str(round((b+t)/2+(y-320)*scale)))
     time.sleep(32)
-ocr("lock")
+def wake():
+    words=ocr('status')
+    if any(w[0]=='inactive' or w[0]=='active.' for w in words):
+        click("Питание")
+        time.sleep(26)
+        ocr('wake')
+wake()
 for k in range(1):
     print('outer screen',width,height)
     adb('shell','input','swipe',str(width//2),str(int(height*.63)),str(width//2),str(int(height*.2)),'640')
@@ -101,7 +108,9 @@ assert re.search(r'4d4b-0001 and state mounted\b',data,re.I),'MediaStore did not
 
 assert re.search(r'type=PUBLIC .*mountFlags=.*VISIBLE_FOR_WRITE',data)
 assert '/storage/4D4B-0001' in data
+wake()
 for attempt in range(3):
+    wake()
     rows=ocr("home")
     files=next((r for r in rows if r[0].lower()=='files'),None)
     if files:break

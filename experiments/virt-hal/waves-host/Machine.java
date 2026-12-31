@@ -175,14 +175,15 @@ public final class Machine extends Activity {
                     String e;
                     while((e=events.poll())!=null){
                         if(e.startsWith("["))send("input-send-event",new JSONObject().put("events",new JSONArray(e)));
-                        else send("send-key",new JSONObject().put("keys",new JSONArray().put(new JSONObject().put("type","qcode").put("data",e))).put("hold-time",e.equals("power")?1500:90));
+                        else send("send-key",new JSONObject().put("keys",new JSONArray().put(new JSONObject().put("type","qcode").put("data",e))).put("hold-time",90));
                     }
                     if(ready){
                         send("screendump",new JSONObject().put("filename",ppm.getPath()));
                         display(ppm);
+                        Files.move(ppm.toPath(),dir.resolve("latest.ppm"),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
                         if(!firstFrame){android.util.Log.i("WavesVM","frame bytes="+ppm.length());firstFrame=true;}
                     }
-                    Thread.sleep(ready?60:1200);
+                    Thread.sleep(ready?175:1200);
                 }
                 throw new IOException("unexpected VM exit");
             }
