@@ -102,6 +102,33 @@ public final class Frame extends Instrumentation {
     SystemClock.sleep(1200);
   }
 
+  boolean advance(AccessibilityNodeInfo node,int depth){
+    if(node==null||depth>17||!target.contentEquals(String.valueOf(node.getPackageName())))return false;
+    if(node.isVisibleToUser()&&node.isScrollable()&&String.valueOf(node.getClassName()).contains("RecyclerView")
+        &&node.getViewIdResourceName()!=null&&node.getViewIdResourceName().endsWith("/dir_list")
+        &&node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))return true;
+    for(int i=0;i<node.getChildCount();i++)if(advance(node.getChild(i),depth+1))return true;
+    return false;
+  }
+  void reveal(){
+    for(int k=0;k<14;k++){
+      AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+      if(visit(root,"WAVES.APK",0)!=null&&visit(root,"MANAGER.APK",0)!=null)return;
+      if(visit(root,"Files on WAVES",0)!=null||visit(root,"WAVES",0)!=null){
+        if(!advance(root,0)){
+          android.util.DisplayMetrics dm=getContext().getResources().getDisplayMetrics();
+          int x=dm.widthPixels/2,h=dm.heightPixels;
+          long t=SystemClock.uptimeMillis();
+          for(int i=0;i<=10;i++){
+            android.view.MotionEvent e=android.view.MotionEvent.obtain(t,SystemClock.uptimeMillis(),i==0?0:i==10?1:2,x,h*(0.8f-0.05f*i),0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            ui.injectInputEvent(e,true);e.recycle();SystemClock.sleep(45);
+          }
+        }
+      }
+      SystemClock.sleep(2500);
+    }
+  }
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
     try{
@@ -117,7 +144,7 @@ public final class Frame extends Instrumentation {
         SystemClock.sleep(1800);
       }
       click("WAVES");
-      find("MANAGER.APK");find("WAVES.APK");
+      reveal();find("MANAGER.APK");find("WAVES.APK");
       mark("DocumentsUI shows both APKs");
       click("MANAGER.APK");
       target="com.android.packageinstaller";
