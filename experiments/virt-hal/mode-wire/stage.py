@@ -57,3 +57,11 @@ s=p.read_text()
 needle='/dev/hvc0 u:object_r:console_device:s0'
 assert s.count(needle)==1
 p.write_text(s.replace(needle,needle+'\n/dev/hvc1 u:object_r:console_device:s0'))
+
+# Avoid launching test instrumentation during second-boot keyguard startup.
+p=base/'files-probe/diag.py'
+s=p.read_text()
+assert s.count('echo FILES_INSTRUMENT;')==1
+p.write_text(s.replace('echo FILES_INSTRUMENT;', 'if [ $$(settings get global boot_count) = 2 ]; then sleep 45; fi; echo FILES_INSTRUMENT;'))
+subprocess.run(['javac','-d','fat',mode/'Lease.java',mode/'LeaseTest.java'],check=True)
+subprocess.run(['java','-ea','-cp','fat','dev.modkit.waveshost.LeaseTest'],check=True)
