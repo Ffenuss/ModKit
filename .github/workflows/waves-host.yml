@@ -27,7 +27,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
-          key: storage-vendor-ad265f11df5bf415a4e4ee132da3fcbafb488fe6
+          key: storage-vendor-01d02804dddc0eb3a232dfe62b2ca215741b36f2
           path: experiments/virt-hal/images/vendor.img
           fail-on-cache-miss: true
       - working-directory: experiments/virt-hal/fulldisk
@@ -35,10 +35,10 @@ jobs:
           echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
           echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
           cp ../../virt-ack/Image .
-          echo '962a0fa39c0dfa7ff9bf5514d7dc6e885999dfd5f178beeef34609c77cccfccd  ../images/vendor.img' | sha256sum -c -
+          echo '4b1189b2484848085aa6dc2cc6cae8582975ba5570c007aa668bbf66644fac3a  ../images/vendor.img' | sha256sum -c -
           cp ../firststage/prepare.py .
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
-          sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto" >> ../bsp/fstab.virt' ../storage/boot.sh
+          sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata" >> ../bsp/fstab.virt' ../storage/boot.sh
           bash ../waves-check/prepare.sh
           sed -i 's@"null,id=tr"@"file,id=tr,path="+new File(getCacheDir(),"diag")@' ../waves-host/Machine.java
           sed -i 's@android:extractNativeLibs@android:debuggable="true" android:extractNativeLibs@' ../waves-host/AndroidManifest.xml
@@ -52,6 +52,8 @@ jobs:
           merge-multiple: true
           path: accepted
       - run: |
+          python3 -m pip install pillow
+          which tesseract || (sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr)
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm

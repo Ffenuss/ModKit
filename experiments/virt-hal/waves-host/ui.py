@@ -60,10 +60,35 @@ def report():
         for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'avc:.*(vold|vfat|mnt_media)|vdb|Keyguard.*(unlock|dismiss|showing)|ExternalStorageService|StorageSession|MediaProvider.*(timed|exception|fail|start)|FUSE.*(error|fail)|vold.*(error|fail)|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-36:]:print(l[:230])
 report()
 width,height=map(int,adb('shell','wm','size').split()[-1].split('x'))
+from PIL import Image
+import io
+def ocr(tag):
+    raw=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/frame.ppm'])
+    img=Image.open(io.BytesIO(raw))
+    img.resize((1080,1920)).save('guest.png')
+    result=sp.check_output(['tesseract','guest.png','stdout','--psm','11','tsv'],text=True)
+    words=[]
+    for line in result.splitlines()[1:]:
+        fields=line.split('\t')
+        if len(fields)==12 and fields[11].strip():
+            x,y,w,h=map(int,fields[6:10])
+            words.append((fields[-1],round((x+w/2)/3),round((y+h/2)/3)))
+    print(tag,words[:40],flush=True)
+    return words
+def touch(x,y):
+    adb('shell','uiautomator','dump','/sdcard/s.xml')
+    root=ET.fromstring(adb('shell','cat','/sdcard/s.xml'))
+    view=next(r for r in root.iter('node') if r.get('class')=='android.widget.ImageView')
+    l,t,r,b=map(int,re.findall(r'\d+',view.get('bounds')))
+    scale=min((r-l)/360,(b-t)/640)
+    adb('shell','input','tap',str(round((l+r)/2+(x-180)*scale)),str(round((b+t)/2+(y-320)*scale)))
+    time.sleep(32)
+ocr("lock")
 for k in range(2):
     print('outer screen',width,height)
     adb('shell','input','swipe',str(width//2),str(int(height*.63)),str(width//2),str(int(height*.2)),'640')
     time.sleep(45)
+    ocr("swipe")
     report()
 time.sleep(50)
 print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1100:])
@@ -73,3 +98,22 @@ assert 'WavesVM : frame bytes=' in adb('logcat','-d','-s','WavesVM:I')
 data=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/diag']).decode(errors='replace')
 for l in [l for l in data.splitlines() if re.search(r'(public:|WAVES|4D4B-0001|Metadata:|StorageSessionController|StorageUserConnection|FUSE.*failed|Unable to start service.*MediaProvider|KeyguardService.*timeout)',l,re.I)][-22:]:print(l[:260])
 assert re.search(r'4d4b-0001 and state mounted\b',data,re.I),'MediaStore did not confirm mounted'
+
+assert re.search(r'type=PUBLIC .*mountFlags=.*VISIBLE_FOR_WRITE',data)
+assert '/storage/4D4B-0001' in data
+for attempt in range(3):
+    rows=ocr("home")
+    files=next((r for r in rows if r[0].lower()=='files'),None)
+    if files:break
+    adb('shell','input','swipe',str(width//2),str(int(height*.66)),str(width//2),str(int(height*.22)),'540')
+    time.sleep(32)
+assert files, "Files launcher not visible"
+touch(*files[1:])
+ocr('files')
+touch(28,52)
+rows=ocr('drawer')
+card=next((r for r in rows if r[0].upper()=='WAVES'),None)
+assert card, "no WAVES root"
+touch(*card[1:])
+rows=ocr('contents')
+assert all(any(n in r[0].upper() for r in rows) for n in ['MANAGER','WAVES.APK']),"both APKs not visible"

@@ -28,7 +28,7 @@ public final class Machine extends Activity {
         dir=getNoBackupFilesDir().toPath();
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(16,96,16,96);
         state=new TextView(this);screen=new ImageView(this);
-        screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        screen.setContentDescription("Экран гостя");screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
         screen.setOnTouchListener((v,e)->{
             if(e.getActionMasked()!=MotionEvent.ACTION_DOWN && e.getActionMasked()!=MotionEvent.ACTION_UP &&
               e.getActionMasked()!=MotionEvent.ACTION_MOVE && e.getActionMasked()!=MotionEvent.ACTION_CANCEL)return true;
@@ -103,8 +103,16 @@ public final class Machine extends Activity {
             status("Загрузка Android…");
             // vold checks FAT and mounts it read-write. Never expose the intake master.
             Path transfer=dir.resolve("public-fat.img");
-            Files.copy(media,transfer,StandardCopyOption.REPLACE_EXISTING);
+            if(!Files.exists(transfer)){
+                File tmp=File.createTempFile("public",".part",getNoBackupFilesDir());
+                try{
+                    Files.copy(media,tmp.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                    try(RandomAccessFile f=new RandomAccessFile(tmp,"rw")){f.getFD().sync();}
+                    Files.move(tmp.toPath(),transfer);
+                }finally{tmp.delete();}
             if(!Intake.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(transfer))).equals("20c4e67e5dd9c93fe50e095f8a3038ac4a9c2509be176893a31ad7b29e4e91c9"))throw new SecurityException("transfer");
+            }
+            if(Files.size(transfer)!=16777216)throw new IOException("media size");
             runVm(raw,rom,transfer,ledger);
         }
     }
