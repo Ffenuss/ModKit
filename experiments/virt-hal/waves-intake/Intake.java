@@ -11,8 +11,7 @@ import java.util.concurrent.*;
 
 public final class Intake extends Activity {
     static final String[] IDS={"dev.modkit.waveskit.control","dev.modkit.waveskit.game"};
-    static final String[] HASH={"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e",
-        "062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab"};
+    static final String[] HASH=Media.SHA;
     static final String CERT="1c66da6be4b40cfa94f56134c514a4f97bd8c6be8a6d84b4877e60846448ca45";
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     TextView report;
@@ -27,7 +26,21 @@ public final class Intake extends Activity {
         choose.setText("Выбрать APK");
         choose.setOnClickListener(v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1));
-        box.addView(report);box.addView(choose);setContentView(box);
+        Button media=new Button(this);
+        media.setText("Подготовить диск установки");
+        media.setOnClickListener(v->{
+            media.setEnabled(false);
+            worker.execute(()->{
+                String result;
+                try{
+                    Media.build(new File(getNoBackupFilesDir(),"waves.img"),file(0),file(1));
+                    result="Диск проверен. В гостевой системе нужно подтвердить установку каждого APK.";
+                }catch(Exception e){result="Проверьте, что выбраны оба исходных APK.";}
+                String message=result;
+                runOnUiThread(()->{media.setEnabled(true);show(message);});
+            });
+        });
+        box.addView(report);box.addView(choose);box.addView(media);setContentView(box);
         show("Выберите отдельно менеджер и игру. Установки и запуска здесь нет.");
     }
     File file(int i){return new File(getNoBackupFilesDir(),IDS[i]+".apk");}
@@ -54,7 +67,7 @@ public final class Intake extends Activity {
                     try(FileOutputStream out=new FileOutputStream(tmp)){
                         byte[] buf=new byte[65536];int size=0,n;
                         while((n=in.read(buf))!=-1){
-                            if(n==0||(size+=n)>32*1024*1024||Thread.currentThread().isInterrupted())throw new IOException();
+                            if(n==0||(size+=n)>4*1024*1024||Thread.currentThread().isInterrupted())throw new IOException();
                             md.update(buf,0,n);out.write(buf,0,n);
                         }
                         out.getFD().sync();
