@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
+      - name: Audit Android 15 session timeout and reset
+        run: |
+          set -eo pipefail
+          for f in StorageManagerService storage/StorageUserConnection storage/StorageSessionController;do
+            curl --retry 3 -fsSL "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/$f.java?format=TEXT" | base64 -d > source.java
+            sha256sum source.java
+            grep -nE -C3 'REMOTE_TIMEOUT|DEFAULT_REMOTE|Failed to mount volume|notifyVolumeStateChanged|H_RESET|Failed to start session|Started resetting' source.java
+          done
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
