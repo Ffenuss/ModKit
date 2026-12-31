@@ -67,10 +67,10 @@ data=diag()
 print(adb('logcat','-d','-s','WavesVM:I')[-2200:])
 uart=adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart')
 print("last UART",uart[-650:],"last console",data[-720:])
-for pat in [r'FilesProbe|dev.modkit.frame|FATAL EXCEPTION|Fatal signal|ANR in |Start proc.*documentsui|AndroidRuntime|instrumentation|out of memory|Watchdog.*KILLING',r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
+for pat in [r'ExternalStorageProvider|Failed to (load|query|open|mount)|DocumentsUI|DirectoryLoader|RootCursor|DirectoryResult|android\.documentsui|[Ee]xception.*(WAVES|4D4B)|StorageSessionController|TimeoutException|^ *[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ ',r'FilesProbe|dev.modkit.frame|FATAL EXCEPTION|Fatal signal|ANR in |Start proc.*documentsui|AndroidRuntime|instrumentation|out of memory|Watchdog.*KILLING',r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
     lines=[x[:320] for x in data.splitlines() if re.search(pat,x)]
     print("rows",len(lines),pat)
-    for line in lines[:65]+lines[max(65,len(lines)-48):]:print(line)
+    for line in lines[:65]+lines[max(65,len(lines)-105):]:print(line)
 assert 'WaveProof: DocumentsUI shows both APKs' in data
 assert 'WaveProof: visible PackageInstaller confirmation' in data
 assert 'INSTRUMENTATION_CODE: -1' in data
