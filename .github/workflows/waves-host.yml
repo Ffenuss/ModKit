@@ -40,6 +40,8 @@ jobs:
           sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
           sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto" >> ../bsp/fstab.virt' ../storage/boot.sh
           bash ../waves-check/prepare.sh
+          sed -i 's@"null,id=tr"@"file,id=tr,path="+new File(getCacheDir(),"diag")@' ../waves-host/Machine.java
+          sed -i 's@android:extractNativeLibs@android:debuggable="true" android:extractNativeLibs@' ../waves-host/AndroidManifest.xml
           bash ../waves-host/build.sh
 
       - uses: actions/download-artifact@v4

@@ -49,3 +49,16 @@ try:
 finally:
     print('elapsed',time.monotonic()-start,'peak KiB',peak)
     print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1800:])
+
+time.sleep(18)
+import pathlib
+def report():
+    for name in ['uart','diag','errors']:
+        data=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/'+name])
+        print(name,len(data))
+        for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'vdb|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-42:]:print(l[:230])
+report()
+adb('shell','input','swipe','535','1550','535','410','460')
+time.sleep(22)
+print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1100:])
+report()
