@@ -2,6 +2,7 @@
 code="""stty -echo; exec 2>/dev/null; echo MODE_READY; game=dev.modkit.waveskit.game; while IFS= read -r challenge; do
 case $challenge in *[!0-9a-f]*|'') exit 1;; esac
 [ ${#challenge} = 32 ] || exit 1
+read stamp unused </proc/uptime
 response=absent
 src=$(cmd package path --user 0 $game </dev/null)
 path=${src#package:}
@@ -20,7 +21,7 @@ if [ x$after = x$src ]; then response=$answer; fi;;
 esac
 fi;;
 esac
-echo MODE1:$challenge:$response
+echo MODE1:$challenge:$stamp:$response
 done"""
 code=code.replace('do\n','do ').replace('then\n','then ').replace('in\n','in ').replace('apk)\n','apk) ').replace(']*)\n',']*) ').replace(';;\n',';; ').replace('\n','; ').replace('do ;','do ').replace('then ;','then ').replace('$path in /','$path in /')
 import subprocess

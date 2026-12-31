@@ -22,7 +22,7 @@ public final class Mode extends ContentProvider {
             Main a=current.get();
             if(a==null||!a.hasWindowFocus()||a.isFinishing()||a.isDestroyed()||
                 !a.getWindow().getDecorView().isShown()||a.mode==null)return "unknown";
-            return a.mode;
+            return a.mode+":"+SystemClock.elapsedRealtime();
         });
         new Handler(Looper.getMainLooper()).post(read);
         String state="unknown";

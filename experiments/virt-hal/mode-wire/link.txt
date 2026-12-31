@@ -30,13 +30,13 @@
                 android.util.Log.i("VMStatus","ready");
                 while(channelActive&&owner.isAlive()&&!guestReady)Thread.sleep(1000);
                 Thread.sleep(150000);
-                String lastCategory="";peer.setSoTimeout(14000);
+                String lastCategory="";peer.setSoTimeout(65000);
                 while(owner.isAlive()&&channelActive){
                     String query=lease.query(SystemClock.elapsedRealtime());
                     output.write((query+"\n").getBytes("US-ASCII"));output.flush();
                     StringBuilder row=new StringBuilder();
                     long start=SystemClock.elapsedRealtime();
-                    while(row.length()<650&&SystemClock.elapsedRealtime()-start<14000){
+                    while(row.length()<650&&SystemClock.elapsedRealtime()-start<65000){
                         int ch=input.read();
                         if(ch<0)throw new EOFException();
                         if(ch==10){
@@ -45,9 +45,10 @@
                         }
                         if(ch!=13)row.append((char)ch);
                     }
-                    String body=row.toString().replaceFirst("^MODE1:[0-9a-f]{32}:","");
+                    String body=row.toString().replaceFirst("^MODE1:[0-9a-f]{32}:[0-9.]+:","");
                     String category=body.matches("absent|identity|background|provider")?body:body.startsWith("Result: Bundle")?"bundle":"invalid";
                     if(!category.equals(lastCategory)){android.util.Log.i("VMStatus","stage "+category+" length="+body.length());lastCategory=category;}
+                    if(body.startsWith("Result: Bundle"))android.util.Log.i("VMStatus","fields="+body.split(":").length+" elapsed="+(SystemClock.elapsedRealtime()-start));
                     String status=lease.answer(row.toString(),SystemClock.elapsedRealtime());
                     android.util.Log.i("VMStatus","reply "+(Lease.UNKNOWN.equals(status)?"unknown":status.equals("Оригинал")?"original":"profile")+" ms="+(SystemClock.elapsedRealtime()-start));
                     Thread.sleep(2200);
