@@ -101,7 +101,11 @@ public final class Machine extends Activity {
             }
             if(ledger.read(0)!=3||!Intake.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(rom))).equals(Pin.ROM))throw new SecurityException("firmware");
             status("Загрузка Android…");
-            runVm(raw,rom,media,ledger);
+            // vold checks FAT and mounts it read-write. Never expose the intake master.
+            Path transfer=dir.resolve("public-fat.img");
+            Files.copy(media,transfer,StandardCopyOption.REPLACE_EXISTING);
+            if(!Intake.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(transfer))).equals("20c4e67e5dd9c93fe50e095f8a3038ac4a9c2509be176893a31ad7b29e4e91c9"))throw new SecurityException("transfer");
+            runVm(raw,rom,transfer,ledger);
         }
     }
     void runVm(Path raw,Path rom,Path media,Indices ledger)throws Exception{
@@ -116,7 +120,7 @@ public final class Machine extends Activity {
             "-device","virtio-serial-pci","-chardev","null,id=tr","-device","virtconsole,chardev=tr",
             "-audiodev","none,id=guest","-device","virtio-sound-pci,audiodev=guest,streams=1,addr=0x6",
             "-device","virtio-keyboard-pci,addr=0x7","-device","virtio-tablet-pci,addr=0x9",
-            "-drive","if=none,file="+media+",format=raw,readonly=on,id=transfer",
+            "-drive","if=none,file="+media+",format=raw,readonly=off,id=transfer",
             "-device","virtio-blk-pci,drive=transfer,addr=0x8",
             "-qmp","unix:"+socket+",server=on,wait=off")
             .directory(dir.toFile()).redirectError(new File(getCacheDir(),"errors")).start();
