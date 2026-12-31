@@ -33,16 +33,18 @@ s=m.read_text().replace('    void status(',(mode/'link.txt').read_text()+'    vo
 s=s.replace('layout.addView(state);','badge=new TextView(this);badge.setText(Lease.UNKNOWN);layout.addView(badge);layout.addView(state);')
 s=s.replace('String socket=new File','String wire=new File(getCacheDir(),"mode-"+java.util.UUID.randomUUID().toString().substring(0,12)).getPath();String socket=new File')
 s=s.replace('"-audiodev",','"-chardev","socket,id=mode,path="+wire+",server=on,wait=off","-device","virtconsole,chardev=mode", "-audiodev",')
-s=s.replace('ready=true;status(', 'ready=true;attachMode(wire,p);status(').replace('finally{running=false;}', 'finally{channelActive=false;lease.clear();running=false;}')
+s=s.replace('released=true;', 'released=true;attachMode(wire,p);').replace('finally{running=false;}', 'finally{channelActive=false;lease.clear();running=false;}')
 s=s.replace('if(e.getActionMasked()!=MotionEvent.ACTION_DOWN','if(e.getActionMasked()==MotionEvent.ACTION_DOWN)lease.clear();if(e.getActionMasked()!=MotionEvent.ACTION_DOWN')
 assert 'attachMode(wire,p)' in s
 edit(m,s)
 ui=prod/'ui.py'
 s=ui.read_text().replace("    data=diag()",'''    statuslog=adb("logcat","-d","-s","VMStatus:I")
     for line in statuslog.splitlines():
-        if "reply unknown" not in line:print(line)
-    data=diag()''').replace("if re.search('shutdown","if re.search('waves-mode|hvc1|shutdown")
+        if 'reply unknown' not in line:print(line)
+    data=diag()''').replace("if re.search('[Ss]hutdown","if re.search('waves-mode|hvc1|virt-storage.rc|avc:.*shell|[Ss]hutdown")
 s=s.replace("    print('power off'", "    print('power off'")
 s=s.replace('ids=set()', 'reports=[];ids=set()').replace('    data=diag()', '    reports.append(statuslog)\n    data=diag()')
 s+='\nfor report in reports: assert "reply original" in report and "reply profile" in report, report[-600:]\n'
 ui.write_text(s)
+p=base/'files-probe/Frame.java'
+p.write_text(p.read_text().replace('SystemClock.sleep(16000);','SystemClock.sleep(34000);'))

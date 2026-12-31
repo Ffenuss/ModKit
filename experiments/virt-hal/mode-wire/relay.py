@@ -1,5 +1,5 @@
 # Only fixed read operations. No guest shell prompt or execution of received text.
-code="""stty -echo; game=dev.modkit.waveskit.game; while IFS= read -r challenge; do
+code="""stty -echo; echo MODE_READY; game=dev.modkit.waveskit.game; while IFS= read -r challenge; do
 case $challenge in *[!0-9a-f]*|'') exit 1;; esac
 [ ${#challenge} = 32 ] || exit 1
 response=unknown

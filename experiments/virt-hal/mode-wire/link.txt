@@ -13,9 +13,23 @@
         new Thread(()->{
             try(LocalSocket peer=new LocalSocket()){
                 peer.connect(new LocalSocketAddress(path,LocalSocketAddress.Namespace.FILESYSTEM));
-                peer.setSoTimeout(14000);
+                peer.setSoTimeout(0);
                 InputStream input=peer.getInputStream();
                 OutputStream output=peer.getOutputStream();
+                android.util.Log.i("VMStatus","socket attached");
+                StringBuilder hello=new StringBuilder();
+                while(owner.isAlive()&&channelActive&&hello.length()<256){
+                    int ch=input.read();
+                    if(ch<0)throw new EOFException();
+                    if(ch==10){
+                        if(hello.toString().equals("MODE_READY"))break;
+                        hello.setLength(0);
+                    }else if(ch!=13)hello.append((char)ch);
+                }
+                if(!hello.toString().equals("MODE_READY"))throw new IOException("handshake");
+                android.util.Log.i("VMStatus","ready");
+                Thread.sleep(90000);
+                peer.setSoTimeout(14000);
                 while(owner.isAlive()&&channelActive){
                     String query=lease.query(SystemClock.elapsedRealtime());
                     output.write((query+"\n").getBytes("US-ASCII"));output.flush();
@@ -34,7 +48,7 @@
                     android.util.Log.i("VMStatus","reply "+(Lease.UNKNOWN.equals(status)?"unknown":status.equals("Оригинал")?"original":"profile")+" ms="+(SystemClock.elapsedRealtime()-start));
                     Thread.sleep(2200);
                 }
-            }catch(Exception e){android.util.Log.w("VMStatus","closed "+e.getClass().getSimpleName());}
+            }catch(Exception e){android.util.Log.w("VMStatus","closed "+e.getClass().getSimpleName()+" "+e.getMessage());}
             finally{lease.clear();channelActive=false;}
         },"mode").start();
     }
