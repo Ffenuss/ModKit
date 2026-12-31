@@ -68,7 +68,9 @@ jobs:
           cp -r waves-src/experiments/waves-kit/kit accepted
           python3 experiments/virt-hal/mode-wire/stage.py
           cd experiments/virt-hal
+          cp bsp/fstab.virt "$RUNNER_TEMP/original.fstab"
           bash files-probe/package.sh
+          cp "$RUNNER_TEMP/original.fstab" bsp/fstab.virt
           sha256sum images/vendor.img
       - working-directory: experiments/virt-hal/fulldisk
         run: |
