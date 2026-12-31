@@ -37,9 +37,11 @@ assert 'Диск проверен' in adb('shell','cat','/sdcard/status.xml')
 click('Запустить Android')
 start=time.monotonic()
 peak=0
+print("host ABI",adb("shell","getprop","ro.product.cpu.abi"))
 try:
     for i in range(230):
         time.sleep(5)
+        if i%12==0: print("host process sample",round(time.monotonic()-start),[row for row in adb("shell","ps","-A","-o","PID,RSS,TIME,NAME").splitlines() if "libvirtprobe" in row],flush=True)
         trace=adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')
         if 'FATAL EXCEPTION' in trace or 'E WavesVM' in trace:raise RuntimeError(trace[-1600:])
         for line in adb('shell','ps','-A','-o','RSS,NAME').splitlines():
@@ -77,7 +79,7 @@ uart=adb('exec-out','run-as','dev.modkit.waveshost','cat','cache/uart')
 for line in uart.splitlines():
     if re.search('pciehp|vdb|08.0:|virtio_blk|avc:.*(vold|storage|fuse)',line):print(line[:230])
 print("last UART",uart[-650:],"last console",data[-720:])
-for pat in [r'MediaProvider:|Start proc .*providers.media|Scheduling reset|[Cc]onnected. User|failed to start session|avc:.*(vold|fuse|mediaprovider)|StorageUserConnection|[Ee]xternalStorageServiceImpl|resetting external|[WFE] vold|4D4B|[Tt]imeoutException',r'ExternalStorageProvider|Failed to (load|query|open|mount)|DocumentsUI|DirectoryLoader|RootCursor|DirectoryResult|android\.documentsui|[Ee]xception.*(WAVES|4D4B)|StorageSessionController|TimeoutException|^ *[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ ',r'FilesProbe|dev.modkit.frame|FATAL EXCEPTION|Fatal signal|ANR in |Start proc.*documentsui|AndroidRuntime|instrumentation|out of memory|Watchdog.*KILLING',r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
+for pat in [r'ANR in |Reason: ContentProvider|Watchdog.*KILLING|binder.*starved|slow binder|^ +[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ ',r'MediaProvider:|Start proc .*providers.media|Scheduling reset|[Cc]onnected. User|failed to start session|avc:.*(vold|fuse|mediaprovider)|StorageUserConnection|[Ee]xternalStorageServiceImpl|resetting external|[WFE] vold|4D4B|[Tt]imeoutException',r'ExternalStorageProvider|Failed to (load|query|open|mount)|DocumentsUI|DirectoryLoader|RootCursor|DirectoryResult|android\.documentsui|[Ee]xception.*(WAVES|4D4B)|StorageSessionController|TimeoutException|^ *[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ +[0-9]+ ',r'FilesProbe|dev.modkit.frame|FATAL EXCEPTION|Fatal signal|ANR in |Start proc.*documentsui|AndroidRuntime|instrumentation|out of memory|Watchdog.*KILLING',r'FILES_|WaveProof:|INSTRUMENTATION_|mCurrentFocus',r'^cpu |MemAvailable|Dirty:|pgmajfault|pswpout| vda |^[0-9.]+ [0-9.]+ ',r'ANR in |Reason: |[WFE] InputDispatcher|KeyguardService.*(time|slow)|Binder.*slow|binder.*starved|input dispatching timed out',r'CPU usage from|% TOTAL:|% .*systemui:|pressure/(cpu|memory|io)|Load:|[Ss]low operation|slow dispatch',r'public:254|/storage/4D4B|VISIBLE_FOR_WRITE|4d4b-0001 and state|ExternalStorageService.*(timeout|fail)']:
     lines=[x[:320] for x in data.splitlines() if re.search(pat,x)]
     print("rows",len(lines),pat)
     for line in lines[:65]+lines[max(65,len(lines)-105):]:print(line)

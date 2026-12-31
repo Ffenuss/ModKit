@@ -15,7 +15,7 @@ public final class Intake extends Activity {
     static final String CERT="1c66da6be4b40cfa94f56134c514a4f97bd8c6be8a6d84b4877e60846448ca45";
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     TextView report;
-    Button choose;
+    Button choose,media,boot;
     public void onCreate(Bundle b){
         super.onCreate(b);
         LinearLayout box=new LinearLayout(this);
@@ -26,7 +26,7 @@ public final class Intake extends Activity {
         choose.setText("Выбрать APK");
         choose.setOnClickListener(v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1));
-        Button media=new Button(this);
+        media=new Button(this);
         media.setText("Подготовить диск установки");
         media.setOnClickListener(v->{
             media.setEnabled(false);
@@ -40,7 +40,7 @@ public final class Intake extends Activity {
                 runOnUiThread(()->{media.setEnabled(true);show(message);});
             });
         });
-        box.addView(report);box.addView(choose);box.addView(media);Button boot=new Button(this);boot.setText("Запустить Android");
+        box.addView(report);box.addView(choose);box.addView(media);boot=new Button(this);boot.setText("Запустить Android");
         boot.setOnClickListener(v->{
             if(!new File(getNoBackupFilesDir(),"waves.img").isFile()){show("Сначала подготовьте диск установки.");return;}
             startActivity(new Intent(this,Machine.class));
@@ -52,6 +52,11 @@ public final class Intake extends Activity {
     void show(String msg){
         report.setText(msg+"\nМенеджер 1.0 "+(file(0).exists()?"сохранён":"ожидается")+
             "\nВолны 2.0 "+(file(1).exists()?"сохранены":"ожидаются"));
+        boolean pair=file(0).isFile()&&file(1).isFile();
+        boolean prepared=pair&&new File(getNoBackupFilesDir(),"waves.img").length()==16777216;
+        choose.setVisibility(pair?8:0);
+        media.setVisibility(pair&&!prepared?0:8);
+        boot.setVisibility(prepared?0:8);
         choose.setEnabled(true);
     }
     static String hex(byte[] bytes){

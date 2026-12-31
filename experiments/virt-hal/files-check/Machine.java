@@ -131,7 +131,7 @@ public final class Machine extends Activity {
         File log=new File(getCacheDir(),"uart"),ppm=new File(getCacheDir(),"frame.ppm");
         String socket=new File(getCacheDir(),"qmp").getPath();
         java.lang.Process p=new ProcessBuilder(getApplicationInfo().nativeLibraryDir+"/libvirtprobe.so",
-            "-machine","virt,secure=on,virtualization=on,gic-version=2","-cpu","cortex-a57","-m","1536","-smp","1",
+            "-machine","virt,secure=on,virtualization=on,gic-version=2","-cpu","cortex-a76","-accel","tcg,thread=multi,tb-size=256","-m","1536","-smp","1",
             "-nodefaults","-display","none","-monitor","none","-no-reboot",
             "-serial","file:"+log,"-serial","stdio","-bios",rom.toString(),
             "-drive","if=none,file="+raw+",format=raw,id=d","-device","virtio-blk-pci,drive=d",
