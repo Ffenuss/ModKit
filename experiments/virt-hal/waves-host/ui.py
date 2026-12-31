@@ -57,7 +57,7 @@ def report():
         data=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/'+name])
         print(name,len(data))
         if name=="errors":print(data[:280])
-        for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'avc:.*(vold|vfat|mnt_media)|vdb|Keyguard.*(unlock|dismiss|showing)|ExternalStorageService|StorageSession|MediaProvider.*(timed|exception|fail|start)|FUSE.*(error|fail)|vold.*(error|fail)|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-36:]:print(l[:230])
+        for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'InputReader|InputDispatcher|[Tt]ablet|[Vv]irtio.*[Kk]eyboard|ActivityTaskManager: START|avc:.*(vold|vfat|mnt_media)|vdb|Keyguard.*(unlock|dismiss|showing)|ExternalStorageService|StorageSession|MediaProvider.*(timed|exception|fail|start)|FUSE.*(error|fail)|vold.*(error|fail)|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-36:]:print(l[:230])
 report()
 width,height=map(int,adb('shell','wm','size').split()[-1].split('x'))
 from PIL import Image
@@ -84,7 +84,7 @@ def touch(x,y):
     adb('shell','input','tap',str(round((l+r)/2+(x-180)*scale)),str(round((b+t)/2+(y-320)*scale)))
     time.sleep(32)
 ocr("lock")
-for k in range(2):
+for k in range(1):
     print('outer screen',width,height)
     adb('shell','input','swipe',str(width//2),str(int(height*.63)),str(width//2),str(int(height*.2)),'640')
     time.sleep(45)
@@ -105,8 +105,16 @@ for attempt in range(3):
     rows=ocr("home")
     files=next((r for r in rows if r[0].lower()=='files'),None)
     if files:break
-    adb('shell','input','swipe',str(width//2),str(int(height*.66)),str(width//2),str(int(height*.22)),'540')
+    if attempt==0:
+        click('Поиск')
+    elif attempt==1:
+        for letter in 'FILES':
+            adb('shell','input','keyevent','KEYCODE_'+letter)
+            time.sleep(1)
+    else:
+        report()
     time.sleep(32)
+rows=ocr('home end')
 assert files, "Files launcher not visible"
 touch(*files[1:])
 ocr('files')

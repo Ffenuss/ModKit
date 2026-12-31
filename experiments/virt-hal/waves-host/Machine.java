@@ -43,16 +43,27 @@ public final class Machine extends Activity {
             return true;
         });
         layout.addView(state);layout.addView(screen,new LinearLayout.LayoutParams(-1,0,1));
-        for(String label:new String[]{"Питание","Назад","Домой"}){
-            Button key=new Button(this);key.setText(label);
-            key.setOnClickListener(v->events.offer(label.equals("Питание")?"power":label.equals("Назад")?"esc":"home"));
-            layout.addView(key);
+        LinearLayout controls=new LinearLayout(this);
+        for(String label:new String[]{"Питание","Назад","Домой","Поиск"}){
+            Button key=new Button(this);key.setText(label);key.setTextSize(10);key.setPadding(0,0,0,0);
+            key.setOnClickListener(v->events.offer(label.equals("Питание")?"power":label.equals("Назад")?"esc":label.equals("Поиск")?"meta_l":"home"));
+            controls.addView(key,new LinearLayout.LayoutParams(0,-2,1));
         }
+        layout.addView(controls);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(layout);
         new Thread(()->{try{boot();status("Гость выключен");}catch(Exception e){
             android.util.Log.e("WavesVM","boot",e);status("Остановка: "+e.getClass().getSimpleName()+" · диск сохранён");
         }finally{running=false;}}).start();
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        int code=e.getKeyCode();
+        String key=code>=KeyEvent.KEYCODE_A && code<=KeyEvent.KEYCODE_Z?String.valueOf((char)('a'+code-KeyEvent.KEYCODE_A)):
+            code==KeyEvent.KEYCODE_ENTER?"ret":code==KeyEvent.KEYCODE_DPAD_DOWN?"down":
+            code==KeyEvent.KEYCODE_DPAD_UP?"up":code==KeyEvent.KEYCODE_TAB?"tab":null;
+        if(key==null||!running)return super.dispatchKeyEvent(e);
+        if(e.getAction()==KeyEvent.ACTION_DOWN)events.offer(key);
+        return true;
     }
     @Override public void onBackPressed(){if(!running)super.onBackPressed();else status("Сначала выключите Android через меню питания гостя");}
     void send(String op,JSONObject args)throws Exception{
@@ -171,7 +182,7 @@ public final class Machine extends Activity {
                         display(ppm);
                         if(!firstFrame){android.util.Log.i("WavesVM","frame bytes="+ppm.length());firstFrame=true;}
                     }
-                    Thread.sleep(ready?300:1200);
+                    Thread.sleep(ready?60:1200);
                 }
                 throw new IOException("unexpected VM exit");
             }
