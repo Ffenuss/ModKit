@@ -1,23 +1,28 @@
 # Only fixed read operations. No guest shell prompt or execution of received text.
-code="""stty -echo; echo MODE_READY; game=dev.modkit.waveskit.game; while IFS= read -r challenge; do
+code="""stty -echo; exec 2>/dev/null; echo MODE_READY; game=dev.modkit.waveskit.game; while IFS= read -r challenge; do
 case $challenge in *[!0-9a-f]*|'') exit 1;; esac
 [ ${#challenge} = 32 ] || exit 1
-response=unknown
-if pidof $game >/dev/null; then
-src=$(cmd package path --user 0 $game)
+response=absent
+src=$(cmd package path --user 0 $game </dev/null)
 path=${src#package:}
 case $path in /data/app/*/base.apk)
+response=identity
 before=$(sha256sum $path)
 if [ ${before%% *} = GAME_PIN ]; then
+response=background
+uid=$(cmd package list packages -U --user 0 $game </dev/null | sed -n 's/^package:dev[.]modkit[.]waveskit[.]game uid://p')
+state=$(cmd activity get-uid-state $uid </dev/null)
+case $state in 2|2[!0-9]*)
+response=provider
 answer=$(content call --uri content://dev.modkit.waveskit.game.mode --method read1 --arg $challenge --user 0 </dev/null)
-after=$(cmd package path --user 0 $game)
-if [ x$after = x$src ]; then response=$answer; fi
+after=$(cmd package path --user 0 $game </dev/null)
+if [ x$after = x$src ]; then response=$answer; fi;;
+esac
 fi;;
 esac
-fi
 echo MODE1:$challenge:$response
 done"""
-code=code.replace('do\n','do ').replace('then\n','then ').replace('in\n','in ').replace('apk)\n','apk) ').replace(';;\n',';; ').replace('\n','; ').replace('do ;','do ').replace('then ;','then ').replace('$path in /','$path in /')
+code=code.replace('do\n','do ').replace('then\n','then ').replace('in\n','in ').replace('apk)\n','apk) ').replace(']*)\n',']*) ').replace(';;\n',';; ').replace('\n','; ').replace('do ;','do ').replace('then ;','then ').replace('$path in /','$path in /')
 import subprocess
 subprocess.run(['bash','-n','-c',code],check=True)
 with rcfile.open('a') as f:
