@@ -13,10 +13,10 @@ features=root/'etc/permissions'
 features.mkdir(parents=True,exist_ok=True)
 (features/'virt-widgets.xml').write_text('<permissions><feature name="android.software.app_widgets"/></permissions>')
 
-# Only the read-only public transfer device on PCI slot 8.
+# Only the persistent transport disk (remains public unless reformatted by the user) on PCI slot 8.
 fstab=Path('bsp/fstab.virt')
 assert fstab.is_file(),list(root.glob('**/fstab*'))
 with fstab.open('a') as f:
-    print('\n/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto',file=f)
+    print('\n/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata',file=f)
 for apk in ['Frame','Manager','Waves']:
     assert not (root/'app'/apk).exists()
