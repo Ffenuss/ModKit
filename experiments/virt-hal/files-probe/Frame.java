@@ -102,32 +102,18 @@ public final class Frame extends Instrumentation {
     SystemClock.sleep(1200);
   }
 
-  boolean advance(AccessibilityNodeInfo node,int depth){
-    if(node==null||depth>17||!target.contentEquals(String.valueOf(node.getPackageName())))return false;
-    if(node.isVisibleToUser()&&node.isScrollable()&&String.valueOf(node.getClassName()).contains("RecyclerView")
-        &&node.getViewIdResourceName()!=null&&node.getViewIdResourceName().endsWith("/dir_list")
-        &&node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))return true;
-    for(int i=0;i<node.getChildCount();i++)if(advance(node.getChild(i),depth+1))return true;
-    return false;
+  String hash(byte[] bytes)throws Exception{
+    StringBuilder result=new StringBuilder();
+    for(byte b:java.security.MessageDigest.getInstance("SHA-256").digest(bytes))result.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+    return result.toString();
   }
-  void reveal(){
-    for(int k=0;k<14;k++){
-      AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-      if(visit(root,"WAVES.APK",0)!=null&&visit(root,"MANAGER.APK",0)!=null)return;
-      if(visit(root,"Files on WAVES",0)!=null||visit(root,"WAVES",0)!=null){
-        if(!advance(root,0)){
-          android.util.DisplayMetrics dm=getContext().getResources().getDisplayMetrics();
-          int x=dm.widthPixels/2,h=dm.heightPixels;
-          long t=SystemClock.uptimeMillis();
-          for(int i=0;i<=10;i++){
-            android.view.MotionEvent e=android.view.MotionEvent.obtain(t,SystemClock.uptimeMillis(),i==0?0:i==10?1:2,x,h*(0.8f-0.05f*i),0);
-            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-            ui.injectInputEvent(e,true);e.recycle();SystemClock.sleep(45);
-          }
-        }
-      }
-      SystemClock.sleep(2500);
-    }
+  void verify(String id,int version,String pin)throws Exception{
+    android.content.pm.PackageInfo p=getContext().getPackageManager().getPackageInfo(id,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+    android.content.pm.Signature[] signers=p.signingInfo.getApkContentsSigners();
+    if(p.getLongVersionCode()!=version||signers.length!=1||!"1c66da6be4b40cfa94f56134c514a4f97bd8c6be8a6d84b4877e60846448ca45".equals(hash(signers[0].toByteArray())))throw new SecurityException(id);
+    java.io.File file=new java.io.File(p.applicationInfo.sourceDir);
+    if(!file.getPath().startsWith("/data/app/")||file.length()>4194304||!pin.equals(hash(java.nio.file.Files.readAllBytes(file.toPath()))))throw new SecurityException(id);
+    mark("verified "+id+" "+pin);
   }
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
@@ -144,7 +130,7 @@ public final class Frame extends Instrumentation {
         SystemClock.sleep(1800);
       }
       click("WAVES");
-      reveal();find("MANAGER.APK");find("WAVES.APK");
+      click("APKS");find("MANAGER.APK");find("WAVES.APK");
       mark("DocumentsUI shows both APKs");
       click("MANAGER.APK");
       target="com.android.packageinstaller";
@@ -152,6 +138,12 @@ public final class Frame extends Instrumentation {
       diagnostic(ui.getRootInActiveWindow(),0);
       find("Install");
       mark("visible PackageInstaller confirmation");
+      click("Install");
+      click("Done");
+      verify(c,1,"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e");
+      target="com.android.documentsui";click("WAVES.APK");
+      target="com.android.packageinstaller";find("Install");mark("game confirmation");click("Install");click("Done");
+      verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
       code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
     finally{finish(code,new Bundle());}
