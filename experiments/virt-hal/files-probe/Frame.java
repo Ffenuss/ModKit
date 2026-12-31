@@ -139,6 +139,34 @@ public final class Frame extends Instrumentation {
     }
     throw new AssertionError("PackageInstaller did not show an actionable window");
   }
+  void result(String id) throws Exception {
+    long start=SystemClock.elapsedRealtime();
+    String last="";
+    while(SystemClock.elapsedRealtime()-start<150000){
+      AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+      String pkg=root==null?"none":String.valueOf(root.getPackageName());
+      boolean installed=false;
+      try{
+        getContext().getPackageManager().getPackageInfo(id,0);
+        installed=true;
+      }catch(android.content.pm.PackageManager.NameNotFoundException absent){}
+      String status=pkg+" installed="+installed+" interactive="+getContext().getSystemService(android.os.PowerManager.class).isInteractive();
+      if(!last.equals(status)){
+        mark("result "+id+" "+status+" ms="+(SystemClock.elapsedRealtime()-start));
+        last=status;
+        if(target.equals(pkg))diagnostic(root,0);
+      }
+      if(installed && "com.android.documentsui".equals(pkg))return;
+      if(visit(root,"Done",0)!=null){
+        diagnostic(root,0);
+        if(!installed)throw new AssertionError("installer finished without "+id);
+        click("Done");return;
+      }
+      SystemClock.sleep(2000);
+    }
+    diagnostic(ui.getRootInActiveWindow(),0);
+    throw new AssertionError("unresolved install "+id+" "+last);
+  }
   boolean sourceChanged;
   void sourceDialog(){
     // Disposable CI guest only. Require Files attribution and both Android UI stages.
@@ -189,10 +217,10 @@ public final class Frame extends Instrumentation {
       find("Install");
       mark("visible PackageInstaller confirmation");
       click("Install");
-      installerReady();click("Done");
+      result(c);
       verify(c,1,"fbe045b4c4cfe7b575aa8d467118fffa9a81af893cc3223ed1184791f6c07f6e");
       target="com.android.documentsui";click("WAVES.APK");
-      target="com.android.packageinstaller";installerReady();find("Install");mark("game confirmation");click("Install");click("Done");
+      target="com.android.packageinstaller";installerReady();find("Install");mark("game confirmation");click("Install");result(g);
       verify(g,2,"062f06ea3be4e942bb0a26d5c1059a55270a44b68cee19c5b708c77d85dfa5ab");
       code=Activity.RESULT_OK;
     }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
