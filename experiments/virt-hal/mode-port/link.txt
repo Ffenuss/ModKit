@@ -1,0 +1,47 @@
+    final Lease lease=new Lease();
+    TextView badge;
+    volatile boolean channelActive, guestReady;
+    void attachMode(String path,java.lang.Process owner){
+        channelActive=true;
+        Runnable update=new Runnable(){
+            public void run(){
+                badge.setText(channelActive&&owner.isAlive()?lease.state(SystemClock.elapsedRealtime()):Lease.UNKNOWN);
+                if(channelActive&&owner.isAlive())badge.postDelayed(this,300);
+            }
+        };
+        badge.post(update);
+        new Thread(()->{
+            try(LocalSocket peer=new LocalSocket()){
+                peer.connect(new LocalSocketAddress(path,LocalSocketAddress.Namespace.FILESYSTEM));
+                peer.setSoTimeout(0);
+                InputStream input=peer.getInputStream();
+                OutputStream output=peer.getOutputStream();
+                android.util.Log.i("VMStatus","socket attached");
+                String lastCategory="";
+                peer.setSoTimeout(3500);
+                while(owner.isAlive()&&channelActive){
+                    String query=lease.query(SystemClock.elapsedRealtime());
+                    output.write((query+"\n").getBytes("US-ASCII"));output.flush();
+                    StringBuilder row=new StringBuilder();
+                    long start=SystemClock.elapsedRealtime();
+                    while(row.length()<650&&SystemClock.elapsedRealtime()-start<3500){
+                        int ch;try{ch=input.read();}catch(IOException stalled){lease.clear();break;}
+                        if(ch<0)throw new EOFException();
+                        if(ch==10){
+                            if(row.toString().equals(query)||row.length()==0){row.setLength(0);continue;}
+                            break;
+                        }
+                        if(ch!=13)row.append((char)ch);
+                    }
+                    String body=row.toString().replaceFirst("^MODE1:[0-9a-f]{32}:[0-9.]+:","");
+                    String category=body.matches("absent|identity|background|provider")?body:body.startsWith("Result: Bundle")?"bundle":"invalid";
+                    if(!category.equals(lastCategory)){android.util.Log.i("VMStatus","stage "+category+" length="+body.length());lastCategory=category;}
+                    if(body.startsWith("Result: Bundle"))android.util.Log.i("VMStatus","fields="+body.split(":").length+" elapsed="+(SystemClock.elapsedRealtime()-start));
+                    String status=lease.answer(row.toString(),SystemClock.elapsedRealtime());
+                    android.util.Log.i("VMStatus","reply "+(Lease.UNKNOWN.equals(status)?"unknown":status.equals("Оригинал")?"original":"profile")+" ms="+(SystemClock.elapsedRealtime()-start));
+                    Thread.sleep(600);
+                }
+            }catch(Exception e){android.util.Log.w("VMStatus","closed "+e.getClass().getSimpleName()+" "+e.getMessage());}
+            finally{lease.clear();channelActive=false;}
+        },"mode").start();
+    }

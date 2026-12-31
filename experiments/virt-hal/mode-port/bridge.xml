@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.bridge" android:versionCode="1">
+<uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+<queries><package android:name="dev.modkit.waveskit.game"/></queries>
+<uses-permission android:name="dev.modkit.waveskit.game.SELECT"/>
+<permission android:name="dev.modkit.bridge.BIND" android:protectionLevel="signature"/>
+<application android:allowBackup="false" android:label="Режим Волн">
+<service android:name=".Bridge" android:permission="dev.modkit.bridge.BIND" android:exported="true"/>
+</application></manifest>
