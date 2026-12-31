@@ -50,15 +50,26 @@ finally:
     print('elapsed',time.monotonic()-start,'peak KiB',peak)
     print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1800:])
 
-time.sleep(18)
+time.sleep(85)
 import pathlib
 def report():
     for name in ['uart','diag','errors']:
         data=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/'+name])
         print(name,len(data))
-        for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'vdb|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-42:]:print(l[:230])
+        if name=="errors":print(data[:280])
+        for l in [r for r in data.decode(errors='replace').splitlines() if re.search(r'vdb|Keyguard.*(unlock|dismiss|showing)|ExternalStorageService|StorageSession|MediaProvider.*(timed|exception|fail|start)|FUSE.*(error|fail)|vold.*(error|fail)|:08.0/|vfat|FAT-fs|sdcardfs|vold.*(disk|mount|volume|public|fsck)|[Ff]ailed to mount|StorageManagerService.*(volume|disk)|fsck_msdos|voldmanaged|No filesystem|android.intent.action.MAIN.*HOME|No home screen|no launcher|PackageInstaller.*not found|DocumentsUI.*not found',r,re.I)][-36:]:print(l[:230])
 report()
-adb('shell','input','swipe','535','1550','535','410','460')
-time.sleep(22)
+width,height=map(int,adb('shell','wm','size').split()[-1].split('x'))
+for k in range(2):
+    print('outer screen',width,height)
+    adb('shell','input','swipe',str(width//2),str(int(height*.63)),str(width//2),str(int(height*.2)),'640')
+    time.sleep(45)
+    report()
+time.sleep(50)
 print(adb('logcat','-d','-s','WavesVM:I','AndroidRuntime:E')[-1100:])
 report()
+
+assert 'WavesVM : frame bytes=' in adb('logcat','-d','-s','WavesVM:I')
+data=sp.check_output(['adb','exec-out','run-as','dev.modkit.waveshost','cat','cache/diag']).decode(errors='replace')
+for l in [l for l in data.splitlines() if re.search(r'(public:|WAVES|4D4B-0001|Metadata:|StorageSessionController|StorageUserConnection|FUSE.*failed|Unable to start service.*MediaProvider|KeyguardService.*timeout)',l,re.I)][-22:]:print(l[:260])
+assert re.search(r'/mnt/media_rw/4D4B-0001|/storage/4D4B-0001',data,re.I),'no public path observed'
