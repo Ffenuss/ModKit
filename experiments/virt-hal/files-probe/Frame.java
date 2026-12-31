@@ -105,9 +105,10 @@ public final class Frame extends Instrumentation {
   public void onStart(){
     int code=Activity.RESULT_CANCELED;
     try{
-      ui=getUiAutomation();
+      mark("instrumentation entered");
       target="com.android.documentsui";
       prepareDisplay();
+      ui=getUiAutomation();mark("automation ready");
       for(int k=0;k<45;k++){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
         if(visit(root,"WAVES",0)!=null)break;
@@ -125,7 +126,7 @@ public final class Frame extends Instrumentation {
       find("Install");
       mark("visible PackageInstaller confirmation");
       code=Activity.RESULT_OK;
-    }catch(Throwable e){Log.e("WaveProof","failed",e);diagnostic(ui.getRootInActiveWindow(),0);}
+    }catch(Throwable e){Log.e("WaveProof","failed",e);if(ui!=null)diagnostic(ui.getRootInActiveWindow(),0);}
     finally{finish(code,new Bundle());}
   }
 }
