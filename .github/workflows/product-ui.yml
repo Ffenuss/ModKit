@@ -1,0 +1,77 @@
+name: Files guest product
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/waves-product/**','.github/workflows/product-ui.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Audit Android 15 session timeout and reset
+        run: |
+          set -eo pipefail
+          for f in StorageManagerService storage/StorageUserConnection storage/StorageSessionController;do
+            curl --retry 3 -fsSL "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/$f.java?format=TEXT" | base64 -d > source.java
+            sha256sum source.java
+            grep -nE -C3 'REMOTE_TIMEOUT|DEFAULT_REMOTE|Failed to mount volume|notifyVolumeStateChanged|H_RESET|Failed to start session|Started resetting' source.java
+          done
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash -n experiments/virt-hal/waves-check/check.sh
+      - uses: actions/cache/restore@v4
+        with:
+          key: heap-ack-89d69c39db753648da572992c304bb616e79e4ab
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: files-vendor-7d070299367f80b627c0162ecdd5f05bd3f05f91
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - working-directory: experiments/virt-hal/fulldisk
+        run: |
+          echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
+          echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
+          cp ../../virt-ack/Image .
+          echo 'eeda9969e9ebb17e2cb0dc1143f6ffe1ca314396e789286448617b47a27bae0b  ../images/vendor.img' | sha256sum -c -
+          cp ../firststage/prepare.py .
+          python3 ../files-check/shutdown.py
+          sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
+          sed -i '/^bash build.sh/i echo "/devices/platform/4010000000.pcie/pci0000:00/0000:00:08.0/* auto auto defaults voldmanaged=waves:auto,encryptable=userdata" >> ../bsp/fstab.virt' ../storage/boot.sh
+          sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7 drm.debug=0/' ../waves-check/prepare.sh
+          bash ../waves-check/prepare.sh
+          sed -i 's@android:extractNativeLibs@android:debuggable="true" android:extractNativeLibs@' ../waves-host/AndroidManifest.xml
+          sed -i 's@"null,id=tr"@"file,id=tr,path="+new File(getCacheDir(),"diag")@' ../waves-product/Machine.java
+          bash ../waves-product/build.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52424380743
+          artifact-ids: 18104044056
+          merge-multiple: true
+          path: accepted
+      - run: |
+          python3 -m pip install pillow
+          which tesseract || (sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          ram-size: 4096M
+          disk-size: 10240M
+          arch: x86_64
+          target: default
+          script: python3 experiments/virt-hal/waves-product/ui.py
