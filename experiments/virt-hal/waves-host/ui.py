@@ -76,7 +76,8 @@ def ocr(tag):
         if len(fields)==12 and fields[11].strip():
             x,y,w,h=map(int,fields[6:10])
             words.append((fields[-1],round((x+w/2)/3),round((y+h/2)/3)))
-    print(tag,words[:40],flush=True)
+    import hashlib
+    print(tag,words[:40],hashlib.sha256(raw).hexdigest(),round(time.monotonic()-start,2),flush=True)
     return words
 def touch(x,y):
     adb('shell','uiautomator','dump','/sdcard/s.xml')
@@ -111,6 +112,7 @@ assert re.search(r'4d4b-0001 and state mounted\b',data,re.I),'MediaStore did not
 assert re.search(r'type=PUBLIC .*mountFlags=.*VISIBLE_FOR_WRITE',data)
 assert '/storage/4D4B-0001' in data
 wake()
+print('visible disk',re.findall('type=PUBLIC .*mountFlags=.*VISIBLE_FOR_WRITE.*',data)[-1])
 for attempt in range(3):
     wake()
     rows=ocr("home")
