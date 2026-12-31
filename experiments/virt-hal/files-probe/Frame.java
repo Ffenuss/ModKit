@@ -167,6 +167,18 @@ public final class Frame extends Instrumentation {
     diagnostic(ui.getRootInActiveWindow(),0);
     throw new AssertionError("unresolved install "+id+" "+last);
   }
+  void awaitSourceWindow(){
+    long start=SystemClock.elapsedRealtime();
+    do{
+      AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+      if(root!=null&&target.contentEquals(String.valueOf(root.getPackageName()))){
+        mark("Settings focus ms="+(SystemClock.elapsedRealtime()-start));
+        return;
+      }
+      SystemClock.sleep(1500);
+    }while(SystemClock.elapsedRealtime()-start<60000);
+    throw new AssertionError("Settings failed to take focus");
+  }
   boolean sourceChanged;
   void sourceDialog(){
     // Disposable CI guest only. Require Files attribution and both Android UI stages.
@@ -174,7 +186,7 @@ public final class Frame extends Instrumentation {
     diagnostic(ui.getRootInActiveWindow(),0);
     click("Settings");
     target="com.android.settings";
-    find("Allow from this source");
+    awaitSourceWindow();find("Allow from this source");
     find("Files");
     diagnostic(ui.getRootInActiveWindow(),0);
     if(enabled())throw new AssertionError("unexpected initial permission");
@@ -228,7 +240,7 @@ public final class Frame extends Instrumentation {
       if(sourceChanged)try{
         target="com.android.settings";
         getContext().startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:com.android.documentsui")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        find("Files");find("Allow from this source");
+        awaitSourceWindow();find("Files");find("Allow from this source");
         if(getContext().getPackageManager().getPackageInfo("com.android.documentsui",0)==null)throw new AssertionError();
         if(enabled())click("Allow from this source");
         SystemClock.sleep(3500);
