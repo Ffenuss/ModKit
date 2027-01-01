@@ -5,7 +5,7 @@ d=$(mktemp -d)
 cd "$d"
 mkdir -p gen dev/modkit/mode
 cp "$OLDPWD/IMode.aidl" dev/modkit/mode
-"$bt/aidl" --lang=java -o gen dev/modkit/mode/IMode.aidl
+"$bt/aidl" --lang=java -I. -o gen dev/modkit/mode/IMode.aidl
 src=$OLDPWD
 export PW=$(openssl rand -hex 20)
 for k in a b;do
