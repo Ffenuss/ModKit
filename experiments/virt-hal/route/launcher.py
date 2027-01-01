@@ -37,7 +37,11 @@ def tap_word(word):
         raw=subprocess.check_output(["tesseract","current.png","stdout","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
         for row in raw.splitlines():
             cols=row.split("\t")
-            if len(cols)!=12 or cols[-1].lower()!=word.lower():continue
+            if len(cols)!=12:continue
+            if cols[-1].lower()!=word.lower():
+                if not (word=="MANAGER.APK" and re.fullmatch(r"MANAGER\.A[. …]+",cols[-1],re.I)
+                        and "WAVES.APK" in txt.upper() and "FILES IN APKS" in txt.upper()
+                        and txt.upper().count("MANAGER")==1):continue
             a,b,w,h=map(int,cols[6:10])
             print("Guest tap",word,a,b,w,h,flush=True)
             adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Files" else 0)))
@@ -88,4 +92,6 @@ tap_word("APKS")
 wait_view("directory",r'MANAGER|WAVES\.APK')
 time.sleep(5)
 tap_word("MANAGER.APK")
-wait_view("installer",r'Settings|install|unknown')
+prompt=wait_view("installer",r'Settings|unknown apps|Do you want to install|not allowed',150)
+assert 'Settings' in prompt or 'Do you want to install' in prompt
+print('VISIBLE INSTALL PROMPT ONLY',flush=True)
