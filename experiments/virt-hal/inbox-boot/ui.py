@@ -13,7 +13,7 @@ def frame(label):
         pic.convert("RGB").save("action.png")
     pic=pic.convert("L")
     pic.save(label+'.png')
-    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed','sourceWarning') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
+    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
     if label=='sourceWarning' and 'APK' not in txt:
         print("CODE",subprocess.check_output(["tesseract",label+".png","stdout","--psm","6"],stderr=subprocess.DEVNULL).decode()[:220],flush=True)
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
@@ -54,6 +54,9 @@ else:raise AssertionError('Import missing')
 def tap_word(word):
     for k in range(18):
         txt=frame("inbox" if word in ("менеджер","игру","разрешение") else "current")
+        if word=='Wait' and 'responding' not in txt:
+            print('ANR window already left; do not tap stale coordinates',flush=True)
+            return
         if word=="WAVES" and k in (4,12) and 'Recent files' in txt and 'Downloads' not in txt:
             adb('shell','input','tap',*coord(27,52))
             time.sleep(15)
@@ -121,7 +124,7 @@ def action(label,guard):
     print("Visible action",label,at,flush=True)
     adb('shell','input','tap',*at)
 action("inbox",r"1\s*из\s*2|Установить\s+менеджер")
-t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',130)
+t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',180)
 assert "Import" in t and "SETTINGS" in t.upper()
 show("sourceApprovedForPromptOnly")
 

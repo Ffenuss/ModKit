@@ -52,6 +52,10 @@ def drive():
                 if "off" in done and r.get("checked")=="true":
                     hit(r);break
                 if "off" in done and r.get("checked")=="false":done.add("revoked")
+                if "off" not in done and "on" in done:
+                    # Avoid backing out of a still active installer when Settings transiently resurfaces.
+                    time.sleep(4)
+                    if not any(x.get('package')=='com.android.settings' for x in screen()):break
                 adb("shell","input","keyevent","4");break
     raise AssertionError(done)
 try:drive()

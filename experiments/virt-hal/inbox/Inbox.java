@@ -59,7 +59,10 @@ public final class Inbox extends Activity {
     }
     protected void onResume(){
         super.onResume();
-        if(busy)return;
+        refresh();
+    }
+    void refresh(){
+        if(busy||isFinishing()||isDestroyed())return;
         try{
             slot=!installed(0)?0:!installed(1)?1:2;
             boolean allowed=getPackageManager().canRequestPackageInstalls();
@@ -106,7 +109,14 @@ public final class Inbox extends Activity {
     void fail(){cleanup();info.setText("Передача или проверка не удалась. Повторите попытку.\n"+phase);next.setEnabled(true);}
     protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
-        if(req==1)cleanup();
+        if(req==1){
+            cleanup();
+            // Settings may briefly resume between the installer and package publication.
+            int before=slot;
+            android.util.Log.i("Inbox","installer result="+result);
+            for(int delay:new int[]{2000,6000,15000})
+                info.postDelayed(()->{if(hasWindowFocus()&&!busy&&slot==before)refresh();},delay);
+        }
     }
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
