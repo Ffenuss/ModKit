@@ -44,19 +44,38 @@ def tap_word(word):
             return
         time.sleep(7)
     raise AssertionError(word)
+def wait_view(label,pattern,seconds=100):
+    start=time.monotonic()
+    while time.monotonic()-start<seconds:
+        t=frame(label)
+        if re.search(pattern,t,re.I):
+            print('READY',label,time.monotonic()-start,flush=True)
+            return t
+        time.sleep(5)
+    raise AssertionError(label)
+def ack():
+    print(adb('logcat','-d','-s','TouchAck:I','WavesVM:E')[-760:],flush=True)
+time.sleep(8)
+tap_word("Files")
+time.sleep(3)
+ack()
+t=wait_view('files',r'Recent|Downloads|Documents|Images',155)
 for attempt in range(3):
-    time.sleep(12)
-    if 'Search apps' not in frame("settled"):break
-    tap_word("Files")
-    time.sleep(6)
-    print(adb('logcat','-d','-s','TouchAck:I','WavesVM:E')[-1200:],flush=True)
-    frame('early')
-    time.sleep(24)
-    if 'Search apps' not in frame("files"):break
-else:raise AssertionError('Launcher did not open Files')
-adb('shell','input','tap',*coord(27,52))
-time.sleep(16)
-frame("sidebar")
-tap_word("WAVES")
+    if not re.search('WAVES',t,re.I):
+        adb('shell','input','tap',*coord(27,52))
+        t=wait_view('sidebar',r'WAVES')
+    time.sleep(8)
+    tap_word("WAVES")
+    time.sleep(3)
+    ack()
+    for n in range(10):
+        t=frame("volume")
+        if re.search(r'\bAPKS\b',t,re.I):break
+        time.sleep(5)
+    if re.search(r'\bAPKS\b',t,re.I):break
+    if not ('Recent' in t and 'Downloads' in t):raise AssertionError('unexpected volume view')
+else:raise AssertionError("volume navigation")
 tap_word("APKS")
-assert 'APK' in frame("directory").upper(), "installation directory not proven"
+wait_view("directory",r'MANAGER|WAVES\.APK')
+tap_word("MANAGER.APK")
+wait_view("installer",r'Settings|install|unknown')
