@@ -78,6 +78,13 @@ public final class RightsClient {
             Pattern.quote(binding)+"([0-9]{10}),\"iss\":\"rights-v1\",\"jti\":\"[a-f0-9]{40}\",\"name\":\""+name+"\",\"nbf\":([0-9]{10})"+Pattern.quote(ending)).matcher(body);
         check(m.matches());
         long exp=Long.parseLong(m.group(1)),iat=Long.parseLong(m.group(2)),now=System.currentTimeMillis()/1000;
+        // An emulator clock can trail the issuer across a second boundary.
+        // Never redeem early. Reject larger skew instead of extending validity.
+        if(iat>now && iat-now<=2){
+            try{Thread.sleep(Math.max(0,Math.min(2010,iat*1000-System.currentTimeMillis()+10)));}
+            catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw interrupted;}
+            now=System.currentTimeMillis()/1000;
+        }
         check(iat==Long.parseLong(m.group(3))&&iat<=now&&now<exp&&exp-iat<=60);
         String envelope=post(store,"/v1/download","{\"name\":\""+name+"\",\"ticket\":"+ticket+"}");
         check(verified(envelope,content).equals(profile));
