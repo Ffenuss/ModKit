@@ -124,6 +124,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
+          cores: 4
           ram-size: 4096M
           disk-size: 10240M
           arch: x86_64

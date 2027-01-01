@@ -57,6 +57,11 @@ def wait_view(label,pattern,seconds=100):
     start=time.monotonic()
     while time.monotonic()-start<seconds:
         t=frame(label)
+        if 'responding' in t and 'Wait' in t:
+            print('ANR observed: user Wait',label,flush=True)
+            tap_word('Wait')
+            time.sleep(15)
+            continue
         if re.search(pattern,t,re.I):
             print('READY',label,time.monotonic()-start,flush=True)
             return t
@@ -115,6 +120,13 @@ def confirm(label):
     t=wait_view(label+'Result',r'App installed|not installed|installation failed',235)
     assert re.search('App installed',t,re.I)
     print('INSTALLED',label,flush=True)
+    # Require interactive result after the installer transition; log any visible ANR.
+    time.sleep(18)
+    stable=frame(label+'Settled')
+    if 'responding' in stable:
+        print('ANR observed: user Wait',flush=True)
+        tap_word('Wait')
+        wait_view(label+'Recovered',r'App installed',120)
     tap_word('DONE')
     t=wait_view(label+'Return',allow,140)
     assert re.search(r'\bFiles\b',t,re.I)
@@ -140,6 +152,7 @@ tap_word('WAVES.APK')
 t=wait_view('revocation',r'unknown apps|Do you want to update',150)
 assert 'unknown apps' in t.lower() and 'Files' in t and 'CANCEL' in t
 tap_word('CANCEL')
+print(adb('logcat','-d','-s','WavesVM:I','VMStatus:I')[-850:],flush=True)
 print('BOTH INSTALLED; FILES DENIED AGAIN',flush=True)
 wait_view('backFiles',r'WAVES\.APK')
 click('Домой')
