@@ -195,7 +195,8 @@ def scene(label,pattern,tap=None,deadline=200):
             print('PROOF',label,hashlib.sha256(data).hexdigest(),flush=True)
             if not tap:return
             for name,row in buttons:
-                if re.search(tap,name,re.I) or (label=='catalog' and len(buttons)==1 and 'Выберите игру' in txt):
+                hit=(label=="before" and len(buttons)>=3 and row==buttons[0][1] and "Пропустить ход" in buttons[1][0] and "Оригинал" in txt)
+                if hit or re.search(tap,name,re.I) or (label=='catalog' and len(buttons)==1 and 'Выберите игру' in txt):
                     print('GAME BUTTON',label,name,row,flush=True)
                     adb('shell','input','tap',*coord(180,row/2))
                     time.sleep(6)

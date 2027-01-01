@@ -79,8 +79,10 @@ jobs:
           export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
           export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
           # Linux 6.6 virtio_console names by vdev index, not console ordinal.
-          sed -i 's@/dev/vport0p1@/dev/vport3p1@g' "$MODE_SRC/Bridge.java"
-          grep -F '/dev/vport3p1' "$MODE_SRC/Bridge.java"
+          cp experiments/virt-hal/inbox-boot/Bridge.java "$MODE_SRC/"
+          dir=experiments/virt-hal/inbox-boot
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang" -O2 -Wall -Werror -fPIE -pie -Wl,-z,relro,-z,now "$dir/relay.c" -o "$dir/virtmode"
+          sha256sum "$dir/virtmode"
           cat "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
           (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log
           grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
@@ -94,7 +96,7 @@ jobs:
           cp "$RUNNER_TEMP/original.fstab" bsp/fstab.virt
           sha256sum images/vendor.img
           cat target/vendor/etc/init/virt-storage.rc
-          grep -Fx '(allow vendor_waves_bridge vendor_waves_port (chr_file (read write getattr open)))' target/vendor/etc/selinux/vendor_sepolicy.cil
+          grep -Fx '(allow vendor_mode_relay vendor_waves_port (chr_file (read write getattr open)))' target/vendor/etc/selinux/vendor_sepolicy.cil
           grep -F '(allow vendor_inbox_app vendor_inbox_port ' target/vendor/etc/selinux/vendor_sepolicy.cil
           grep wavesbridge target/vendor/etc/selinux/vendor_seapp_contexts
           test -f target/vendor/app/WavesBridge/WavesBridge.apk

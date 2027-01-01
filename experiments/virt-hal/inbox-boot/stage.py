@@ -68,3 +68,26 @@ with (root/'etc/ueventd.rc').open('a') as out:
 with (policy/'vendor_seapp_contexts').open('a') as out:
     print('user=_app seinfo=wavesinbox name=dev.modkit.transport domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
 """)
+
+p=base/'storage/virt_composer.te'
+s=p.read_text().replace('allow vendor_waves_bridge vendor_waves_port:chr_file { getattr open read write };','''type vendor_mode_relay, domain;
+type vendor_mode_relay_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_mode_relay)
+allow vendor_mode_relay self:unix_stream_socket create_stream_socket_perms;
+allow vendor_mode_relay vendor_waves_port:chr_file { getattr open read write };
+allow vendor_waves_bridge vendor_mode_relay:unix_stream_socket connectto;
+neverallow { appdomain -vendor_waves_bridge } vendor_mode_relay:unix_stream_socket connectto;''').replace('{ appdomain -vendor_waves_bridge } vendor_waves_port','appdomain vendor_waves_port')
+p.write_text(s)
+p=base/'mesa-bsp/vendor.sh'
+p.write_text(p.read_text().replace('/dev/vport3p1 u:object_r:vendor_waves_port:s0','/dev/vport3p1 u:object_r:vendor_waves_port:s0\\n/vendor/bin/virtmode u:object_r:vendor_mode_relay_exec:s0'.replace('\\n','\n')))
+p=base/'waves-media/add.py'
+s=p.read_text().replace('/dev/vport3p1 0666 root root','/dev/vport3p1 0600 nobody nobody')
+p.write_text(s+"""
+install('inbox-boot/virtmode',root/'bin/virtmode')
+(root/'bin/virtmode').chmod(0o755)
+(root/'etc/init/virtmode.rc').write_text('''service vendor.virtmode /vendor/bin/virtmode
+    class main
+    user nobody
+    group nobody
+''')
+""")
