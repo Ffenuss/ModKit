@@ -1,0 +1,29 @@
+name: Inbox bounds
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/inbox/**','.github/workflows/inbox.yml']
+permissions:
+  contents: read
+jobs:
+  bounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ac91c0ed3b14e52707559b1cdf41c6b404166fc2
+          path: waves-src
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
+          export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
+          export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
+          cat "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
+          (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log
+          grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
+          cp -r waves-src/experiments/waves-kit/kit accepted
