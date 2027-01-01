@@ -316,7 +316,26 @@ def restart():
     time.sleep(45)
     drawer()
     tap_word('Import')
-    wait_view('installed',r'Открыть\s+менеджер',150)
+    # The empty CI guest has no credential configured. Only swipe on the actual
+    # stock lock screen. Never enter a credential or dismiss a secure prompt.
+    swiped=False
+    returned=False
+    for i in range(32):
+        t=observe('installed')
+        if re.search(r'Открыть\s+менеджер',t,re.I):break
+        if re.search(r'Enter PIN|Enter password|Введите PIN|draw pattern',t,re.I):raise AssertionError("secure lock")
+        if 'Unlock for all features' in t and not swiped:
+            print("TEST GUEST stock swipe",flush=True)
+            adb("shell","input","swipe",*coord(181,541),*coord(181,58),"440")
+            swiped=True
+            time.sleep(13)
+        elif swiped and not returned and ('Search apps' in t or 'Gallery' in t):
+            print('Launcher returned, opening installed pair',flush=True)
+            drawer()
+            tap_word('Import')
+            returned=True
+        time.sleep(5)
+    else:raise AssertionError('cold verified pair missing')
     action('installed',r'Открыть\s+менеджер')
 
 try:
