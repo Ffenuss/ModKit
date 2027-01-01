@@ -27,3 +27,15 @@ jobs:
           (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log
           grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
           cp -r waves-src/experiments/waves-kit/kit accepted
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          script: |
+            adb install experiments/virt-hal/inbox/Inbox.apk
+            python3 experiments/virt-hal/inbox/standalone.py
