@@ -78,6 +78,12 @@ def handle(db, method, path, peer, body):
     require(call(rights_port,"/internal/v1/redeem",dict(ticket=body["ticket"],session=peer,name=p["name"]))==(200,{"ok":True}))
     return obj
 
+class LocalServer(http.server.ThreadingHTTPServer):
+    def get_request(self):
+        conn, addr = self.socket.accept()
+        conn.settimeout(5)
+        return conn, addr
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -117,7 +123,7 @@ if __name__=="__main__":
     ctx.load_verify_locations("ca.pem")
     ctx.load_cert_chain("tls.pem","tls.key")
     ctx.verify_mode=ssl.CERT_REQUIRED
-    srv=http.server.ThreadingHTTPServer(("127.0.0.1",int(sys.argv[3])),Handler)
-    srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
+    srv=LocalServer(("127.0.0.1",int(sys.argv[3])),Handler)
+    srv.socket=ctx.wrap_socket(srv.socket,server_side=True,do_handshake_on_connect=False)
     print(srv.server_port,flush=True)
     srv.serve_forever()

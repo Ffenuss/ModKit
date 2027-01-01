@@ -71,6 +71,10 @@ def test():
     check("durable replay denial",download(t)[0]==403)
     t=issue()
     check("session and profile binding",download(t,who="free")[0]==download(t,"base")[0]==403)
+    check("oversized request",call(r,"/v1/grants",dict(extra="x"*16500),"vip")[0]==403)
+    check("undeclared action",publish(dict(p,action="once"))==403)
+    check("wrong apk and contract",all(call(r,"/v1/grants",dict(p,game=dict(GAME,**delta)),"vip")[0]==403
+          for delta in [dict(cert="0"*64),dict(apk="0"*64),dict(schema="offline/1")]))
     check("wrong signer",download(sign(Ed25519PrivateKey.generate(),t["body"]))[0]==403)
     check("internal endpoint ACL",call(r,"/internal/v1/redeem",dict(ticket=t,session=ids["vip"],name="training"),"vip")[0]==403)
     for n in ["exp","nbf"]:
