@@ -19,7 +19,8 @@ jobs:
           grep KeyboardShortcutsDelegate Launcher.java
           src=$(sed -n 's@^import \(.*KeyboardShortcutsDelegate\);@\1@p' Launcher.java | tr . /)
           src=${src:-com/android/launcher3/KeyboardShortcutsDelegate}
-          for ext in kt java; do
+          set -o pipefail
+          for ext in java kt; do
             if curl -fsSL --retry 2 "https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/tags/android-15.0.0_r1/src/$src.$ext?format=TEXT" | base64 -d > delegate; then break; fi
           done
           grep -E -C3 'KEYCODE_|ALL_APPS|isCtrlPressed' delegate
