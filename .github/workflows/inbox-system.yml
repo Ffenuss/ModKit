@@ -147,3 +147,10 @@ jobs:
             adb shell wm size 720x1440
             cat experiments/virt-hal/inbox-boot/ui.py >> experiments/virt-hal/mode-port/outer.py
             python3 experiments/virt-hal/mode-port/outer.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-proof
+          path: guest-proof/*.png
+          if-no-files-found: ignore
+          retention-days: 5

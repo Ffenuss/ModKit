@@ -158,3 +158,55 @@ time.sleep(18)
 adb('shell','input','tap',*coord(26,53))
 wait_view("installed",r'Открыть\s+менеджер',150)
 print("BOTH VERIFIED SOURCE OFF",flush=True)
+
+from pathlib import Path
+proof=Path('guest-proof')
+proof.mkdir(exist_ok=True)
+def scene(label,pattern,tap=None,deadline=200):
+    start=time.monotonic()
+    prev=''
+    while time.monotonic()-start<deadline:
+        data=subprocess.check_output(['adb','exec-out','screencap','-p'])
+        pic=Image.open(io.BytesIO(data)).crop((round(cx-180*scale),round(cy-320*scale),round(cx+180*scale),round(cy+320*scale))).resize((720,1280)).convert("RGB")
+        pic.save("scene.png")
+        out=subprocess.check_output(['tesseract','scene.png','stdout','-l','rus+eng','--psm','11','tsv'],stderr=subprocess.DEVNULL).decode()
+        words=[row.split('\t') for row in out.splitlines() if row.count('\t')==11 and row.startswith('5\t')]
+        txt=' '.join(w[-1] for w in words)
+        if txt!=prev:
+            print("SCENE",label,round(time.monotonic()-start,2),txt[:470],flush=True)
+            prev=txt
+        (proof/(label+'.png')).write_bytes(data)
+        if re.search(pattern,txt,re.I):
+            print('PROOF',label,hashlib.sha256(data).hexdigest(),flush=True)
+            if not tap:return
+            for w in words:
+                if not re.fullmatch(tap,w[-1],re.I):continue
+                l,b,width,height=map(int,w[6:10])
+                # A button must have the app's blue/green background in the same row.
+                row=b+height//2
+                colors=[pic.getpixel((i,row)) for i in range(20,700,4)]
+                if sum(1 for r,g,b0 in colors if r<94 and 55<g<135 and 55<b0<150)<25:continue
+                at=coord((l+width/2)/2,row/2)
+                print('GAME TAP',label,at,flush=True)
+                adb('shell','input','tap',*at)
+                time.sleep(4)
+                return
+        time.sleep(5)
+    raise AssertionError(label)
+try:
+    action('installed',r'Открыть\s+менеджер')
+    scene('catalog',r'Выберите игру|Открыть Волны',r'Открыть')
+    scene('original',r'Играть без профиля',r'Играть')
+    scene('before',r'здоровье\s+30',r'Удар')
+    scene('baseline',r'здоровье\s+20')
+    time.sleep(8)
+    adb('shell','uiautomator','dump','/sdcard/status-live.xml')
+    live=[e.get("text","") for e in ET.fromstring(adb("shell","cat","/sdcard/status-live.xml")).iter("node")]
+    print('LIVE',live[:10],flush=True)
+    assert 'Оригинал' in live
+finally:
+    log=adb('logcat','-d','-s','InboxBoot:I','VMStatus:I','WavesVM:I')
+    print('\n'.join([l for l in log.splitlines() if 'bridge' in l or 'vport3p1' in l][-14:]),flush=True)
+    print(log[-1400:],flush=True)
+    print('OUTER',adb('shell','getconf','PAGE_SIZE'),adb('shell','getprop','ro.product.cpu.abi'),flush=True)
+    print([l for l in adb('shell','ps','-A','-o','PID,RSS,NAME').splitlines() if 'waveshost' in l or 'virtprobe' in l],flush=True)

@@ -20,7 +20,7 @@ s=cut(s,'На рабочем столе нажмите','");','На рабоче
 assert 'attachInbox(inbox,p)' in s and 'id=transfer' not in s
 s=s.replace("lastSize=length;", """for(String line:tail.split("\\n")){
                             if((line.contains("avc: denied")&&(line.contains("inbox")||line.contains("vport3p2")))||
-                               line.contains("dev.modkit.transport")||line.contains("dev.modkit.inbox")||line.contains("vendor_inbox_app")||line.contains("com.android.packageinstaller"))
+                               line.contains("vendor_waves_bridge")||line.contains("vport3p1")||line.contains("dev.modkit.transport")||line.contains("dev.modkit.inbox")||line.contains("vendor_inbox_app")||line.contains("com.android.packageinstaller"))
                                 if(evidence.add(line)&&evidence.size()<40)android.util.Log.i("InboxBoot",line);
                         }
                         lastSize=length;""").replace('long hotUntil=0','java.util.Set<String> evidence=new java.util.HashSet<>();long hotUntil=0')
