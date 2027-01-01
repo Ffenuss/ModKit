@@ -16,7 +16,14 @@ jobs:
           curl -fsSL --retry 3 'https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/tags/android-15.0.0_r1/src/com/android/launcher3/Launcher.java?format=TEXT' | base64 -d > Launcher.java
           sha256sum Launcher.java
           grep -E -C4 'KEYCODE_|onKeyShortcut|dispatchKeyShortcut' Launcher.java
-          grep -F 'KEYCODE_A:' Launcher.java
+          grep KeyboardShortcutsDelegate Launcher.java
+          src=$(sed -n 's@^import \(.*KeyboardShortcutsDelegate\);@\1@p' Launcher.java | tr . /)
+          src=${src:-com/android/launcher3/KeyboardShortcutsDelegate}
+          for ext in kt java; do
+            if curl -fsSL --retry 2 "https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/tags/android-15.0.0_r1/src/$src.$ext?format=TEXT" | base64 -d > delegate; then break; fi
+          done
+          grep -E -C3 'KEYCODE_|ALL_APPS|isCtrlPressed' delegate
+          grep -w KEYCODE_A delegate
       - name: Audit Android 15 session timeout and reset
         run: |
           set -eo pipefail
