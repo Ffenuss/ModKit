@@ -41,6 +41,8 @@ with (base/'storage/virt_composer.te').open('a') as out:
 type vendor_inbox_port, dev_type;
 type vendor_inbox_app, domain;
 app_domain(vendor_inbox_app)
+# Required by ActivityThread before publishing the provider. No service registration.
+allow vendor_inbox_app activity_service:service_manager find;
 allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read write };
 neverallow { appdomain -vendor_inbox_app } vendor_inbox_port:chr_file { open read write };
 """,file=out)
