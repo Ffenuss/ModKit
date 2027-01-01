@@ -12,11 +12,13 @@ def frame(label):
     pic.save(label+'.png')
     txt=subprocess.check_output(['tesseract',label+'.png','stdout','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
+    import base64
+    print('PROJECTION',label,base64.b64encode(Path(label+'.png').read_bytes()).decode()[:120000],flush=True)
     return txt
 print('SURFACE',r.get('bounds'),scale)
-for k in range(3):
+for k in range(4):
     frame('stage'+str(k))
     adb('shell','input','swipe',*coord(180,550),*coord(180,100),'450')
-    time.sleep(28)
+    time.sleep(42)
 text=frame('drawer')
 assert 'Files' in text,'Files not visible from guest launcher'
