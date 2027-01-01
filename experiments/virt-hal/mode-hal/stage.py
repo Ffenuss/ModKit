@@ -91,3 +91,21 @@ install('mode-hal/status.xml',root/'etc/vintf/manifest/virtmode.xml')
     interface aidl vendor.modkit.mode.IStatus/default
 ''')
 """)
+
+p=base/'sdk-board/stage.sh'
+s=p.read_text()
+assert s.count('/usr/sbin/e2fsck -fn')==1
+p.write_text(s.replace('/usr/sbin/e2fsck -fn','''matrix=/etc/vintf/compatibility_matrix.xml
+cmp ../mode-hal/matrix.xml ../ref/system_ext/etc/vintf/compatibility_matrix.xml
+$debug -R "ea_get -f matrix.ctx /etc/vintf/manifest.xml security.selinux" "$img"
+test -s matrix.ctx
+$debug -w -R "write ../mode-hal/matrix.xml $matrix" "$img"
+$debug -w -R "set_inode_field $matrix mode 0100644" "$img"
+$debug -w -R "set_inode_field $matrix uid 0" "$img"
+$debug -w -R "set_inode_field $matrix gid 0" "$img"
+$debug -w -R "ea_set -f matrix.ctx $matrix security.selinux" "$img"
+$debug -R "ea_get -f staged.ctx $matrix security.selinux" "$img"
+cmp matrix.ctx staged.ctx
+$debug -R "dump $matrix staged.xml" "$img"
+cmp ../mode-hal/matrix.xml staged.xml
+/usr/sbin/e2fsck -fn'''))

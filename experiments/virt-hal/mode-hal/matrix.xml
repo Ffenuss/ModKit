@@ -1,0 +1,10 @@
+<compatibility-matrix version="1.0" type="framework">
+    <hal format="aidl" optional="false">
+        <name>vendor.modkit.mode</name>
+        <version>1</version>
+        <interface>
+            <name>IStatus</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+</compatibility-matrix>

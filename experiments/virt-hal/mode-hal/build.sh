@@ -17,10 +17,13 @@ for path in include_ndk/android/binder_process.h include_platform/android/binder
   if curl -fsSL --retry 2 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/$path?format=TEXT"|base64 -d > platform/android/binder_process.h;then break;fi
 done
 test -s platform/android/binder_process.h
+echo '6e05d78c2f6d8677bb96ca7d6656c6a1c9683d0a8b9eeb959e5bb090a0f119dc  platform/android/binder_process.h'|sha256sum -c -
+curl -fsSL --retry 3 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/include_cpp/android/binder_stability.h?format=TEXT"|base64 -d > platform/android/binder_stability.h
 sha256sum platform/android/*.h
 api=vendor/modkit/mode/IStatus.aidl
 "$bt/aidl" --dumpapi --structured --stability=vintf -I. -o frozen "$api"
 hash=$(cd frozen && (find ./ -name '*.aidl' -print0|LC_ALL=C sort -z|xargs -0 sha1sum;echo latest)|sha1sum |cut -d' ' -f1)
+test "$hash" = b1c6d42bcd5dac9241ebb724cebbb438bb6182e4
 echo "V1=$hash"
 "$bt/aidl" --lang=ndk --structured --stability=vintf --version=1 --hash="$hash" --min_sdk_version=35 -I. --out=gen --header_out=hdr "$api"
 sha256sum "$api" frozen/"$api"
@@ -30,8 +33,12 @@ cert=$(cat "$GITHUB_WORKSPACE/cert.sha")
 printf '#define CERT "%s"\n#define GAME "%s"\n' "$cert" "$apk" > pins.h
 cat pins.h
 lib=../ref/system/system/lib64/libbinder_ndk.so
-sha256sum "$lib"
-"$tc/bin/aarch64-linux-android35-clang++" -std=c++17 -D__ANDROID_VENDOR__ -Iplatform -Ihdr -fPIE -pie -Wall -O2 -static-libstdc++ -Wl,-z,defs,-z,relro,-z,now service.cpp gen/vendor/modkit/mode/IStatus.cpp "$lib" -o status
+echo "2d856e4588b3244818ff25e912cb6508dfaf0c5821c7ce63ebaf736b8d13a472  $lib" | sha256sum -c -
+"$tc/bin/aarch64-linux-android35-clang++" -std=c++17 -DBINDER_STABILITY_SUPPORT -D__ANDROID_VENDOR__ -Iplatform -Ihdr -fPIE -pie -Wall -O2 -static-libstdc++ -Wl,-z,defs,-z,relro,-z,now service.cpp gen/vendor/modkit/mode/IStatus.cpp "$lib" -o status
 readelf -h -d status |grep -E 'Machine:|NEEDED'
 readelf -Ws status|grep -E 'AIBinder_getCallingSid|AServiceManager_addService|AIBinder_markVintfStability'
 sha256sum status
+readelf -Ws status | grep AIBinder_markVintfStability
+test ! -e ../ref/system_ext/etc/vintf/compatibility_matrix.xml
+install -m644 matrix.xml ../ref/system_ext/etc/vintf/compatibility_matrix.xml
+sha256sum ../ref/system_ext/etc/vintf/compatibility_matrix.xml
