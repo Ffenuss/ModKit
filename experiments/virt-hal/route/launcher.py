@@ -107,7 +107,7 @@ def confirm(label):
     assert 'cancel' in t.lower()
     time.sleep(5)
     tap_word('INSTALL')
-    t=wait_view(label+'Result',r'App installed|not installed|installation failed',180)
+    t=wait_view(label+'Result',r'App installed|not installed|installation failed',235)
     assert re.search('App installed',t,re.I)
     print('INSTALLED',label,flush=True)
     tap_word('DONE')
@@ -117,7 +117,12 @@ def confirm(label):
     tap_word('Allow')
     time.sleep(14)
     t=frame(label+'Revoked')
-    if re.search(allow,t,re.I):click('Назад')
+    if re.search(allow,t,re.I):
+        # Settings Navigate Up at the leading edge of the guest toolbar.
+        adb('shell','input','tap',*coord(26,53))
+        time.sleep(24)
+        if re.search(allow,frame(label+'Up'),re.I):
+            adb('shell','input','tap',*coord(26,62))
     wait_view(label+'Files',r'WAVES\.APK',150)
     time.sleep(7)
 consent()
