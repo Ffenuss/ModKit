@@ -12,6 +12,11 @@ def frame(label):
     pic.save(label+'.png')
     txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label=='inbox' else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
+    if label in ('inbox','sourceWarning'):
+        log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
+        if log!=getattr(frame,'last',''):
+            print('OBSERVE',log[-1300:],flush=True)
+            frame.last=log
     return txt
 print('SURFACE',r.get('bounds'),scale)
 wake=False
@@ -82,7 +87,12 @@ def show(stage):
     t=frame(stage)
     print(adb("logcat","-d","-s","InboxHost:I","WavesVM:I","VMStatus:I")[-620:],flush=True)
     return t
-wait_view("inbox",r'Установить менеджер',145)
+for k in range(24):
+    t=frame("inbox")
+    if re.search("Установить\\s+менеджер",t,re.I):break
+    if k in (9,17) and "Search apps" in t and "Import" in t:tap_word("Import")
+    time.sleep(6)
+else:raise AssertionError("Inbox not resumed")
 tap_word('менеджер')
 t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',130)
 assert "Import" in t and "SETTINGS" in t.upper()

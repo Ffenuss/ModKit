@@ -18,6 +18,12 @@ s=s.replace("attachMode(wire,p);","attachMode(wire,p);attachInbox(inbox,p);")
 s=s.replace("    void attachMode(",(base/"inbox-boot/send.txt").read_text()+"    void attachMode(")
 s=cut(s,'На рабочем столе нажмите','");','На рабочем столе нажмите «Список» → Import. Подтвердите установку обоих приложений.')
 assert 'attachInbox(inbox,p)' in s and 'id=transfer' not in s
+s=s.replace("lastSize=length;", """for(String line:tail.split("\\n")){
+                            if((line.contains("avc: denied")&&(line.contains("inbox")||line.contains("vport0p2")))||
+                               line.contains("dev.modkit.inbox")||line.contains("com.android.packageinstaller"))
+                                if(evidence.add(line)&&evidence.size()<40)android.util.Log.i("InboxBoot",line);
+                        }
+                        lastSize=length;""").replace('long hotUntil=0','java.util.Set<String> evidence=new java.util.HashSet<>();long hotUntil=0')
 m.write_text(s)
 p=prod/"Intake.java"
 s=cut(p.read_text(),'        media.setText','        system=new Button')
