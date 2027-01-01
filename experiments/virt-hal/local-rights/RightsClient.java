@@ -1,0 +1,77 @@
+package dev.modkit.rights;
+
+import javax.net.ssl.*;
+import java.net.URL;
+import java.io.*;
+import java.security.*;
+import java.util.regex.*;
+import java.nio.charset.StandardCharsets;
+
+/** Android API 35 / JVM. Exact offline/3 test catalog only. Run off the UI thread. */
+public final class RightsClient {
+    static final String GAME="{\"apk\":\"58625dc206ae71440ea4786b68e7fc96f6504894c308e3ee8fd88ac9122dec50\",\"cert\":\"5c37438e3684451a744ab04ca99dd38796a370c8938b3f2893f9d02009f1fcab\",\"package\":\"dev.modkit.waveskit.game\",\"schema\":\"offline/3\",\"version\":2}";
+    private final SSLSocketFactory tls;
+    private final int auth,store;
+    private final PublicKey grant,content;
+    private final String session,subject;
+    public RightsClient(SSLSocketFactory tls,int auth,int store,PublicKey grant,PublicKey content,String session,String subject){
+        this.tls=tls;this.auth=auth;this.store=store;this.grant=grant;this.content=content;
+        check(session.matches("[0-9a-f]{64}")&&subject.matches("[0-9a-f]{32}"));
+        this.session=session;this.subject=subject;
+    }
+    static void check(boolean value){if(!value)throw new SecurityException("denied");}
+    static byte[] bytes(String s){return s.getBytes(StandardCharsets.US_ASCII);}
+    static String hash(String s)throws Exception{
+        StringBuilder b=new StringBuilder();
+        for(byte v:MessageDigest.getInstance("SHA-256").digest(bytes(s)))b.append(String.format(java.util.Locale.ROOT,"%02x",v&255));
+        return b.toString();
+    }
+    static String verified(String signed,PublicKey key)throws Exception{
+        Matcher m=Pattern.compile("\\{\"body\":(\\{.*\\}),\"signature\":\"([0-9a-f]{128})\"\\}").matcher(signed);
+        check(m.matches());
+        byte[] sig=new byte[64];
+        for(int i=0;i<64;i++)sig[i]=(byte)Integer.parseInt(m.group(2).substring(i*2,i*2+2),16);
+        Signature v=Signature.getInstance("Ed25519");
+        v.initVerify(key);v.update(bytes(m.group(1)));check(v.verify(sig));
+        return m.group(1);
+    }
+    String post(int port,String path,String json)throws Exception{
+        HttpsURLConnection c=(HttpsURLConnection)new URL("https://127.0.0.1:"+port+path).openConnection();
+        try{
+            c.setSSLSocketFactory(tls);
+            c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+            c.setConnectTimeout(4000);c.setReadTimeout(5000);
+            c.setRequestMethod("POST");c.setDoOutput(true);
+            c.setFixedLengthStreamingMode(json.length());
+            c.setRequestProperty("Content-Type","application/json");
+            try(OutputStream out=c.getOutputStream()){out.write(bytes(json));}
+            check(c.getResponseCode()==200);
+            try(InputStream in=c.getInputStream()){
+                byte[] buf=in.readNBytes(16385);
+                check(buf.length<=16384);
+                for(byte b:buf)check(b>=32&&b<=126);
+                return new String(buf,StandardCharsets.US_ASCII);
+            }
+        }finally{c.disconnect();}
+    }
+    public int request(String name,String packageId,int version,String apkHash,String certHash)throws Exception{
+        check(name.equals("base")||name.equals("training"));
+        check(GAME.equals("{\"apk\":\""+apkHash+"\",\"cert\":\""+certHash+"\",\"package\":\""+packageId+"\",\"schema\":\"offline/3\",\"version\":"+version+"}"));
+        int percent=name.equals("base")?100:150;
+        String profile="{\"damagePercent\":"+percent+",\"game\":"+GAME+",\"name\":\""+name+"\",\"revision\":1}";
+        String ticket=post(auth,"/v1/grants",profile);
+        String body=verified(ticket,grant);
+        String binding=",\"game\":"+GAME+",\"hash\":\""+hash(profile)+"\",\"iat\":";
+        String ending=",\"revision\":1,\"session\":\""+session+"\",\"sub\":\""+subject+"\"}";
+        Matcher m=Pattern.compile("\\{\"aud\":\"profiles-v1\",\"epoch\":[0-9]{1,12},\"exp\":([0-9]{10})"+
+            Pattern.quote(binding)+"([0-9]{10}),\"iss\":\"rights-v1\",\"jti\":\"[a-f0-9]{40}\",\"name\":\""+name+"\",\"nbf\":([0-9]{10})"+Pattern.quote(ending)).matcher(body);
+        check(m.matches());
+        long exp=Long.parseLong(m.group(1)),iat=Long.parseLong(m.group(2)),now=System.currentTimeMillis()/1000;
+        check(iat==Long.parseLong(m.group(3))&&iat<=now&&now<exp&&exp-iat<=60);
+        String envelope=post(store,"/v1/download","{\"name\":\""+name+"\",\"ticket\":"+ticket+"}");
+        check(verified(envelope,content).equals(profile));
+        now=System.currentTimeMillis()/1000;
+        check(now>=iat&&now<exp);
+        return percent;
+    }
+}

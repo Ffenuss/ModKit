@@ -61,6 +61,7 @@ def test():
     check("publisher isolation and range",publish(p,"vip")==403 and publish(dict(p,damagePercent=999))==403)
     check("immutable revisions",publish(p)==200 and publish(p)==403 and publish(profile("base"))==200)
     check("deny free VIP and wrong game version",all(call(r,"/v1/grants",o,n)[0]==403 for o,n in [(p,"free"),(dict(p,game=dict(GAME,version=1)),"vip")]))
+    java_probe(r,s,ids)
     for n,who in [("base","free"),("training","vip")]:
         t=issue(n,who)
         status,obj=download(t,n,who)
@@ -106,6 +107,20 @@ def test():
     t=issue("base","free")
     a.terminate();a.wait()
     check("rights outage",download(t,"base","free")[0]==403)
+
+def java_probe(r,s,ids):
+    from cryptography.hazmat.primitives.serialization import PublicFormat
+    for n in ("rights","store"):
+        pub=Ed25519PublicKey.from_public_bytes(Path(n+".pub").read_bytes())
+        Path(n+".der").write_bytes(pub.public_bytes(Encoding.DER,PublicFormat.SubjectPublicKeyInfo))
+    subprocess.run(["javac","-d",".",str(src.with_name("RightsClient.java")),str(src.with_name("ClientProbe.java"))],check=True)
+    with sqlite3.connect("rights/data.db") as db:
+        for who,name,outcome in [("free","base",100),("vip","training",150),("free","training",-1)]:
+            subject,=db.execute("SELECT subject FROM users WHERE session=?",(ids[who],)).fetchone()
+            os.environ["PROBE_PASS"]=secrets.token_hex(16)
+            openssl("pkcs12","-export","-in",who+".pem","-inkey",who+".key","-out","probe.p12","-passout","env:PROBE_PASS")
+            subprocess.run(["java","dev.modkit.rights.ClientProbe",str(r),str(s),ids[who],subject,name,str(outcome)],check=True)
+            os.environ.pop("PROBE_PASS")
 
 os.umask(0o077)
 with tempfile.TemporaryDirectory() as d:
