@@ -92,12 +92,27 @@ def tap_word(word):
             return
         time.sleep(7)
     raise AssertionError(word)
+def lock_screen(txt):
+    if re.search(r'Enter PIN|Enter password|Введите PIN|draw pattern',txt,re.I):raise AssertionError("secure credential prompt")
+    return 'Unlock for all features' in txt or bool(re.fullmatch(r'\s*[0-5]?\d\s+[0-5]?\d\s*',txt))
+def swipe_test_guest():
+    # Bounded samples through the outer touch screen, with a full vertical excursion.
+    print('EMPTY CI GUEST: user swipe on visible lock screen',flush=True)
+    events=['input motionevent '+kind+' '+' '.join(coord(180,y)) for kind,y in (
+        ('DOWN',594),('MOVE',555),('MOVE',480),('MOVE',365),('MOVE',260),('MOVE',160),('MOVE',48),('UP',48))]
+    adb('shell','; '.join(events))
+    time.sleep(18)
 def wait_view(label,pattern,seconds=100):
     start=time.monotonic()
     settings=0
+    locks=0
     returned=False
     while time.monotonic()-start<seconds:
         t=frame(label)
+        if lock_screen(t) and locks<2:
+            locks+=1
+            swipe_test_guest()
+            continue
         if 'responding' in t:
             print('ANR HOST SNAPSHOT',adb('shell','top','-b','-n','1','-m','6')[:950],flush=True)
             print(adb('logcat','-d','-s','VMTime:I','WavesVM:I')[-920:],flush=True)
@@ -325,11 +340,11 @@ def restart():
         t=observe('coldManager')
         if re.search(r'Enter PIN|Enter password|Введите PIN|draw pattern',t,re.I):raise AssertionError("secure credential prompt")
         if re.search(r'Modk+it|Bonn|BonH|Волны',t,re.I) and 'Import' not in t:break
-        if re.search('Unlock for all features',t,re.I):
+        if lock_screen(t):
             stable+=1
             if stable>=4 and gestures<2:
                 print("TEST GUEST swipe",gestures,flush=True)
-                adb('shell','input','swipe',*coord(180,568),*coord(180,54),str((330,780)[gestures]))
+                swipe_test_guest()
                 stable=0
                 gestures+=1
                 time.sleep(12)
