@@ -8,11 +8,14 @@ def coord(u,v):return [str(round(cx+(u-180)*scale)),str(round(cy+(v-320)*scale))
 def frame(label):
     data=subprocess.check_output(['adb','exec-out','screencap','-p'])
     pic=Image.open(io.BytesIO(data)).crop((int(cx-180*scale),int(cy-320*scale),int(cx+180*scale),int(cy+320*scale)))
-    pic=pic.resize((720,1280)).convert("L")
+    pic=pic.resize((720,1280))
+    if label in ('inbox','game','installed'):
+        pic.convert("RGB").save("action.png")
+    pic=pic.convert("L")
     pic.save(label+'.png')
     txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
-    if label in ('inbox','sourceWarning'):
+    if label in ('inbox','sourceWarning','game','installed','gameApprove'):
         log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
         if log!=getattr(frame,'last',''):
             print('OBSERVE',log[-1300:],flush=True)
@@ -89,11 +92,25 @@ def show(stage):
     return t
 for k in range(24):
     t=frame("inbox")
-    if "менеджер" in t.lower():break
+    if "установка внутри" in t.lower() or "менеджер" in t.lower():break
     if k in (9,17) and "Search apps" in t and "Import" in t:tap_word("Import")
     time.sleep(6)
 else:raise AssertionError("Inbox not resumed")
-tap_word('менеджер')
+def action(label,guard):
+    time.sleep(5)
+    txt=frame(label)
+    assert re.search(guard,txt,re.I),txt
+    pic=Image.open('action.png')
+    # Require the actual visible blue button, distinct from status text.
+    points=[(i,j) for j in range(340,1130,3) for i in range(40,680,3)
+            if all(abs(c-v)<10 for c,v in zip(pic.getpixel((i,j)),(16,64,128)))]
+    assert len(points)>600
+    xx,yy=zip(*points)
+    assert max(yy)-min(yy)<240 and max(xx)-min(xx)>140
+    at=coord((min(xx)+max(xx))/4,(min(yy)+max(yy))/4)
+    print("Visible action",label,at,flush=True)
+    adb('shell','input','tap',*at)
+action("inbox",r"1\s*из\s*2|Установить\s+менеджер")
 t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',130)
 assert "Import" in t and "SETTINGS" in t.upper()
 show("sourceApprovedForPromptOnly")
@@ -106,11 +123,11 @@ def install(label):
     assert 'cancel' in t.lower()
     tap_word("INSTALL")
 install("manager")
-wait_view("game",r'Установить\s+игру',240)
-tap_word("игру")
+wait_view("game",r'2\s*из\s*2|Установить\s+игру',240)
+action("game",r"2\s*из\s*2|Установить\s+игру")
 install("game")
 wait_view("installed",r'Отключить\s+разрешение',240)
-tap_word("разрешение")
+action('installed',r'Отключить\s+разрешение')
 wait_view("revoke",r'Allow\s+from\s+this\s+source',150)
 tap_word('Allow')
 time.sleep(18)
