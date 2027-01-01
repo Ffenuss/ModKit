@@ -15,6 +15,7 @@ def frame(label):
     return txt
 print('SURFACE',r.get('bounds'),scale)
 wake=False
+opened=False
 for k in range(8):
     txt=frame('drawer'+str(k))
     if re.search(r'\bFiles\b',txt):break
@@ -24,7 +25,10 @@ for k in range(8):
             click("Питание")
             wake=True
     elif 'Widgets' in txt:click("Назад")
-    elif k>0 and 'not active' not in txt:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
+    elif 'Gallery' in txt and not opened:
+        click("Список")
+        opened=True
+    elif not opened and k>0:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
     time.sleep(19)
 else:raise AssertionError('Files missing')
 def tap_word(word):

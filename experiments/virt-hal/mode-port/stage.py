@@ -67,3 +67,8 @@ assert len(public)>500 and all(x in '0123456789abcdef' for x in public)
 with (policy/'vendor_seapp_contexts').open('a') as out:
     print('user=_app seinfo=wavesbridge name=dev.modkit.bridge domain=vendor_waves_bridge type=app_data_file levelFrom=all',file=out)
 """,file=out)
+
+s=m.read_text().replace('"Поиск"','"Список"').replace('else if(e.equals("power-menu"))','''else if(e.equals("meta_l"))send("send-key",new JSONObject().put("keys",new JSONArray().put(new JSONObject().put("type","qcode").put("data","ctrl")).put(new JSONObject().put("type","qcode").put("data","a"))).put("hold-time",120));
+                        else if(e.equals("power-menu"))''')
+s=s.replace('«Файлы» → WAVES','На рабочем столе нажмите «Список» → Files → WAVES')
+m.write_text(s)
