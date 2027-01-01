@@ -1,3 +1,6 @@
+import sys
+sys.path.insert(0,"experiments/virt-hal/mode-hal")
+from damage import damage150
 from PIL import Image,ImageOps
 import io,hashlib
 r=next(r for r in items if r.get("content-desc")=="Экран гостя")
@@ -203,7 +206,7 @@ def scene(label,pattern,tap=None,deadline=200):
             print("SCENE",label,round(time.monotonic()-start,2),txt[:470],flush=True)
             prev=txt
         (proof/(label+'.png')).write_bytes(data)
-        if re.search(pattern,txt,re.I):
+        if re.search(pattern,txt,re.I) and (label not in ('name','save') or damage150(txt)):
             print('PROOF',label,hashlib.sha256(data).hexdigest(),flush=True)
             if not tap:return words
             for name,row in buttons:
@@ -304,7 +307,7 @@ try:
     bar=(y+height+lower)//2
     print("DAMAGE SLIDER",bar,flush=True)
     adb('shell','input','tap',*coord(180,bar/2))
-    scene('name',r'Изменено\s*[:.]?\s*2\s+из.*Урон\s+150\s*%',r'Например.*')
+    scene('name',r'Например',r'Например.*')
     scene('keyboard',r'qwe|[1l]\s+2\s+3\s+4|asdf')
     for letter in 'test':
         adb('shell','input','keyevent','KEYCODE_'+letter.upper())
@@ -313,7 +316,7 @@ try:
     # Enter via a hardware keyboard may leave the IME covering the positive button.
     # Only dismiss when the keyboard is visible, preserving the dialog.
     click('Назад')
-    scene('save',r'Урон\s+150\s*%.*СОХРАНИТЬ',r'Сохранить')
+    scene('save',r'СОХРАНИТЬ',r'Сохранить')
     scene('play',r'test|тест|150%',r'Запустить')
     scene('boost',r'здоровье\s+30',r'Удар')
     scene('damage',r'здоровье\s+15')
