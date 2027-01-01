@@ -1,0 +1,89 @@
+from PIL import Image,ImageOps
+import io,hashlib
+r=next(r for r in items if r.get("content-desc")=="Экран гостя")
+x,y,X,Y=map(int,re.findall(r'\d+',r.get("bounds")))
+scale=min((X-x)/360,(Y-y)/640)
+cx=(x+X)/2;cy=(y+Y)/2
+def coord(u,v):return [str(round(cx+(u-180)*scale)),str(round(cy+(v-320)*scale))]
+def frame(label):
+    data=subprocess.check_output(['adb','exec-out','screencap','-p'])
+    pic=Image.open(io.BytesIO(data)).crop((int(cx-180*scale),int(cy-320*scale),int(cx+180*scale),int(cy+320*scale)))
+    pic=pic.resize((720,1280)).convert("L")
+    pic.save(label+'.png')
+    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
+    print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
+    return txt
+print('SURFACE',r.get('bounds'),scale)
+wake=False
+opened=False
+for k in range(8):
+    txt=frame('drawer'+str(k))
+    if re.search(r'\bImport\b',txt):break
+    if 'not active' in txt:
+        if not wake:
+            print('Display inactive: one user power press',flush=True)
+            click("Питание")
+            wake=True
+    elif 'Screenshot' in txt and 'Split' in txt:
+        click("Домой")
+        opened=False
+    elif 'Widgets' in txt:click("Назад")
+    elif 'Gallery' in txt and not opened:
+        click("Список")
+        opened=True
+    # Never swipe on an unidentified frame during wake-up.
+    time.sleep(19)
+else:raise AssertionError('Import missing')
+def tap_word(word):
+    for k in range(18):
+        txt=frame("current")
+        if word=="WAVES" and k in (4,12) and 'Recent files' in txt and 'Downloads' not in txt:
+            adb('shell','input','tap',*coord(27,52))
+            time.sleep(15)
+            continue
+        if word=="WAVES" and not all(item in txt for item in ("Images","Videos","Audio","Documents","Downloads","WAVES")):
+            time.sleep(6)
+            continue
+        raw=subprocess.check_output(["tesseract","current.png","stdout","-l","rus+eng","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
+        for row in reversed(raw.splitlines()) if word=='INSTALL' else raw.splitlines():
+            cols=row.split("\t")
+            if len(cols)!=12:continue
+            if cols[-1].lower()!=word.lower():
+                if not (word=="MANAGER.APK" and re.fullmatch(r"MANAGER\.A[. …]+",cols[-1],re.I)
+                        and "WAVES.APK" in txt.upper() and "FILES IN APKS" in txt.upper()
+                        and txt.upper().count("MANAGER")==1):continue
+            a,b,w,h=map(int,cols[6:10])
+            if word=='INSTALL' and not ('cancel' in txt.lower() and 'install' in txt.lower()):raise AssertionError(txt)
+            if word=="WAVES" and b<950:continue
+            print("Guest tap",word,a,b,w,h,flush=True)
+            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Import" else 0)))
+            return
+        time.sleep(7)
+    raise AssertionError(word)
+def wait_view(label,pattern,seconds=100):
+    start=time.monotonic()
+    while time.monotonic()-start<seconds:
+        t=frame(label)
+        if 'responding' in t and 'Wait' in t:
+            print('ANR observed: user Wait',label,flush=True)
+            tap_word('Wait')
+            time.sleep(15)
+            continue
+        if re.search(pattern,t,re.I):
+            print('READY',label,time.monotonic()-start,flush=True)
+            return t
+        time.sleep(5)
+    raise AssertionError(label)
+def ack():
+    print(adb('logcat','-d','-s','TouchAck:I','WavesVM:E')[-760:],flush=True)
+time.sleep(5)
+tap_word("Import")
+def show(stage):
+    t=frame(stage)
+    print(adb("logcat","-d","-s","InboxHost:I","WavesVM:I","VMStatus:I")[-620:],flush=True)
+    return t
+wait_view("inbox",r'Установить менеджер',145)
+tap_word('менеджер')
+t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',130)
+assert "Import" in t and "SETTINGS" in t.upper()
+show("sourceApprovedForPromptOnly")

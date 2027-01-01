@@ -1,0 +1,50 @@
+"""Apply only in disposable build tree after mode-port/stage.py."""
+from pathlib import Path
+base=Path("experiments/virt-hal")
+prod=base/"waves-product"
+m=prod/"Machine.java"
+s=m.read_text()
+def cut(text,start,end,replacement=""):
+    a=text.index(start)
+    return text[:a]+replacement+text[text.index(end,a):]
+s=cut(s,',media=dir.resolve("waves.img")','            Indices ledger',';\n')
+s=cut(s,'            // vold checks','            runVm(raw,rom,','            }\n')
+s=s.replace('runVm(raw,rom,transfer,ledger)','runVm(raw,rom,ledger)').replace('Path rom,Path media,Indices','Path rom,Indices')
+s=cut(s,'            "-drive","if=none,file="+media','            "-qmp"',"""            "-chardev","socket,id=inbox,path="+inbox+",server=on,wait=off",
+            "-device","virtserialport,nr=2,name=dev.modkit.inbox,chardev=inbox",
+""")
+s=s.replace('String wire=new File','String inbox=new File(getCacheDir(),"in-"+java.util.UUID.randomUUID().toString().substring(0,12)).getPath();String wire=new File')
+s=s.replace("attachMode(wire,p);","attachMode(wire,p);attachInbox(inbox,p);")
+s=s.replace("    void attachMode(",(base/"inbox-boot/send.txt").read_text()+"    void attachMode(")
+s=cut(s,'На рабочем столе нажмите','");','На рабочем столе нажмите «Список» → Import. Подтвердите установку обоих приложений.')
+assert 'attachInbox(inbox,p)' in s and 'id=transfer' not in s
+m.write_text(s)
+p=prod/"Intake.java"
+s=cut(p.read_text(),'        media.setText','        system=new Button')
+s=cut(s,'            if(!new File(getNoBackupFilesDir(),"waves.img")','            startActivity','            if(!file(0).isFile()||!file(1).isFile())return;\n')
+s=cut(s,'boolean prepared=pair','        boolean ready=', 'boolean prepared=pair;\n')
+assert 'waves.img' not in s
+p.write_text(s)
+p=prod/'ui.py'
+p.write_text(cut(p.read_text(),"click('Подготовить диск')","provide('experiments/virt-hal/fulldisk/Waves-System.gz'"))
+p=base/'mesa-bsp/vendor.sh'
+s=p.read_text().replace('/dev/vport0p1 u:object_r:vendor_waves_port:s0','/dev/vport0p1 u:object_r:vendor_waves_port:s0\n/dev/vport0p2 u:object_r:vendor_inbox_port:s0')
+p.write_text(s)
+with (base/'storage/virt_composer.te').open('a') as out:
+    print("""
+type vendor_inbox_port, dev_type;
+type vendor_inbox_app, domain;
+app_domain(vendor_inbox_app)
+allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read write };
+neverallow { appdomain -vendor_inbox_app } vendor_inbox_port:chr_file { open read write };
+""",file=out)
+p=base/'waves-media/add.py'
+s=p.read_text().replace('</signer>', '<package name="dev.modkit.inbox"><seinfo value="wavesinbox"/></package></signer>')
+assert 'wavesinbox' in s
+p.write_text(s+"""
+install('inbox/Inbox.apk',root/'app/Inbox/Inbox.apk')
+with (root/'etc/ueventd.rc').open('a') as out:
+    print('/dev/vport0p2 0666 root root',file=out)
+with (policy/'vendor_seapp_contexts').open('a') as out:
+    print('user=_app seinfo=wavesinbox name=dev.modkit.inbox domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
+""")
