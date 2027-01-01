@@ -14,12 +14,18 @@ def frame(label):
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
     return txt
 print('SURFACE',r.get('bounds'),scale)
-for k in range(6):
+wake=False
+for k in range(8):
     txt=frame('drawer'+str(k))
     if re.search(r'\bFiles\b',txt):break
-    if 'Widgets' in txt:click("Назад")
-    elif k>0:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
-    time.sleep(32)
+    if 'not active' in txt:
+        if not wake:
+            print('Display inactive: one user power press',flush=True)
+            click("Питание")
+            wake=True
+    elif 'Widgets' in txt:click("Назад")
+    elif k>0 and 'not active' not in txt:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
+    time.sleep(19)
 else:raise AssertionError('Files missing')
 def tap_word(word):
     for k in range(10):
@@ -41,4 +47,4 @@ adb('shell','input','tap',*coord(27,52))
 time.sleep(16)
 tap_word("WAVES")
 tap_word("APKS")
-frame("directory")
+assert 'APK' in frame("directory").upper(), "installation directory not proven"
