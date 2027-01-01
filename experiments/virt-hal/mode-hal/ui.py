@@ -187,16 +187,23 @@ def scene(label,pattern,tap=None,deadline=200):
             title=subprocess.check_output(['tesseract','label.png','stdout','-l','rus+eng','--psm','7'],stderr=subprocess.DEVNULL).decode().strip()
             buttons.append((title,(y0+y1)//2))
         txt=' '.join(w[-1] for w in words)+' '+' '.join(t for t,_ in buttons)
+        if "responding" in txt and "Wait" in txt:
+            print("ANR observed",label,flush=True)
+            tap_word("Wait")
+            time.sleep(8)
+            continue
         if txt!=prev:
             print("SCENE",label,round(time.monotonic()-start,2),txt[:470],flush=True)
             prev=txt
         (proof/(label+'.png')).write_bytes(data)
         if re.search(pattern,txt,re.I):
             print('PROOF',label,hashlib.sha256(data).hexdigest(),flush=True)
-            if not tap:return
+            if not tap:return words
             for name,row in buttons:
                 hit=(label=="before" and len(buttons)>=3 and row==buttons[0][1] and "Пропустить ход" in buttons[1][0] and "Оригинал" in txt)
+                if label in ('play','replay') and len(buttons)>=5 and row==buttons[3][1] and 'test' in txt.lower():hit=True
                 if label=='profiles' and len(buttons)>=5 and row==buttons[3][1] and 'Новый вариант' in txt: hit=True
+                if label=='boost' and len(buttons)>=3 and row==buttons[0][1] and 'Пропустить' in txt:hit=True
                 if hit or re.search(tap,name,re.I) or (label=='catalog' and len(buttons)==1 and 'Выберите игру' in txt):
                     print('GAME BUTTON',label,name,row,flush=True)
                     adb('shell','input','tap',*coord(180,row/2))
@@ -216,6 +223,55 @@ def scene(label,pattern,tap=None,deadline=200):
                 return
         time.sleep(5)
     raise AssertionError(label)
+
+def mode(want):
+    for i in range(10):
+        adb('shell','uiautomator','dump','/sdcard/status-live.xml')
+        live=[e.get('text','') for e in ET.fromstring(adb('shell','cat','/sdcard/status-live.xml')).iter('node')]
+        if want in live:
+            print("LIVE MODE",want,flush=True)
+            return
+        time.sleep(2)
+    raise AssertionError((want,live[:10]))
+def off(phase):
+    adb('shell','uiautomator','dump','/sdcard/buttons.xml')
+    r=next(i for i in ET.fromstring(adb('shell','cat','/sdcard/buttons.xml')).iter('node') if i.get('text','').lower()=='питание')
+    a,b,c,d=map(int,re.findall(r'\d+',r.get('bounds')))
+    pt=[str((a+c)//2),str((b+d)//2)]
+    adb('shell','input','swipe',*pt,*pt,'1300')
+    wait_view("power"+phase,r'Power\s*off',150)
+    tap_word('Power')
+    for _ in range(40):
+        time.sleep(5)
+        adb('shell','uiautomator','dump','/sdcard/off.xml')
+        if 'Гость выключен' in adb('shell','cat','/sdcard/off.xml'):break
+    else:raise AssertionError('no orderly shutdown')
+    logs=adb('logcat','-d','-s','VMTime:I')
+    print("SHUTDOWN",phase,logs[-900:],flush=True)
+    codes=re.findall(r'powerctl_shutdown_time_ms:(\d+):(\d+)',logs)
+    assert codes and codes[-1][1]=='0', codes
+    return re.findall(r'storage (\d+)',logs)[-1]
+def restart():
+    adb('shell','input','keyevent','BACK')
+    time.sleep(4)
+    adb('logcat','-c')
+    click("Запустить Android")
+    begin=time.monotonic()
+    for _ in range(150):
+        time.sleep(5)
+        if 'frame bytes=' in adb('logcat','-d','-s','WavesVM:I'):break
+    else:raise AssertionError('cold boot')
+    print('COLD',time.monotonic()-begin,flush=True)
+    mode("Не подтверждено")
+    time.sleep(45)
+    click('Домой')
+    time.sleep(15)
+    click('Список')
+    wait_view('drawerCold',r'\bImport\b',150)
+    tap_word('Import')
+    wait_view('installed',r'Открыть\s+менеджер',150)
+    action('installed',r'Открыть\s+менеджер')
+
 try:
     action('installed',r'Открыть\s+менеджер')
     scene('catalog',r'Выберите игру|Открыть Волны',r'Открыть')
@@ -229,28 +285,42 @@ try:
     assert 'Оригинал' in live
     scene('leave',r'здоровье\s+20',r'Закрыть')
     scene('profiles',r'Новый вариант|Играть без профиля',r'Создать\s+[АA]')
-    scene('name',r'Имя варианта|Например',r'Например.*')
+    # Edit rules first, while the keyboard is still hidden.
+    scene('enable',r'Имя варианта|Например',r'Усиление')
+    words=scene('enabled',r'Изменено\s*[:.]?\s*1\s+из')
+    def bounds(term):
+        w=next(w for w in words if re.search(term,w[-1],re.I))
+        return [int(n) for n in w[6:10]]
+    _,y,_,height=bounds('Процент')
+    _,lower,_,_=bounds('Автобой')
+    assert 65<lower-y-height<210,(y,height,lower)
+    bar=(y+height+lower)//2
+    print("DAMAGE SLIDER",bar,flush=True)
+    adb('shell','input','tap',*coord(180,bar/2))
+    scene('name',r'150\s*%',r'Например.*')
+    scene('keyboard',r'qwe|[1l]\s+2\s+3\s+4|asdf')
     for letter in 'test':
         adb('shell','input','keyevent','KEYCODE_'+letter.upper())
-        time.sleep(.75)
-    scene('enable',r'test|тест',r'Усиление')
-    scene('enabled',r'100\s*%')
-    # Locate the horizontal SeekBar track between its numeric label and next section.
-    picture=Image.open("scene.png").convert("RGB")
-    candidates=[]
-    for y in range(250,1070):
-        row=[picture.getpixel((x,y)) for x in range(140,580,4)]
-        if len(set(row))<=5 and row[35]!=picture.getpixel((280,y-15)) and row[35]!=picture.getpixel((280,y+15)) and row[35]==row[75]:
-            candidates.append(y)
-    print("TRACK",candidates[:36],flush=True)
-    assert candidates
-    adb('shell','input','tap',*coord(180,(candidates[0]+2)/2))
+        time.sleep(1)
+    scene('typed',r'\btest\b')
+    adb('shell','input','keyevent','KEYCODE_ENTER')
     scene('save',r'150\s*%',r'Сохранить')
     scene('play',r'test|тест',r'Запустить')
     scene('boost',r'здоровье\s+30',r'Удар')
     scene('damage',r'здоровье\s+15')
-    adb('shell','uiautomator','dump','/sdcard/status-live.xml')
-    assert "Профиль · test" in adb('shell','cat','/sdcard/status-live.xml')
+    mode('Профиль · test')
+    disk=off("one")
+    restart()
+    scene('catalog',r'Выберите игру|Открыть Волны',r'Открыть')
+    scene('replay',r'test|тест',r'Запустить')
+    scene('saved',r'здоровье\s+15')
+    mode('Профиль · test')
+    scene('return',r'здоровье\s+15',r'профилям')
+    scene('original',r'Играть без профиля',r'Играть')
+    scene('restored',r'здоровье\s+20')
+    mode('Оригинал')
+    assert off("two")==disk
+    print("PASS COLD UI 20 15 15 20",flush=True)
 finally:
     log=adb('logcat','-d','-s','InboxBoot:I','VMStatus:I','WavesVM:I')
     print('\n'.join([l for l in log.splitlines() if 'bridge' in l or 'vport3p1' in l][-14:]),flush=True)

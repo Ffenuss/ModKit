@@ -156,3 +156,15 @@ s=s.replace(a,'''if(row.toString().matches("UNCONFIRMED:(idle|client|pending|inv
                             }
                             '''+a)
 p.write_text(s)
+
+s=p.read_text()
+a="runVm(raw,rom,ledger);"
+assert a in s
+s=s.replace(a,'android.util.Log.i("VMTime","storage "+android.system.Os.stat(raw.toString()).st_ino);'+a)
+a='for(String line:tail.split'
+i=s.index(a)
+s=s[:i]+'''for(String event:tail.split("\\n")){
+                            if((event.contains("powerctl_shutdown_time_ms:")||event.contains("fscrypt_initialize_systemwide_keys")||event.contains("cryptfs init_user0")||event.contains("SELinux: Enforcing")||event.contains("sync() after umount took"))&&steps.add(event))android.util.Log.i("VMTime",event);
+                        }
+                        '''+s[i:]
+p.write_text(s)
