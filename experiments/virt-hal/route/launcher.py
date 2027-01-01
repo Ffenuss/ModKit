@@ -35,7 +35,7 @@ def tap_word(word):
     for k in range(10):
         txt=frame("current")
         raw=subprocess.check_output(["tesseract","current.png","stdout","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
-        for row in raw.splitlines():
+        for row in reversed(raw.splitlines()) if word=='INSTALL' else raw.splitlines():
             cols=row.split("\t")
             if len(cols)!=12:continue
             if cols[-1].lower()!=word.lower():
@@ -43,6 +43,7 @@ def tap_word(word):
                         and "WAVES.APK" in txt.upper() and "FILES IN APKS" in txt.upper()
                         and txt.upper().count("MANAGER")==1):continue
             a,b,w,h=map(int,cols[6:10])
+            if word=='INSTALL' and not ('cancel' in txt.lower() and 'install' in txt.lower()):raise AssertionError(txt)
             print("Guest tap",word,a,b,w,h,flush=True)
             adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Files" else 0)))
             return
@@ -93,5 +94,27 @@ wait_view("directory",r'MANAGER|WAVES\.APK')
 time.sleep(5)
 tap_word("MANAGER.APK")
 prompt=wait_view("installer",r'Settings|unknown apps|Do you want to install|not allowed',150)
-assert 'Settings' in prompt or 'Do you want to install' in prompt
-print('VISIBLE INSTALL PROMPT ONLY',flush=True)
+assert re.search(r'\bFiles\b',prompt,re.I) and 'unknown apps' in prompt.lower()
+tap_word('SETTINGS')
+allow=r'Allow\s+from\s+this\s+source'
+t=wait_view('source',allow,160)
+assert re.search(r'\bFiles\b',t,re.I)
+time.sleep(5)
+tap_word('Allow')
+time.sleep(16)
+if re.search(allow,frame('afterConsent'),re.I):
+    click("Назад")
+def confirm(label):
+    t=wait_view(label,r'Do you want to install|install this app',155)
+    assert 'cancel' in t.lower()
+    time.sleep(5)
+    tap_word('INSTALL')
+    t=wait_view(label+'Result',r'App installed|not installed|installation failed',180)
+    assert re.search('App installed',t,re.I)
+    print('INSTALLED',label,flush=True)
+    tap_word('DONE')
+    wait_view(label+'Return',r'WAVES\.APK')
+confirm('manager')
+tap_word('WAVES.APK')
+confirm('game')
+print('BOTH INSTALL DIALOGS COMPLETE; SOURCE REVOCATION STILL REQUIRED',flush=True)
