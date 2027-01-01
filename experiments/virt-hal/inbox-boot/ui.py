@@ -171,7 +171,22 @@ def scene(label,pattern,tap=None,deadline=200):
         pic.save("scene.png")
         out=subprocess.check_output(['tesseract','scene.png','stdout','-l','rus+eng','--psm','11','tsv'],stderr=subprocess.DEVNULL).decode()
         words=[row.split('\t') for row in out.splitlines() if row.count('\t')==11 and row.startswith('5\t')]
-        txt=' '.join(w[-1] for w in words)
+        # Extract high-contrast button rows separately. Tesseract skips white-on-dark labels.
+        rows=[]
+        for row in range(45,1240,3):
+            pixels=[pic.getpixel((i,row)) for i in range(10,710,5)]
+            if sum(r<90 and 52<g<135 and 54<b<144 for r,g,b in pixels)<35:continue
+            if not rows or row-rows[-1][-1]>6:rows.append([])
+            rows[-1].append(row)
+        buttons=[]
+        for group in rows:
+            if not 25<=group[-1]-group[0]<=155:continue
+            y0,y1=group[0],group[-1]
+            crop=pic.crop((20,y0,700,y1+1)).convert("L").point(lambda v:0 if v>164 else 255)
+            ImageOps.expand(crop,border=10,fill=255).save("label.png")
+            title=subprocess.check_output(['tesseract','label.png','stdout','-l','rus+eng','--psm','7'],stderr=subprocess.DEVNULL).decode().strip()
+            buttons.append((title,(y0+y1)//2))
+        txt=' '.join(w[-1] for w in words)+' '+' '.join(t for t,_ in buttons)
         if txt!=prev:
             print("SCENE",label,round(time.monotonic()-start,2),txt[:470],flush=True)
             prev=txt
@@ -179,6 +194,12 @@ def scene(label,pattern,tap=None,deadline=200):
         if re.search(pattern,txt,re.I):
             print('PROOF',label,hashlib.sha256(data).hexdigest(),flush=True)
             if not tap:return
+            for name,row in buttons:
+                if re.search(tap,name,re.I) or (label=='catalog' and len(buttons)==1 and 'Выберите игру' in txt):
+                    print('GAME BUTTON',label,name,row,flush=True)
+                    adb('shell','input','tap',*coord(180,row/2))
+                    time.sleep(6)
+                    return
             for w in words:
                 if not re.fullmatch(tap,w[-1],re.I):continue
                 l,b,width,height=map(int,w[6:10])
@@ -196,8 +217,8 @@ def scene(label,pattern,tap=None,deadline=200):
 try:
     action('installed',r'Открыть\s+менеджер')
     scene('catalog',r'Выберите игру|Открыть Волны',r'Открыть')
-    scene('original',r'Играть без профиля',r'Играть')
-    scene('before',r'здоровье\s+30',r'Удар')
+    scene('original',r'Играть без профиля|Создайте вариант',r'Играть')
+    scene('before',r'здоровье\s+30|здоровье\s+ЗО',r'Удар')
     scene('baseline',r'здоровье\s+20')
     time.sleep(8)
     adb('shell','uiautomator','dump','/sdcard/status-live.xml')
