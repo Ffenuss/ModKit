@@ -32,7 +32,7 @@ public final class Transport extends ContentProvider {
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
         try(RandomAccessFile port=new RandomAccessFile("/dev/vport0p2","rw")){
-            port.write(0x41+i);
+            port.write(0x30);port.write(0x41+i);
             InputStream input=new InputStream(){
                 public int read()throws IOException{
                     byte[] one=new byte[1];return read(one,0,1)<=0?-1:one[0]&255;

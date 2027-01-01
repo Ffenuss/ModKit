@@ -13,7 +13,7 @@ def frame(label):
         pic.convert("RGB").save("action.png")
     pic=pic.convert("L")
     pic.save(label+'.png')
-    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
+    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed','sourceWarning') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
     if label in ('inbox','sourceWarning','game','installed','gameApprove'):
         log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
@@ -77,6 +77,7 @@ def wait_view(label,pattern,seconds=100):
             tap_word('Wait')
             time.sleep(15)
             continue
+        if 'повторите попытку' in t.lower():raise AssertionError(t)
         if re.search(pattern,t,re.I):
             print('READY',label,time.monotonic()-start,flush=True)
             return t

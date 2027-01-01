@@ -15,6 +15,11 @@ public final class Inbox extends Activity {
     Button next;
     int slot;
     boolean busy;
+    volatile String phase="start";
+    void phase(String value){
+        phase=value;
+        runOnUiThread(()->{if(busy)info.setText("Проверка · "+value);});
+    }
     static final String INSTALLER="com.android.packageinstaller";
     public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -90,7 +95,7 @@ public final class Inbox extends Activity {
                     if(isFinishing()||isDestroyed()){cleanup();return;}
                     try{startActivityForResult(view,1);}catch(Exception e){fail();}
                 });
-            }catch(Exception e){runOnUiThread(this::fail);}
+            }catch(Exception e){phase+=" "+e.getClass().getSimpleName();runOnUiThread(this::fail);}
         }).start();
     }
     void cleanup(){
@@ -98,7 +103,7 @@ public final class Inbox extends Activity {
         new File(getCacheDir(),"pending.apk").delete();
         busy=false;
     }
-    void fail(){cleanup();info.setText("Передача или проверка не удалась. Повторите попытку.");next.setEnabled(true);}
+    void fail(){cleanup();info.setText("Передача или проверка не удалась. Повторите попытку.\n"+phase);next.setEnabled(true);}
     protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
         if(req==1)cleanup();
@@ -110,7 +115,15 @@ public final class Inbox extends Activity {
         ProviderInfo p=pm.resolveContentProvider(uri.getAuthority(),0);
         Gate.check(p!=null&&"dev.modkit.transport".equals(p.packageName));
         Gate.check(pm.checkSignatures(getPackageName(),p.packageName)==PackageManager.SIGNATURE_MATCH);
-        Bundle result=getContentResolver().call(uri,"fetch",String.valueOf(i),null);
+        phase("CONNECT");
+        Bundle result;
+        try(ContentProviderClient provider=getContentResolver().acquireUnstableContentProviderClient(uri)){
+            Gate.check(provider!=null);
+            phase("REQUEST");
+            result=provider.call("fetch",String.valueOf(i),null);
+        }
+        Gate.check(result!=null);
+        phase("VERIFY");
         byte[] data=result.getByteArray("apk");
         Gate.check(data!=null&&data.length==Pins.SIZE[i]&&Pins.SHA[i].equals(Gate.sha(data)));
         android.util.Log.i("Inbox","verified bytes="+data.length+" ms="+(SystemClock.elapsedRealtime()-start));
