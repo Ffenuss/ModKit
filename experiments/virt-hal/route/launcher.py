@@ -24,11 +24,14 @@ for k in range(8):
             print('Display inactive: one user power press',flush=True)
             click("Питание")
             wake=True
+    elif 'Screenshot' in txt and 'Split' in txt:
+        click("Домой")
+        opened=False
     elif 'Widgets' in txt:click("Назад")
     elif 'Gallery' in txt and not opened:
         click("Список")
         opened=True
-    elif not opened and k>0:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
+    # Never swipe on an unidentified frame during wake-up.
     time.sleep(19)
 else:raise AssertionError('Files missing')
 def tap_word(word):
