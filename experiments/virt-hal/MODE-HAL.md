@@ -32,3 +32,23 @@ a0c60b20dc5fd5be2644b704623231cc123ba90a / [53180015909](https://github.com/Ffen
 - Сохранён вариант A test, Урон 150%, игра показала 30 → 15 HP после удара. PROOF damage 14ab30b8b85a69076a7f1c3396d8e348acbb9ca6d970c205af8a54fcbca9b043. Хост LIVE MODE Профиль · test. Это локальная настройка собственной игры, без серверной выдачи.
 - RSS эмулятора QEMU 1880584 KiB, хоста 145508 KiB. Первый кадр от кнопки 336,88 с. От spawn AVB 1,25 с, cryptfs init_user0 завершился 0, SurfaceFlinger 50,59 с, boot_completed 321,17 с, scanout 323,60 с. Первые показания OCR после начала поиска результата удара 7,36 и 7,96 с, включая распознавание.
 - После длинного нажатия питания остался кадр игры. Штатное выключение и второй запуск не подтверждены. Нужна проверка QMP и видимого меню питания.
+
+## Повторная проверка и граница выключения
+
+53185012074, 38ea577 — после пробуждения виден CLEAR ALL (обзор недавних задач), поэтому до установки не дошло. Добавлена реакция кнопкой «Назад» в обеих загрузках.
+[53187882226](https://github.com/Ffenuss/ModKit/actions/runs/53187882226), 12e71344546a7e9ee57bb35224c487898c6850c0, job 164706231863, повторно подтверждены 20 и 15 HP через видимый UI и оба LIVE режима. Итог failure на missing stock power dialog.
+[Артефакт 18423375523](https://github.com/Ffenuss/ModKit/actions/runs/53187882226/artifacts/18423375523) 1969798 байт, SHA-256 60c57b28cbb069d51ebf50688d848c7d0f2028f1feef489c9450cb4aa1d760e8.
+
+- Сертификат 37766b67fecc1439e1f6b05dc16e98c78e340efae3f4fbd66d8fdd9a822daf4c
+- Менеджер 371626e6f6126b1d57a16e5b01a10d8b248a18eae2781429abc873263410fd1e
+- Игра f8bd7d8bdf75e91a13e25ae7cb47c704a3ec12cf40fc9eb7c9cb73b124cfbf60
+- Оригинал 20 HP a0e0bedfa0db82c6538de254bfbbac18d0e1b36f14da5fd8edbfb1b6aacc8395
+- Профиль · test 15 HP 6e3e96ac1c1a40a43a61d4fae5ea345ca79e4691256c3babd6f7c0ba4916fbb9
+
+Хост x86-64, PAGE_SIZE=4096, RSS 147932 KiB, процесс QEMU 1855820 KiB. Кнопка → первый опрошенный кадр 331,41 с. От создания QEMU LIBAVB result=0 2167 мс, cryptfs init_user0 status 0, SurfaceFlinger 50310 мс, boot_completed 312545 мс, scanout 314961 мс. Между запуском SurfaceFlinger и boot_completed прошло 262,235 с. Это интервал локализации, не доказательство вины конкретной службы. Диск inode 557297 в первой загрузке. В журнале есть отказы SELinux permissive=0, отдельной аттестации всего состояния Enforcing после второй загрузки нет.
+
+    20:03:55.302 menu long click power-menu
+    20:03:55.307 QMP power + volume up accepted
+    20:04:48.713 menu long click power-long
+
+До конца наблюдения оставалась игра с 15 HP. QMP принял комбинацию, доставка нужного события до PhoneWindowManager пока не доказана. Нет подтверждения запроса shutdown, sync, powerctl_shutdown_time_ms или reboot. Не считать остановку runner штатным выключением. Следующий короткий тест — сначала только рабочий стол и питание, проверить реальные key layout, framework-res longPressOnPower и keyChordPowerVolumeUp, сравнить с видимой кнопкой питания быстрых настроек SystemUI. До доказанного штатного завершения не повторять длинный путь установки. Не добавлять прав выключения приложению и не использовать команды shell в госте.
