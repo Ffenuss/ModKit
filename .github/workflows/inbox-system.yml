@@ -78,6 +78,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
           export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
+          # Linux 6.6 virtio_console names by vdev index, not console ordinal.
+          sed -i 's@/dev/vport0p1@/dev/vport3p1@g' "$MODE_SRC/Bridge.java"
+          grep -F '/dev/vport3p1' "$MODE_SRC/Bridge.java"
           cat "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
           (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log
           grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
@@ -115,9 +118,9 @@ jobs:
           test ! -f "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/LocalPair.apk"
           cmp app/Inbox/Inbox.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Inbox.apk"
           grep -F 'wavesinbox' etc/selinux/vendor_seapp_contexts
-          grep -F '/dev/vport0p2' etc/selinux/vendor_file_contexts
+          grep -F '/dev/vport3p2' etc/selinux/vendor_file_contexts
           grep -F 'wavesbridge' etc/selinux/vendor_seapp_contexts
-          grep -F '/dev/vport0p1' etc/selinux/vendor_file_contexts
+          grep -F '/dev/vport3p1' etc/selinux/vendor_file_contexts
           if grep -E 'virt-crashlog|waves-mode|/system/bin/sh' etc/init/virt-storage.rc; then exit 1; fi
           find . -name '*.apk' -print | tee "$RUNNER_TEMP/vendor-apps"
           if grep -E 'Frame|FilesProbe|WavesGame|Manager' "$RUNNER_TEMP/vendor-apps"; then exit 1; fi

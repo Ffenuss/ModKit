@@ -19,7 +19,7 @@ s=s.replace("    void attachMode(",(base/"inbox-boot/send.txt").read_text()+"   
 s=cut(s,'На рабочем столе нажмите','");','На рабочем столе нажмите «Список» → Import. Подтвердите установку обоих приложений.')
 assert 'attachInbox(inbox,p)' in s and 'id=transfer' not in s
 s=s.replace("lastSize=length;", """for(String line:tail.split("\\n")){
-                            if((line.contains("avc: denied")&&(line.contains("inbox")||line.contains("vport0p2")))||
+                            if((line.contains("avc: denied")&&(line.contains("inbox")||line.contains("vport3p2")))||
                                line.contains("dev.modkit.transport")||line.contains("dev.modkit.inbox")||line.contains("vendor_inbox_app")||line.contains("com.android.packageinstaller"))
                                 if(evidence.add(line)&&evidence.size()<40)android.util.Log.i("InboxBoot",line);
                         }
@@ -34,10 +34,11 @@ p.write_text(s)
 p=prod/'ui.py'
 p.write_text(cut(p.read_text(),"click('Подготовить диск')","provide('experiments/virt-hal/fulldisk/Waves-System.gz'"))
 p=base/'mesa-bsp/vendor.sh'
-s=p.read_text().replace('/dev/vport0p1 u:object_r:vendor_waves_port:s0','/dev/vport0p1 u:object_r:vendor_waves_port:s0\n/dev/vport0p2 u:object_r:vendor_inbox_port:s0')
-p.write_text(s)
+s=p.read_text().replace('/dev/vport0p1 u:object_r:vendor_waves_port:s0','/dev/vport0p1 u:object_r:vendor_waves_port:s0\n/dev/vport3p2 u:object_r:vendor_inbox_port:s0')
+p.write_text(s.replace('/dev/vport0p1','/dev/vport3p1'))
 with (base/'storage/virt_composer.te').open('a') as out:
     print("""
+allow vendor_waves_bridge activity_service:service_manager find;
 type vendor_inbox_port, dev_type;
 type vendor_inbox_app, domain;
 app_domain(vendor_inbox_app)
@@ -47,13 +48,13 @@ allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read write };
 neverallow { appdomain -vendor_inbox_app } vendor_inbox_port:chr_file { open read write };
 """,file=out)
 p=base/'waves-media/add.py'
-s=p.read_text().replace('</signer>', '<package name="dev.modkit.transport"><seinfo value="wavesinbox"/></package></signer>')
+s=p.read_text().replace('/dev/vport0p1','/dev/vport3p1').replace('</signer>', '<package name="dev.modkit.transport"><seinfo value="wavesinbox"/></package></signer>')
 assert 'wavesinbox' in s
 p.write_text(s+"""
 install('inbox/Transport.apk',root/'app/WavesTransport/WavesTransport.apk')
 install('inbox/Inbox.apk',root/'app/Inbox/Inbox.apk')
 with (root/'etc/ueventd.rc').open('a') as out:
-    print('/dev/vport0p2 0666 root root',file=out)
+    print('/dev/vport3p2 0666 root root',file=out)
 with (policy/'vendor_seapp_contexts').open('a') as out:
     print('user=_app seinfo=wavesinbox name=dev.modkit.transport domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
 """)

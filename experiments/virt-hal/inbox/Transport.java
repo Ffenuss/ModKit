@@ -35,7 +35,7 @@ public final class Transport extends ContentProvider {
     public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
-        FileDescriptor descriptor=Os.open("/dev/vport0p2",OsConstants.O_RDWR|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW,0);
+        FileDescriptor descriptor=Os.open("/dev/vport3p2",OsConstants.O_RDWR|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW,0);
         try(FileOutputStream port=new FileOutputStream(descriptor)){
             FileInputStream inputPort=new FileInputStream(descriptor);
             port.write(0x30);port.write(0x41+i);
