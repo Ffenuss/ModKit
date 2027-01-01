@@ -122,11 +122,12 @@ def java_probe(r,s,ids):
             subprocess.run(["java","dev.modkit.rights.ClientProbe",str(r),str(s),ids[who],subject,name,str(outcome)],check=True)
             os.environ.pop("PROBE_PASS")
 
-os.umask(0o077)
-with tempfile.TemporaryDirectory() as d:
-    os.chdir(d)
-    try:test()
-    finally:
-        for p in children:
-            if p.poll() is None:p.terminate()
-            p.wait()
+if __name__=="__main__":
+    os.umask(0o077)
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:test()
+        finally:
+            for p in children:
+                if p.poll() is None:p.terminate()
+                p.wait()
