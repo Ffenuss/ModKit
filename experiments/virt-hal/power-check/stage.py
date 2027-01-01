@@ -41,3 +41,14 @@ s=s.replace('for(String event:tail.split','''if(tail.contains("permissive=0")&&s
                         for(String event:tail.split''')
 s=s.replace('На рабочем столе нажмите «Список» → Import. Подтвердите установку обоих приложений.', '«Список» → Import. Выключение: дважды смахните сверху вниз → ⏻ → Power off.')
 p.write_text(s)
+
+s=p.read_text().replace('    void display(File ppm)', '''    byte[] previousScanout;
+    int duplicateFrames;
+    void display(File ppm)''')
+s=s.replace('int[] pixels=new int[360*640];','''if(java.util.Arrays.equals(data,previousScanout)){duplicateFrames++;return;}
+        previousScanout=data;
+        int[] pixels=new int[360*640];''')
+s=s.replace('" capture_ms="+spent','" capture_ms="+spent+" same="+duplicateFrames')
+s=s.replace('interval=before;frames=spent=0;', 'interval=before;frames=spent=0;duplicateFrames=0;')
+assert 'previousScanout=data' in s
+p.write_text(s)

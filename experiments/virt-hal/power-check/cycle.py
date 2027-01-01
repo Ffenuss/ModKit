@@ -20,7 +20,8 @@ def frame(label):
     if label=='sourceWarning' and 'APK' not in txt:
         print("CODE",subprocess.check_output(["tesseract",label+".png","stdout","--psm","6"],stderr=subprocess.DEVNULL).decode()[:220],flush=True)
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
-    if label in ('inbox','sourceWarning','game','installed','gameApprove'):
+    if label in ('inbox','sourceWarning','game','installed','gameApprove') and not getattr(frame,'quiet_'+label,False):
+        setattr(frame,'quiet_'+label,True)
         log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
         if log!=getattr(frame,'last',''):
             print('OBSERVE',log[-1300:],flush=True)
@@ -96,6 +97,9 @@ def wait_view(label,pattern,seconds=100):
     returned=False
     while time.monotonic()-start<seconds:
         t=frame(label)
+        if 'responding' in t:
+            print('ANR HOST SNAPSHOT',adb('shell','top','-b','-n','1','-m','6')[:950],flush=True)
+            print(adb('logcat','-d','-s','VMTime:I','WavesVM:I')[-920:],flush=True)
         if 'responding' in t and 'Wait' in t:
             print('ANR observed: user Wait',label,flush=True)
             tap_word('Wait')

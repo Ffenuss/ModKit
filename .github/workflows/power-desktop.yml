@@ -2,7 +2,7 @@ name: Power desktop
 on:
   push:
     branches: [experiment/avb-store-0950343]
-    paths: ['experiments/virt-hal/power-check/**','.github/workflows/power-desktop.yml']
+    paths: ['experiments/virt-hal/power-check/desktop.py','.github/workflows/power-desktop.yml']
 permissions:
   contents: read
   actions: read

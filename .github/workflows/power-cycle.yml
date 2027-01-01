@@ -136,7 +136,7 @@ jobs:
             adb shell 'for n in $(seq 1 60); do if test -d /sdcard/Download && test -w /sdcard/Download; then exit 0; fi; sleep 1; done; exit 1'
             adb shell wm size 720x1440
             cat experiments/virt-hal/power-check/cycle.py >> experiments/virt-hal/mode-port/outer.py
-            python3 experiments/virt-hal/mode-port/outer.py
+            OMP_THREAD_LIMIT=1 python3 experiments/virt-hal/mode-port/outer.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
