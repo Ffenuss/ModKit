@@ -18,6 +18,13 @@ public final class Inbox extends Activity {
     static final String INSTALLER="com.android.packageinstaller";
     public void onCreate(Bundle saved){
         super.onCreate(saved);
+        new Thread(()->{
+            try(RandomAccessFile port=new RandomAccessFile("/dev/vport0p2","rw")){
+                port.write(0x30);
+                java.util.List<android.app.ApplicationExitInfo> past=getSystemService(android.app.ActivityManager.class).getHistoricalProcessExitReasons(getPackageName(),0,1);
+                if(!past.isEmpty())port.write(0x80+Math.min(31,past.get(0).getReason()));
+            }catch(Exception unavailable){android.util.Log.w("Inbox","lifecycle marker unavailable");}
+        }).start();
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(17);

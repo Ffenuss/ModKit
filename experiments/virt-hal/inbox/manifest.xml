@@ -6,7 +6,7 @@
 <package android:name="com.android.packageinstaller"/>
 </queries>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-<application android:allowBackup="false" android:label="Import" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<application android:allowBackup="false" android:hardwareAccelerated="false" android:label="Import" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name=".Inbox" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>

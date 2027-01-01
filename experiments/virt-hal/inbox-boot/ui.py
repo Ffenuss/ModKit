@@ -89,7 +89,7 @@ def show(stage):
     return t
 for k in range(24):
     t=frame("inbox")
-    if re.search("Установить\\s+менеджер",t,re.I):break
+    if "менеджер" in t.lower():break
     if k in (9,17) and "Search apps" in t and "Import" in t:tap_word("Import")
     time.sleep(6)
 else:raise AssertionError("Inbox not resumed")

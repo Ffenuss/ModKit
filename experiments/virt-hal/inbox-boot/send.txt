@@ -7,6 +7,8 @@
                 for(int n=0;n<16 && owner.isAlive();n++){
                     int req=input.read();
                     if(req<0)return;
+                    if(req==48){android.util.Log.i("InboxHost","created");continue;}
+                    if(req>=128&&req<=159){android.util.Log.i("InboxHost","lastExitReason="+(req-128));continue;}
                     if(req!=65 && req!=66)throw new IOException("request");
                     int i=req-65;
                     Path f=dir.resolve(Intake.IDS[i]+".apk");
