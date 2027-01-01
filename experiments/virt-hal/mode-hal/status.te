@@ -1,0 +1,11 @@
+type vendor_mode_relay, domain;
+type vendor_mode_relay_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_mode_relay)
+type vendor_mode_service, hal_service_type, protected_service, service_manager_type;
+binder_use(vendor_mode_relay)
+add_service(vendor_mode_relay, vendor_mode_service)
+allow vendor_mode_relay vendor_waves_port:chr_file { getattr open read write };
+allow vendor_waves_bridge vendor_mode_service:service_manager find;
+allow vendor_waves_bridge vendor_mode_relay:binder call;
+neverallow { appdomain -vendor_waves_bridge } vendor_mode_relay:binder call;
+neverallow appdomain vendor_mode_relay:binder transfer;
