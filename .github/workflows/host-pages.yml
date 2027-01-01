@@ -1,0 +1,57 @@
+name: Host pages
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/pages/**','.github/workflows/host-pages.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  page:
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86_64, arm64-v8a]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        if: matrix.abi == 'x86_64'
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - working-directory: experiments/qemu
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          pip install meson==1.5.2 ninja==1.11.1.1 packaging==24.2
+          bash build.sh aarch64 > "$RUNNER_TEMP/build" 2>&1 || { tail -50 "$RUNNER_TEMP/build"; exit 1; }
+          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -o arm.so build-aarch64/qbuild/qemu-system-aarch64
+          sha256sum arm.so
+          readelf -hld arm.so | grep -E "Machine:|LOAD|NEEDED|interpreter"
+          strings arm.so > "$RUNNER_TEMP/features"
+          for device in virtio-tablet-pci virtio-blk-pci virtio-gpu-pci virtio-sound-pci; do grep -Fx "$device" "$RUNNER_TEMP/features"; done
+      - working-directory: experiments/virt-hal/pages
+        run: bash check.sh ${{ matrix.abi }}
+      - if: matrix.abi == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep 'system-images;android-36;.*x86_64'
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.abi == 'x86_64'
+        with:
+          api-level: 36
+          target: google_apis_ps16k
+          arch: x86_64
+          script: |
+            adb shell getconf PAGE_SIZE | grep -w 16384
+            adb install experiments/virt-hal/pages/check.apk
+            adb shell am start -W -n dev.modkit.pages/.Probe
+            sleep 8
+            adb logcat -d -s PageProbe:I AndroidRuntime:E | grep '16384 QEMU emulator version'
