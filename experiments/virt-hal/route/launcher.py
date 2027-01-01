@@ -32,8 +32,11 @@ for k in range(8):
     time.sleep(19)
 else:raise AssertionError('Files missing')
 def tap_word(word):
-    for k in range(10):
+    for k in range(18):
         txt=frame("current")
+        if word=="WAVES" and not all(item in txt for item in ("Images","Videos","Audio","Documents","Downloads","WAVES")):
+            time.sleep(6)
+            continue
         raw=subprocess.check_output(["tesseract","current.png","stdout","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
         for row in reversed(raw.splitlines()) if word=='INSTALL' else raw.splitlines():
             cols=row.split("\t")
@@ -44,6 +47,7 @@ def tap_word(word):
                         and txt.upper().count("MANAGER")==1):continue
             a,b,w,h=map(int,cols[6:10])
             if word=='INSTALL' and not ('cancel' in txt.lower() and 'install' in txt.lower()):raise AssertionError(txt)
+            if word=="WAVES" and b<950:continue
             print("Guest tap",word,a,b,w,h,flush=True)
             adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Files" else 0)))
             return
@@ -87,6 +91,7 @@ for attempt in range(3):
         time.sleep(5)
     if re.search(r'\bAPKS\b',t,re.I):break
     if 'load content' in t.lower():continue
+    if "Files from Documents" in t:continue
     if not ('Recent' in t and 'Downloads' in t):raise AssertionError('unexpected volume view')
 else:raise AssertionError("volume navigation")
 tap_word("APKS")
