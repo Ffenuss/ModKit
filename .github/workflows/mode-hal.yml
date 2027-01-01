@@ -57,7 +57,7 @@ jobs:
           export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
           export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
           # Linux 6.6 virtio_console names by vdev index, not console ordinal.
-          cp experiments/virt-hal/inbox-boot/Bridge.java "$MODE_SRC/"
+          cp experiments/virt-hal/mode-hal/Bridge.java "$MODE_SRC/"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
           cat "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
           (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log

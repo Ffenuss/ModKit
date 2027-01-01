@@ -13,12 +13,12 @@ while read -r tag digest repo path;do
     echo "$digest  $dst"|sha256sum -c -;;
   esac
 done < ../aidl15.lock
-for path in include_ndk/android/binder_process.h include_platform/android/binder_process.h;do
+for path in include_platform/android/binder_process.h;do
   if curl -fsSL --retry 2 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/$path?format=TEXT"|base64 -d > platform/android/binder_process.h;then break;fi
 done
 test -s platform/android/binder_process.h
 echo '6e05d78c2f6d8677bb96ca7d6656c6a1c9683d0a8b9eeb959e5bb090a0f119dc  platform/android/binder_process.h'|sha256sum -c -
-curl -fsSL --retry 3 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/include_cpp/android/binder_stability.h?format=TEXT"|base64 -d > platform/android/binder_stability.h
+curl -fsSL --retry 3 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/include_platform/android/binder_stability.h?format=TEXT"|base64 -d > platform/android/binder_stability.h
 sha256sum platform/android/*.h
 api=vendor/modkit/mode/IStatus.aidl
 "$bt/aidl" --dumpapi --structured --stability=vintf -I. -o frozen "$api"
@@ -42,3 +42,7 @@ readelf -Ws status | grep AIBinder_markVintfStability
 test ! -e ../ref/system_ext/etc/vintf/compatibility_matrix.xml
 install -m644 matrix.xml ../ref/system_ext/etc/vintf/compatibility_matrix.xml
 sha256sum ../ref/system_ext/etc/vintf/compatibility_matrix.xml
+"$tc/bin/aarch64-linux-android35-clang++" -std=c++17 -DBINDER_STABILITY_SUPPORT -D__ANDROID_VENDOR__ -Iplatform -Ihdr -fPIC -shared -Wl,-soname,libvirtmode_client.so -Wall -O2 -static-libstdc++ -Wl,-z,defs,-z,relro,-z,now client.cpp gen/vendor/modkit/mode/IStatus.cpp "$lib" -o libvirtmode_client.so
+readelf -h -d libvirtmode_client.so|grep -E 'Machine:|NEEDED'
+readelf -Ws libvirtmode_client.so |grep Java_dev_modkit_bridge
+sha256sum libvirtmode_client.so

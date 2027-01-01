@@ -81,6 +81,7 @@ with (base/'storage/mapper_service_contexts').open('a') as f:
 p=base/'waves-media/add.py'
 s=p.read_text().replace('/dev/vport3p1 0666 root root','/dev/vport3p1 0600 nobody nobody')
 p.write_text(s+"""
+install('mode-hal/libvirtmode_client.so',root/'app/WavesBridge/lib/arm64/libvirtmode_client.so')
 install('mode-hal/status',root/'bin/hw/virtmode')
 (root/'bin/hw/virtmode').chmod(0o755)
 install('mode-hal/status.xml',root/'etc/vintf/manifest/virtmode.xml')
