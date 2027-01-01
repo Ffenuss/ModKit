@@ -1,0 +1,53 @@
+name: Signed game binder
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/mode-binder/**','.github/workflows/signed-mode.yml']
+permissions:
+  contents: read
+jobs:
+  bounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ac91c0ed3b14e52707559b1cdf41c6b404166fc2
+          path: waves-src
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
+          export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
+          export LOCAL_PAIR_TEST=yes
+          cp experiments/virt-hal/connected/{Transport,Inbox}.java experiments/virt-hal/inbox/
+          export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
+          sudo apt-get update -qq
+          sudo apt-get install -y libbcprov-java
+          export PAIR_TMP=$(mktemp -d)
+          echo "PAIR_TMP=$PAIR_TMP" >> "$GITHUB_ENV"
+          export CONNECT="$GITHUB_WORKSPACE/experiments/virt-hal/connected"
+          cp "$CONNECT/../mode-binder/game.py" "$CONNECT/run.py"
+          echo >> waves-src/experiments/waves-kit/build.sh
+          cat "$CONNECT/build.inc" >> waves-src/experiments/waves-kit/build.sh
+          sed 's|^a=kit/ModKit-Waves-1.0.apk|a="$tmp/Connected.apk"|' "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
+          (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && python3 "$CONNECT/../mode-binder/prepare.py" && bash build.sh) | tee kit.log
+          grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
+          cp -r waves-src/experiments/waves-kit/kit accepted
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          script: |
+            adb install experiments/virt-hal/mode-port/Bridge.apk
+            adb install experiments/virt-hal/inbox/Inbox.apk
+            python3 experiments/virt-hal/inbox/standalone.py
+            (cd "$PAIR_TMP" && /usr/bin/python3 run.py flow)

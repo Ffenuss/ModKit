@@ -39,6 +39,10 @@ final class Endpoint extends IMode.Stub {
             return id;
         }catch(Exception e){throw new SecurityException("identity");}
     }
+    public synchronized String confirmed(){
+        if(authenticate()!=uid)throw new SecurityException();
+        return lease.state(SystemClock.elapsedRealtime());
+    }
     synchronized void reset(){token=null;uid=-1;last=0;lease.clear();}
     public synchronized String challenge(int protocol){
         int who=authenticate();
