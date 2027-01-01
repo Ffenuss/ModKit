@@ -99,10 +99,15 @@ jobs:
           sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7 drm.debug=0/' ../waves-check/prepare.sh
           bash ../waves-check/prepare.sh
           sed 's@lib/x86_64@lib/arm64-v8a@g;s@cp ../../qemu/libvirtprobe.so lib/arm64-v8a/@cp ../../qemu/arm.so lib/arm64-v8a/libvirtprobe.so@' ../waves-product/build.sh > arm.sh
-          debugfs -R 'ls -p /app' ../images/vendor.img > vendor-apps
-          cat vendor-apps
-          test -s vendor-apps
-          ! grep -E 'Frame|FilesProbe|WavesGame|Manager' vendor-apps
+          fsck.erofs --extract="$RUNNER_TEMP/inspect" ../images/vendor.img
+          cd "$RUNNER_TEMP/inspect"
+          cmp app/WavesBridge/WavesBridge.apk "$GITHUB_WORKSPACE/experiments/virt-hal/mode-port/Bridge.apk"
+          grep -F 'wavesbridge' etc/selinux/vendor_seapp_contexts
+          grep -F '/dev/vport0p1' etc/selinux/vendor_file_contexts
+          if grep -E 'virt-crashlog|waves-mode|/system/bin/sh' etc/init/virt-storage.rc; then exit 1; fi
+          find . -name '*.apk' -print | tee "$RUNNER_TEMP/vendor-apps"
+          if grep -E 'Frame|FilesProbe|WavesGame|Manager' "$RUNNER_TEMP/vendor-apps"; then exit 1; fi
+          cd -
           bash arm.sh
           unzip -p Host.apk lib/arm64-v8a/libvirtprobe.so | cmp - ../../qemu/arm.so
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging Host.apk | grep -Fx "native-code: 'arm64-v8a'"
