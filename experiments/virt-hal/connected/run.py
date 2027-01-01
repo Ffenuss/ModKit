@@ -31,7 +31,7 @@ try:
             run("adb","shell","uiautomator","dump","/sdcard/flow.xml")
             nodes=list(ET.fromstring(run("adb","shell","cat","/sdcard/flow.xml")).iter("node"))
             for node in nodes:
-                if node.get("text","").lower().startswith(label.lower()) and node.get("package","").startswith("dev.modkit.waveskit."):
+                if (not click or node.get("clickable")=="true") and node.get("text","").lower().startswith(label.lower()) and node.get("package","").startswith("dev.modkit.waveskit."):
                     print("VISIBLE",label,node.get("package"),flush=True)
                     if click:
                         x,y,X,Y=map(int,re.findall(r'\d+',node.get('bounds')))

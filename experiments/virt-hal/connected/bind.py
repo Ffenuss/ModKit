@@ -22,7 +22,7 @@ f=f.replace("Phone extends android.app.Activity {","TestAccess {\n    final andr
 s=(out/'Control.java').read_text()
 s=s.replace('    private Pin pin;', (here/'online.inc').read_text()+'    private Pin pin;')
 s=s.replace('        super.onDestroy();','        endRemote(false);super.onDestroy();')
-s=s.replace('        super.onActivityResult(request,result,data);','        super.onActivityResult(request,result,data);if(request==92){endRemote(false);return;}')
+s=s.replace('        super.onActivityResult(request,result,data);','        super.onActivityResult(request,result,data);if(request==92){if(remoteActive)endRemote(false);return;}')
 s=s.replace('        button("Играть без профиля"', '''        label(onlineState,16);
         button("Free 100",()->online("free","base"));
         button("VIP 150",()->online("vip","training"));
