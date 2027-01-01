@@ -41,7 +41,14 @@ for k in range(8):
     elif 'Gallery' in txt and not opened:
         click("Список")
         opened=True
-    # Never swipe on an unidentified frame during wake-up.
+    elif not txt.strip() and k>=2 and k%2==0:
+        # Use the public Home and All apps controls, never blind coordinate swipes.
+        click("Домой")
+        time.sleep(12)
+        click("Список")
+        opened=True
+        acklog=adb('logcat','-d','-s','InboxHost:I','WavesVM:I')
+        print('Wake controls',acklog[-390:],flush=True)
     time.sleep(19)
 else:raise AssertionError('Import missing')
 def tap_word(word):
