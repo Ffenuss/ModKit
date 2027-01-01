@@ -98,26 +98,26 @@ def dialog():
         if re.search(r'Power\s*off',txt,re.I):return True
     return False
 def off(phase):
-    adb('shell','uiautomator','dump','/sdcard/buttons.xml')
-    r=next(i for i in ET.fromstring(adb('shell','cat','/sdcard/buttons.xml')).iter('node') if i.get('text','').lower()=='питание')
-    a,b,c,d=map(int,re.findall(r'\d+',r.get('bounds')))
-    pt=[str((a+c)//2),str((b+d)//2)]
-    adb('shell','input','swipe',*pt,*pt,'1300')
-    if not dialog():
-        # SystemUI quick settings. Never tap a tile unless the full shade is recognized.
-        for i in range(2):
-            adb('shell','input','swipe',*coord(177,3),*coord(177,550),'420')
-            time.sleep(24)
-            txt=observe('shade'+str(i))
-        if not re.search(r'Bluetooth|Flashlight|Airplane|Auto.rotate|Do Not Disturb',txt,re.I):raise AssertionError('shade unavailable')
-        # Locate the circular power glyph in the bottom-right footer.
-        im=Image.open("shade1.png").convert("L")
-        print('SIZE',im.size)
-        w,h=im.size
-        for y in range(int(h*.77),int(h*.96),max(1,h//200)):
-            print("FOOTER",y,''.join(' .:-+*#%@'[im.getpixel((xx,y))*8//255] for xx in range(int(w*.66),w,max(1,w//200))))
-        raise AssertionError('verify footer before tap')
-
+    for i in range(3):
+        adb('shell','input','swipe',*coord(177,3),*coord(177,550),'420')
+        for attempt in range(7):
+            time.sleep(6)
+            txt=observe('shade'+phase+str(i))
+            if re.search(r'Airplane|Bluetooth|Do Not Dist|Battery Saver|Auto.rotate|Alarm|Internet',txt,re.I):break
+        if re.search(r'Auto.rotate|Battery Saver|Wallet|Cast',txt,re.I):
+            image=Image.open("shade"+phase+str(i)+".png").convert("L")
+            # AOSP 360 x 640: a bright 40dp circle, dark stem and outer field.
+            assert image.size==(720,1280)
+            def avg(x,y):
+                return sum(image.getpixel((x+a,y+b)) for a in (-1,0,1) for b in (-1,0,1))/9
+            ring=[avg(x,y) for x,y in [(620,1224),(678,1224),(650,1198),(650,1253)]]
+            print('POWER_ICON',ring,avg(650,1218),avg(701,1224),flush=True)
+            if min(ring)>145 and avg(701,1224)<90 and min(avg(x,1218) for x in range(645,655))<120:
+                adb('shell','input','tap',*coord(325,612))
+                break
+            raise AssertionError('unexpected power glyph')
+    else:raise AssertionError("missing expanded shade")
+    assert dialog(),"missing stock power dialog"
     tap_word('Power')
     for _ in range(40):
         time.sleep(5)
@@ -138,4 +138,4 @@ try:
     observe('desktop')
     off('desktop')
 finally:
-    print(adb('logcat','-d','-s','VMTime:I','WavesVM:E')[-3600:])
+    print(adb('logcat','-d','-s','VMTime:I','WavesVM:E','WavesVM:I')[-4500:])
