@@ -25,6 +25,13 @@ public final class Inbox extends Activity {
         box.setPadding(24,48,24,48);
         info=new TextView(this);
         next=new Button(this);
+        info.setGravity(17);
+        info.setTextSize(16);
+        next.setAllCaps(false);
+        next.setTextSize(18);
+        next.setTextColor(0xffffffff);
+        next.setBackgroundColor(0xff104080);
+        next.setPadding(22,22,22,22);
         box.addView(info);box.addView(next);
         next.setOnClickListener(v->advance());
         setContentView(box);
