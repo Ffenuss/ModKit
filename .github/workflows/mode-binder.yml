@@ -2,7 +2,7 @@ name: Mode binder
 on:
   push:
     branches: [experiment/avb-store-0950343]
-    paths: ['experiments/virt-hal/mode-binder/**','.github/workflows/mode-binder.yml']
+    paths: ['experiments/virt-hal/mode-binder/*.java','experiments/virt-hal/mode-binder/*.aidl','experiments/virt-hal/mode-binder/*.sh','.github/workflows/mode-binder.yml']
 permissions:
   contents: read
 jobs:

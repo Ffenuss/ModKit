@@ -29,8 +29,8 @@ mkdir -p "$tmp/aidl/dev/modkit/bridge"
 sed 's/package dev.modkit.mode;/package dev.modkit.bridge;/' "$CONNECT/../mode-binder/IMode.aidl" > "$tmp/aidl/dev/modkit/bridge/IMode.aidl"
 "$BT/aidl" --lang=java -I"$tmp/aidl" -o "$tmp/generated" "$tmp/aidl/dev/modkit/bridge/IMode.aidl"
 iface="$tmp/generated/dev/modkit/bridge/IMode.java"''')
-s=s.replace('Certificate,Rules,Mode,Main}.java','Certificate,Rules,Mode,Main}.java "$iface"')
-assert 'Main}.java "$iface"' in s
+s=s.replace('Certificate,Rules,Mode,Main,Variant,Arena,Track,Match,Schema}.java','Certificate,Rules,Mode,Main,Variant,Arena,Track,Match,Schema}.java "$iface"')
+assert 'Match,Schema}.java "$iface"' in s
 s=s.replace('compile bridge "$tmp/Bridge.java"','''sed "s/GAME_PIN/$game_pin/;s/CERT_PIN/$cert/" "$MODE_SRC/Intake.java" > "$tmp/Intake.java"
 compile bridge "$tmp/Bridge.java" "$tmp/Intake.java" "$MODE_SRC/Endpoint.java" "$MODE_SRC/Lease.java" "$iface"''')
 f.write_text(s)
