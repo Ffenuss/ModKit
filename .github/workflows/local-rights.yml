@@ -1,0 +1,21 @@
+name: Local profile rights
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/local-rights/**','.github/workflows/local-rights.yml']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/local-rights
+        run: |
+          /usr/bin/python3 -c 'import cryptography;print(cryptography.__version__)'
+          openssl version
+          sha256sum service.py test_local.py
+          /usr/bin/python3 test_local.py
