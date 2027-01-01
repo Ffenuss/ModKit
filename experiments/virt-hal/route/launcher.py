@@ -39,14 +39,18 @@ def tap_word(word):
             cols=row.split("\t")
             if len(cols)!=12 or cols[-1].lower()!=word.lower():continue
             a,b,w,h=map(int,cols[6:10])
-            print("Guest tap",word,flush=True)
-            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2))
+            print("Guest tap",word,a,b,w,h,flush=True)
+            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Files" else 0)))
             return
         time.sleep(7)
     raise AssertionError(word)
-tap_word("Files")
-time.sleep(40)
-frame("files")
+for attempt in range(2):
+    time.sleep(12)
+    if 'Search apps' not in frame("settled"):break
+    tap_word("Files")
+    time.sleep(35)
+    if 'Search apps' not in frame("files"):break
+else:raise AssertionError('Launcher did not open Files')
 adb('shell','input','tap',*coord(27,52))
 time.sleep(16)
 tap_word("WAVES")
