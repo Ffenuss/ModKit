@@ -20,5 +20,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
                 else:relro.append((va,va+mem))
             assert loads and len(relro)==1
             start,end=relro[0]
-            assert end>start and end%16384==0 and start%16384==0
-            assert any(w and lo<=start<hi and end<=((hi+16383)//16384)*16384 for lo,hi,w in loads)
+            assert end>start
+            for page in (4096,16384):
+                low=start//page*page
+                high=(end+page-1)//page*page
+                owners=[l for l in loads if l[0]<high and l[1]>low]
+                print("RELRO",page,hex(low),hex(high),owners)
+                # Bionic mprotect operates on pages. No mutable data can share them.
+                assert len(owners)==1 and owners[0]==(start,end,True)
