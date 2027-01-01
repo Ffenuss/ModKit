@@ -254,7 +254,8 @@ try:
 finally:
     log=adb('logcat','-d','-s','InboxBoot:I','VMStatus:I','WavesVM:I')
     print('\n'.join([l for l in log.splitlines() if 'bridge' in l or 'vport3p1' in l][-14:]),flush=True)
-    print(adb('logcat','-d','-s','VMTime:I')[-1600:],flush=True)
+    print(adb('logcat','-d','-s','VMTime:I')[-3200:],flush=True)
+    print(adb('logcat','-d','-s','ModeProbe:I')[-900:],flush=True)
     print('\n'.join(l for l in log.splitlines() if 'virtmode' in l or 'mode_relay' in l or 'mode.IStatus' in l)[-1800:],flush=True)
     print(log[-1400:],flush=True)
     print('OUTER',adb('shell','getconf','PAGE_SIZE'),adb('shell','getprop','ro.product.cpu.abi'),flush=True)

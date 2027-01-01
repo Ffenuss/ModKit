@@ -40,10 +40,20 @@ public final class Bridge extends Service {
             Bundle result=getContentResolver().call(android.net.Uri.parse("content://"+GAME+".mode"),"read1",nonce,null);
             if(result==null||!path.equals(installed()))return;
             String mode=result.getString("mode","");
-            if(!mode.startsWith("V1:"+nonce+":")||mode.length()>500||!mode.matches("[a-zA-Z0-9:-]+"))return;
+            if(!valid(mode,nonce))continue;
             if(Thread.currentThread().isInterrupted())return;
             submit(mode.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         }
+    }
+    static boolean valid(String value,String q){
+        if(value==null||value.length()>500||!q.matches("[0-9a-f]{32}"))return false;
+        String[] fields=value.split(":",-1);
+        return fields.length==12&&fields[0].equals("V1")&&fields[1].equals(q)&&
+            fields[2].matches("[1-9][0-9]{0,17}")&&fields[3].matches("[OP]")&&
+            fields[4].equals(GAME)&&fields[5].equals("2")&&fields[6].matches("[0-9a-f]{64}")&&
+            fields[7].equals("GAME_PIN")&&fields[8].matches("base|[0-9a-f-]{36}")&&
+            fields[9].matches("[0-9a-f]{64}")&&fields[10].matches("(?:[0-9a-f]{2}){1,80}")&&
+            fields[11].matches("[0-9]{1,12}");
     }
     private static native String challenge();
     private static native boolean submit(byte[] sample);

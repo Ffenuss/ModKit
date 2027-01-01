@@ -68,6 +68,7 @@ jobs:
           sed -i 's/if(e.startsWith("\["))send("input-send-event",new JSONObject().put("events",new JSONArray(e)));/if(e.startsWith("[")){send("input-send-event",new JSONObject().put("events",new JSONArray(e)));android.util.Log.i("TouchAck",e);}/' experiments/virt-hal/waves-product/Machine.java
           cd experiments/virt-hal
           cp bsp/fstab.virt "$RUNNER_TEMP/original.fstab"
+          python3 mode-hal/wire.py
           bash waves-media/package.sh
           cp "$RUNNER_TEMP/original.fstab" bsp/fstab.virt
           sha256sum images/vendor.img

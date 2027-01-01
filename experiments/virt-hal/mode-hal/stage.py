@@ -124,3 +124,35 @@ s=s.replace('tail=new String(buf,"UTF-8");','''tail=new String(buf,"UTF-8");
 s=s.replace('if(!firstFrame){','if(!firstFrame){android.util.Log.i("VMTime","scanout ms="+(SystemClock.elapsedRealtime()-bootZero));')
 assert 'long bootZero=' in s and 'steps.add(' in s
 p.write_text(s)
+
+s=p.read_text().replace('boolean ready=false;boolean firstFrame=false;', 'boolean ready=false;boolean firstFrame=false;long nextProbe=60000;')
+needle='                    if(!ready)Thread.sleep(1200);'
+assert needle in s
+s=s.replace(needle,'''                    if(!ready&&SystemClock.elapsedRealtime()-bootZero>=nextProbe){
+                        nextProbe+=15000;
+                        try{
+                            send("screendump",new JSONObject().put("filename",ppm.getPath()));
+                            if(ppm.length()==691215){
+                                byte[] data=Files.readAllBytes(ppm.toPath());
+                                int diff=0;
+                                for(int n=18;n<data.length;n+=3)if(data[n]!=data[15]||data[n+1]!=data[16]||data[n+2]!=data[17])diff++;
+                                if(diff>256){
+                                    display(ppm);
+                                    android.util.Log.i("VMTime","nonuniform pixels="+diff+" ms="+(SystemClock.elapsedRealtime()-bootZero));
+                                }
+                            }
+                        }catch(IOException unavailable){android.util.Log.w("VMTime","no early scanout "+unavailable.getClass().getSimpleName());}
+                    }
+'''+needle)
+assert 'long nextProbe=' in s
+p.write_text(s)
+
+s=p.read_text()
+a='if(row.toString().equals(query)||row.length()==0)'
+assert a in s
+s=s.replace(a,'''if(row.toString().matches("UNCONFIRMED:(idle|client|pending|invalid)")){
+                                android.util.Log.i("ModeProbe",row.toString());
+                                row.setLength(0);continue;
+                            }
+                            '''+a)
+p.write_text(s)
