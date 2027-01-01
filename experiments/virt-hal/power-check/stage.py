@@ -34,3 +34,10 @@ s=s.replace('long hotUntil=0','long releaseAt=0,hotUntil=0').replace('while(p.is
                     }''')
 assert 'gate.observe(tail)' in s and 'gate.clean(' in s
 p.write_text(s)
+
+s=p.read_text()
+s=s.replace('for(String event:tail.split','''if(tail.contains("permissive=0")&&steps.add("permissive=0"))
+                            android.util.Log.i("VMTime","audit denial permissive=0");
+                        for(String event:tail.split''')
+s=s.replace('На рабочем столе нажмите «Список» → Import. Подтвердите установку обоих приложений.', '«Список» → Import. Выключение: дважды смахните сверху вниз → ⏻ → Power off.')
+p.write_text(s)
