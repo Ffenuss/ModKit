@@ -81,6 +81,7 @@ jobs:
           grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
           cp -r waves-src/experiments/waves-kit/kit accepted
           python3 experiments/virt-hal/mode-port/stage.py
+          sed -i 's/if(e.startsWith("\["))send("input-send-event",new JSONObject().put("events",new JSONArray(e)));/if(e.startsWith("[")){send("input-send-event",new JSONObject().put("events",new JSONArray(e)));android.util.Log.i("TouchAck",e);}/' experiments/virt-hal/waves-product/Machine.java
           cd experiments/virt-hal
           cp bsp/fstab.virt "$RUNNER_TEMP/original.fstab"
           bash waves-media/package.sh

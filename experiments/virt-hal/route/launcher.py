@@ -44,15 +44,19 @@ def tap_word(word):
             return
         time.sleep(7)
     raise AssertionError(word)
-for attempt in range(2):
+for attempt in range(3):
     time.sleep(12)
     if 'Search apps' not in frame("settled"):break
     tap_word("Files")
-    time.sleep(35)
+    time.sleep(6)
+    print(adb('logcat','-d','-s','TouchAck:I','WavesVM:E')[-1200:],flush=True)
+    frame('early')
+    time.sleep(24)
     if 'Search apps' not in frame("files"):break
 else:raise AssertionError('Launcher did not open Files')
 adb('shell','input','tap',*coord(27,52))
 time.sleep(16)
+frame("sidebar")
 tap_word("WAVES")
 tap_word("APKS")
 assert 'APK' in frame("directory").upper(), "installation directory not proven"

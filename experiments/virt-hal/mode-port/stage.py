@@ -72,3 +72,19 @@ s=m.read_text().replace('"Поиск"','"Список"').replace('else if(e.equa
                         else if(e.equals("power-menu"))''')
 s=s.replace('«Файлы» → WAVES','На рабочем столе нажмите «Список» → Files → WAVES')
 m.write_text(s)
+
+# QEMU 9.2 hw/input/virtio-input-hid.c, protocol B, single active contact.
+s=m.read_text().replace('virtio-tablet-pci','virtio-multitouch-pci')
+start=s.index('            String point=')
+end=s.index('            return true;',start)
+s=s[:start]+"""            boolean move=e.getActionMasked()==MotionEvent.ACTION_MOVE;
+            String kind=move?"update":down?"begin":"end";
+            String prefix="{type:'mtt',data:{slot:0,'tracking-id':";
+            String contact=prefix+(down||move?0:-1)+",type:'"+kind+"',axis:'x',value:0}}";
+            String data=prefix+"0,type:'data',axis:'";
+            if(down||move)contact+=","+data+"x',value:"+x+"}},"+data+"y',value:"+y+"}}";
+            if(!move)contact+=",{type:'btn',data:{button:'touch',down:"+down+"}}";
+            if(!events.offer("["+contact+"]"))status("Очередь ввода заполнена");
+"""+s[end:]
+assert 'virtio-multitouch-pci' in s
+m.write_text(s)
