@@ -249,7 +249,12 @@ def off(phase):
     a,b,c,d=map(int,re.findall(r'\d+',r.get('bounds')))
     pt=[str((a+c)//2),str((b+d)//2)]
     adb('shell','input','swipe',*pt,*pt,'1300')
-    wait_view("power"+phase,r'Power\s*off',150)
+    for attempt in range(26):
+        time.sleep(6)
+        txt=frame('power'+phase)
+        (proof/('power'+phase+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
+        if re.search(r'Power\s*off',txt,re.I):break
+    else:raise AssertionError("missing stock power dialog")
     tap_word('Power')
     for _ in range(40):
         time.sleep(5)

@@ -168,3 +168,22 @@ s=s[:i]+'''for(String event:tail.split("\\n")){
                         }
                         '''+s[i:]
 p.write_text(s)
+
+s=p.read_text()
+a='else if(e.equals("power-menu"))send('
+assert a in s
+s=s.replace('if(label.equals("Питание"))key.setOnLongClickListener(v->{events.offer("power-menu");return true;});','''if(label.equals("Питание")){
+                key.setOnLongClickListener(v->{
+                    android.util.Log.i("VMTime","menu long click");
+                    events.offer("power-menu");
+                    return true;
+                });
+            }''')
+s=s.replace(a,'''else if(e.equals("power-menu")){
+                            send("send-key",new JSONObject().put("keys",new JSONArray()
+                                .put(new JSONObject().put("type","qcode").put("data","power"))
+                                .put(new JSONObject().put("type","qcode").put("data","volumeup"))).put("hold-time",350));
+                            android.util.Log.i("VMTime","QMP power + volume up accepted");
+                        }
+                        else if(e.equals("power-long"))send(''')
+p.write_text(s)
