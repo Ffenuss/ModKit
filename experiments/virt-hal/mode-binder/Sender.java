@@ -30,20 +30,22 @@ public final class Sender extends Activity implements ServiceConnection {
         try(InputStream in=new FileInputStream(getApplicationInfo().sourceDir)){apk=hex(d.digest(in.readAllBytes()));}
         String body="O:"+pkg+":2:"+cert+":"+apk+":base:"+apk+":"+hex("Оригинал".getBytes())+":";
         try{bus.challenge(2);throw new AssertionError();}catch(SecurityException expected){}
-        for(int i=1;i<=8;i++){
+        for(int i=1;i<=9;i++){
             String t=bus.challenge(1);
             long seq=i==7?1:i;
             long now=SystemClock.elapsedRealtime();
             String f="V1:"+t+":"+seq+":"+body+now;
+            if(i==9)f=f.replace(":O:",":P:").replace(":base:",":12345678-1234-3123-8123-123456789abc:").replace(hex("Оригинал".getBytes()),hex("Morning".getBytes()));
             if(i==1)f=f.replace(cert,"bad");
             if(i==2)f=f.replace(":2:"+cert,":9:"+cert);
             if(i==3)f=f.replace(apk,"0".repeat(64));
             if(i==4)t="wrong";
             if(i==5)Thread.sleep(2600);
             boolean accepted=bus.submit(t,seq,now,f);
-            check(accepted==(i==6||i==8));
+            check(accepted==(i==6||i>=8));
             if(i==6)check(!bus.submit(t,seq,now,f));
             Log.i("ModeProof","sample "+i+" "+accepted);
+            if(i==8)Thread.sleep(8000);
         }
         Thread.sleep(20000);
         runOnUiThread(()->{unbindService(this);finish();});

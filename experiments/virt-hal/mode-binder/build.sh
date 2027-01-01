@@ -47,3 +47,10 @@ final class Intake {
 }
 EOF
 build receiver dev.modkit.mode a 1 Badge "$src"/{Badge,Endpoint,Channel}.java Intake.java Lease.java
+
+ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+cat "$(dirname "$(dirname "$(dirname "$(dirname "$ndk")")")")/source.properties" || true
+find "$ndk/sysroot/usr/include/android" -name '*binder*.h' -printf '%f\n'
+"$ndk/bin/llvm-nm" -D "$ndk/sysroot/usr/lib/aarch64-linux-android/35/libbinder_ndk.so" | grep -E 'AServiceManager|AIBinder_(getCallingUid|associateClass)' || true
+printf '#include <android/binder_manager.h>\nint main(){return AServiceManager_checkService("dev.modkit.mode")?0:1;}\n' > check.cpp
+if "$ndk/bin/aarch64-linux-android35-clang++" check.cpp -lbinder_ndk -o check; then echo PUBLIC_NDK_DISCOVERY_COMPILED; else echo PUBLIC_NDK_DISCOVERY_UNAVAILABLE; fi

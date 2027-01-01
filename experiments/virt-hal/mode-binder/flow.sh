@@ -22,6 +22,8 @@ send same 'refused call dev.modkit.same'
 send sender 'sample 8 true'
 adb logcat -d -s ModeProof
 badge Оригинал
+sleep 8
+badge 'Профиль · Morning'
 sleep 16
 badge 'Не подтверждено'
 adb install -r future.apk
