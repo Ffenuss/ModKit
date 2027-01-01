@@ -9,7 +9,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,3 +80,60 @@ jobs:
           grep 'vendor.modkit.mode' target/vendor/etc/selinux/vendor_service_contexts
           cat target/vendor/etc/vintf/manifest/virtmode.xml
           tail -10 report/compat.txt
+      - working-directory: experiments/virt-hal/fulldisk
+        run: |
+          echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
+          echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
+          cp ../../virt-ack/Image .
+          cp ../firststage/prepare.py .
+          python3 ../files-check/shutdown.py
+          sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
+          sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7 drm.debug=0/' ../waves-check/prepare.sh
+          sudo apt-get -o Acquire::Retries=3 install -y gcc-aarch64-linux-gnu
+          bash ../waves-check/prepare.sh
+          sed 's@lib/x86_64@lib/arm64-v8a@g;s@cp ../../qemu/libvirtprobe.so lib/arm64-v8a/@cp ../../qemu/arm.so lib/arm64-v8a/libvirtprobe.so@' ../waves-product/build.sh > arm.sh
+          fsck.erofs --extract="$RUNNER_TEMP/inspect" ../images/vendor.img
+          cd "$RUNNER_TEMP/inspect"
+          cmp app/WavesBridge/WavesBridge.apk "$GITHUB_WORKSPACE/experiments/virt-hal/mode-port/Bridge.apk"
+          cmp app/WavesTransport/WavesTransport.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Transport.apk"
+          test ! -f "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/LocalPair.apk"
+          cmp app/Inbox/Inbox.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Inbox.apk"
+          grep -F 'wavesinbox' etc/selinux/vendor_seapp_contexts
+          grep -F '/dev/vport3p2' etc/selinux/vendor_file_contexts
+          grep -F 'wavesbridge' etc/selinux/vendor_seapp_contexts
+          grep -F '/dev/vport3p1' etc/selinux/vendor_file_contexts
+          if grep -E 'virt-crashlog|waves-mode|/system/bin/sh' etc/init/virt-storage.rc; then exit 1; fi
+          find . -name '*.apk' -print | tee "$RUNNER_TEMP/vendor-apps"
+          if grep -E 'Frame|FilesProbe|WavesGame|Manager' "$RUNNER_TEMP/vendor-apps"; then exit 1; fi
+          cmp app/WavesBridge/lib/arm64/libvirtmode_client.so "$GITHUB_WORKSPACE/experiments/virt-hal/mode-hal/libvirtmode_client.so"
+          test -x bin/hw/virtmode
+          cd -
+          sed -i 's/zipalign -f 4/zipalign -P 16 -f 4/' ../waves-product/build.sh
+          bash ../waves-product/build.sh
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 Host.apk
+          python3 ../pages/audit.py Host.apk
+      - run: |
+          python3 -m pip install pillow
+          sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-rus
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          ram-size: 4096M
+          disk-size: 10240M
+          arch: x86_64
+          target: default
+          script: |
+            adb shell 'for n in $(seq 1 60); do if test -d /sdcard/Download && test -w /sdcard/Download; then exit 0; fi; sleep 1; done; exit 1'
+            adb shell wm size 720x1440
+            cat experiments/virt-hal/mode-hal/ui.py >> experiments/virt-hal/mode-port/outer.py
+            python3 experiments/virt-hal/mode-port/outer.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-proof
+          path: guest-proof/*.png
+          if-no-files-found: ignore
+          retention-days: 5

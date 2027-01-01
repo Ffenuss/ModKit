@@ -19,6 +19,7 @@ done
 test -s platform/android/binder_process.h
 echo '6e05d78c2f6d8677bb96ca7d6656c6a1c9683d0a8b9eeb959e5bb090a0f119dc  platform/android/binder_process.h'|sha256sum -c -
 curl -fsSL --retry 3 "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-15.0.0_r1/libs/binder/ndk/include_platform/android/binder_stability.h?format=TEXT"|base64 -d > platform/android/binder_stability.h
+echo '087c181919621db0574140d95cdf5e2b04f6c1495a0c91698196db4e0bb87912  platform/android/binder_stability.h' |sha256sum -c -
 sha256sum platform/android/*.h
 api=vendor/modkit/mode/IStatus.aidl
 "$bt/aidl" --dumpapi --structured --stability=vintf -I. -o frozen "$api"

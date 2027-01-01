@@ -110,3 +110,17 @@ cmp matrix.ctx staged.ctx
 $debug -R "dump $matrix staged.xml" "$img"
 cmp ../mode-hal/matrix.xml staged.xml
 /usr/sbin/e2fsck -fn'''))
+
+p=prod/'Machine.java'
+s=p.read_text().replace('line.contains("vendor_waves_bridge")','line.contains("vendor_waves_bridge")||line.contains("vendor_mode_relay")||line.contains("virtmode")||line.contains("vendor.modkit.mode")').replace('evidence.size()<40','evidence.size()<90')
+s=s.replace('java.lang.Process p=new ProcessBuilder','long bootZero=SystemClock.elapsedRealtime();java.util.HashSet<String> steps=new java.util.HashSet<>();android.util.Log.i("VMTime","spawn "+bootZero);java.lang.Process p=new ProcessBuilder')
+s=s.replace('tail=new String(buf,"UTF-8");','''tail=new String(buf,"UTF-8");
+                        for(String milestone:new String[]{"LIBAVB result=0","Linux version","init first stage","init second stage","starting service 'vendor.virtmode'","starting service 'surfaceflinger'","starting service 'zygote'","sys.boot_completed=1","fscrypt","init_user0","Enforcing"}){
+                            if(!steps.contains(milestone)&&tail.contains(milestone)){
+                                steps.add(milestone);
+                                android.util.Log.i("VMTime",milestone+" ms="+(SystemClock.elapsedRealtime()-bootZero));
+                            }
+                        }''')
+s=s.replace('if(!firstFrame){','if(!firstFrame){android.util.Log.i("VMTime","scanout ms="+(SystemClock.elapsedRealtime()-bootZero));')
+assert 'long bootZero=' in s and 'steps.add(' in s
+p.write_text(s)

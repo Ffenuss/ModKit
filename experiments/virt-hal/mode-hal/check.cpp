@@ -1,5 +1,9 @@
 #include "gate.h"
 #include <cassert>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <poll.h>
+#include <signal.h>
 #include <cstdio>
 using namespace std;
 int main(){
@@ -21,5 +25,17 @@ int main(){
     }
     issue();g.drop();assert(g.consume(uid,s,sample(2),1040).empty());
     issue();assert(g.consume(uid,s,string(501,'z'),1040).empty());
+    int p[2];
+    assert(!socketpair(AF_UNIX,SOCK_STREAM,0,p));
+    signal(SIGPIPE,SIG_IGN);
+    issue();
+    assert(!shutdown(p[1],SHUT_RDWR));
+    pollfd peer{p[0],POLLIN,0};
+    assert(poll(&peer,1,200)==1 && (peer.revents&POLLHUP));
+    g.drop();
+    assert(g.consume(uid,s,sample(9),1040).empty());
+    assert(write(p[0],"x",1)<0);
+    close(p[0]);close(p[1]);
+    puts("PASS stream disconnect invalidates pending sample");
     puts("PASS gate UID SID session digest certificate version sequence expiry drop bounds");
 }
