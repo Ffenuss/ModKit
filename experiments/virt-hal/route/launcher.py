@@ -61,6 +61,13 @@ time.sleep(3)
 ack()
 t=wait_view('files',r'Recent|Downloads|Documents|Images',155)
 for attempt in range(3):
+    if 'load content' in t.lower():
+        print('DocumentsUI read failure, reopen through Recent',attempt,flush=True)
+        adb('shell','input','tap',*coord(27,52))
+        wait_view('retrySidebar',r'Downloads')
+        tap_word('Recent')
+        time.sleep(20)
+        t=frame('backToRecent')
     if not re.search('WAVES',t,re.I):
         adb('shell','input','tap',*coord(27,52))
         t=wait_view('sidebar',r'WAVES')
@@ -71,11 +78,14 @@ for attempt in range(3):
     for n in range(10):
         t=frame("volume")
         if re.search(r'\bAPKS\b',t,re.I):break
+        if 'load content' in t.lower() and n>=4:break
         time.sleep(5)
     if re.search(r'\bAPKS\b',t,re.I):break
+    if 'load content' in t.lower():continue
     if not ('Recent' in t and 'Downloads' in t):raise AssertionError('unexpected volume view')
 else:raise AssertionError("volume navigation")
 tap_word("APKS")
 wait_view("directory",r'MANAGER|WAVES\.APK')
+time.sleep(5)
 tap_word("MANAGER.APK")
 wait_view("installer",r'Settings|install|unknown')
