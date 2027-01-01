@@ -12,13 +12,33 @@ def frame(label):
     pic.save(label+'.png')
     txt=subprocess.check_output(['tesseract',label+'.png','stdout','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
-    import base64
-    print('PROJECTION',label,base64.b64encode(Path(label+'.png').read_bytes()).decode()[:120000],flush=True)
     return txt
 print('SURFACE',r.get('bounds'),scale)
-for k in range(4):
-    frame('stage'+str(k))
-    adb('shell','input','swipe',*coord(180,550),*coord(180,100),'450')
-    time.sleep(42)
-text=frame('drawer')
-assert 'Files' in text,'Files not visible from guest launcher'
+for k in range(6):
+    txt=frame('drawer'+str(k))
+    if re.search(r'\bFiles\b',txt):break
+    if 'Widgets' in txt:click("Назад")
+    elif k>0:adb('shell','input','swipe',*coord(115,578),*coord(115,40),'135')
+    time.sleep(32)
+else:raise AssertionError('Files missing')
+def tap_word(word):
+    for k in range(10):
+        txt=frame("current")
+        raw=subprocess.check_output(["tesseract","current.png","stdout","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
+        for row in raw.splitlines():
+            cols=row.split("\t")
+            if len(cols)!=12 or cols[-1].lower()!=word.lower():continue
+            a,b,w,h=map(int,cols[6:10])
+            print("Guest tap",word,flush=True)
+            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2))
+            return
+        time.sleep(7)
+    raise AssertionError(word)
+tap_word("Files")
+time.sleep(40)
+frame("files")
+adb('shell','input','tap',*coord(27,52))
+time.sleep(16)
+tap_word("WAVES")
+tap_word("APKS")
+frame("directory")
