@@ -111,7 +111,7 @@ jobs:
           fsck.erofs --extract="$RUNNER_TEMP/inspect" ../images/vendor.img
           cd "$RUNNER_TEMP/inspect"
           cmp app/WavesBridge/WavesBridge.apk "$GITHUB_WORKSPACE/experiments/virt-hal/mode-port/Bridge.apk"
-          cmp app/WavesTransport/Transport.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Transport.apk"
+          cmp app/WavesTransport/WavesTransport.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Transport.apk"
           test ! -f "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/LocalPair.apk"
           cmp app/Inbox/Inbox.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Inbox.apk"
           grep -F 'wavesinbox' etc/selinux/vendor_seapp_contexts
