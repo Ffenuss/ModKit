@@ -91,7 +91,8 @@ jobs:
           cp "$RUNNER_TEMP/original.fstab" bsp/fstab.virt
           sha256sum images/vendor.img
           cat target/vendor/etc/init/virt-storage.rc
-          grep 'vendor_waves' target/vendor/etc/selinux/vendor_sepolicy.cil | head -20
+          grep -Fx '(allow vendor_waves_bridge vendor_waves_port (chr_file (read write getattr open)))' target/vendor/etc/selinux/vendor_sepolicy.cil
+          grep -F '(allow vendor_inbox_app vendor_inbox_port ' target/vendor/etc/selinux/vendor_sepolicy.cil
           grep wavesbridge target/vendor/etc/selinux/vendor_seapp_contexts
           test -f target/vendor/app/WavesBridge/WavesBridge.apk
           test ! -e target/vendor/app/FilesProbe
