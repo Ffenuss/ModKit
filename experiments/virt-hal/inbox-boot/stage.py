@@ -8,7 +8,7 @@ def cut(text,start,end,replacement=""):
     a=text.index(start)
     return text[:a]+replacement+text[text.index(end,a):]
 s=cut(s,',media=dir.resolve("waves.img")','            Indices ledger',';\n')
-s=cut(s,'            // vold checks','            runVm(raw,rom,','            }\n')
+s=cut(s,'            // vold checks','            runVm(raw,rom,','')
 s=s.replace('runVm(raw,rom,transfer,ledger)','runVm(raw,rom,ledger)').replace('Path rom,Path media,Indices','Path rom,Indices')
 s=cut(s,'            "-drive","if=none,file="+media','            "-qmp"',"""            "-chardev","socket,id=inbox,path="+inbox+",server=on,wait=off",
             "-device","virtserialport,nr=2,name=dev.modkit.inbox,chardev=inbox",
