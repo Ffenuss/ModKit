@@ -50,7 +50,7 @@ try:
         see("Статус · Профиль · "+name.split()[0])
         see("Удар",True)
         see("Волна 1 · здоровье "+str(hp))
-        if hp==20:see("К профилям",True)
+        if hp==20:see("Оригинал · профиль недоступен")
     with sqlite3.connect("rights/data.db") as db:db.execute("UPDATE users SET level=0,epoch=epoch+1 WHERE level=1")
     see("Оригинал · профиль недоступен")
     auth.terminate();auth.wait()

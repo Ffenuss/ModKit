@@ -30,6 +30,7 @@ jobs:
           export PAIR_TMP=$(mktemp -d)
           echo "PAIR_TMP=$PAIR_TMP" >> "$GITHUB_ENV"
           export CONNECT="$GITHUB_WORKSPACE/experiments/virt-hal/connected"
+          cp "$CONNECT/../mode-binder/"{online.inc,bind.py} "$CONNECT/"
           cp "$CONNECT/../mode-binder/game.py" "$CONNECT/run.py"
           echo >> waves-src/experiments/waves-kit/build.sh
           cat "$CONNECT/build.inc" >> waves-src/experiments/waves-kit/build.sh

@@ -4,6 +4,23 @@ root=Path(__file__).resolve().parent
 mode=Path(os.environ["MODE_SRC"])
 src=mode/"source.py"
 src.write_text(src.read_text()+"""
+edit('Main.java','        super.onCreate(state);','''        super.onCreate(state);
+        if(getIntent().hasExtra("online")){
+            try{
+                Bundle info=getIntent().getBundleExtra("online");
+                if(!"dev.modkit.waveskit.control".equals(getCallingPackage()))throw new SecurityException();
+                deadline=info.getLong("deadline");
+                long left=deadline-android.os.SystemClock.elapsedRealtime();
+                if(left<=0||left>25000)throw new SecurityException();
+                issuer=info.getBinder("issuer");
+                issuer.linkToDeath(()->runOnUiThread(this::expired),0);
+                new android.os.Handler(getMainLooper()).postDelayed(this::expired,left);
+            }catch(Exception e){expired();return;}
+        }''')
+edit('Main.java','b.setOnClickListener(v->run.run());','b.setOnClickListener(v->{if(leaseOk())run.run();else expired();});')
+edit('Main.java','if(db.edit().putInt(key+', 'if(issuer!=null||db.edit().putInt(key+')
+edit('Main.java','if(!write.commit()){','if(issuer==null&&!write.commit()){')
+edit('Main.java','if(db.edit().remove(slot)', 'if(issuer!=null||db.edit().remove(slot)')
 edit('Main.java','label(title).setTextSize(24);','label(title).setTextSize(24);modeBadge=label("Статус · Не подтверждено");')
 edit('Main.java','    String mode;', (Path(__file__).parent/'client.inc').read_text()+'    String mode;')
 edit('Main.java','IBinder b){}','IBinder b){beginSamples(b);}')

@@ -1,3 +1,8 @@
+    android.os.IBinder issuer;
+    long deadline;
+    boolean leaseOk(){return issuer==null||(issuer.isBinderAlive()&&android.os.SystemClock.elapsedRealtime()<deadline);}
+    void expired(){if(!isDestroyed()&&!isFinishing()){mode=null;dropSamples();setResult(93);finish();}}
+    @Override protected void onResume(){super.onResume();if(!leaseOk())expired();}
     TextView modeBadge;
     Thread worker;
     long displayed;
@@ -18,7 +23,7 @@
                     String query=remote.challenge(1);
                     long seq=samples.incrementAndGet();
                     java.util.concurrent.FutureTask<String> task=new java.util.concurrent.FutureTask<>(()->{
-                        if(worker!=thread||mode==null||!hasWindowFocus()||isFinishing()||isDestroyed())return null;
+                        if(worker!=thread||!leaseOk()||mode==null||!hasWindowFocus()||isFinishing()||isDestroyed())return null;
                         return mode;
                     });
                     runOnUiThread(task);
