@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
+      - name: Confirm Android 15 Launcher3 keyboard action
+        run: |
+          curl -fsSL --retry 3 'https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/tags/android-15.0.0_r1/src/com/android/launcher3/Launcher.java?format=TEXT' | base64 -d > Launcher.java
+          sha256sum Launcher.java
+          grep -E -C4 'KEYCODE_|onKeyShortcut|dispatchKeyShortcut' Launcher.java
+          grep -F 'KEYCODE_A:' Launcher.java
       - name: Audit Android 15 session timeout and reset
         run: |
           set -eo pipefail
