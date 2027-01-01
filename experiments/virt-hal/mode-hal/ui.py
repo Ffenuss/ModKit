@@ -27,33 +27,40 @@ def frame(label):
             frame.last=log
     return txt
 print('SURFACE',r.get('bounds'),scale)
-wake=False
-opened=False
-for k in range(8):
-    txt=frame('drawer'+str(k))
-    if re.search(r'\bImport\b',txt):break
-    if 'not active' in txt:
-        if not wake:
-            print('Display inactive: one user power press',flush=True)
-            click("Питание")
-            wake=True
-    elif 'Screenshot' in txt and 'Split' in txt:
-        click("Домой")
-        opened=False
-    elif 'Widgets' in txt:click("Назад")
-    elif 'Gallery' in txt and not opened:
-        click("Список")
-        opened=True
-    elif not txt.strip() and k>=2 and k%2==0:
-        # Use the public Home and All apps controls, never blind coordinate swipes.
-        click("Домой")
-        time.sleep(12)
-        click("Список")
-        opened=True
-        acklog=adb('logcat','-d','-s','InboxHost:I','WavesVM:I')
-        print('Wake controls',acklog[-390:],flush=True)
-    time.sleep(19)
-else:raise AssertionError('Import missing')
+def drawer():
+    wake=False
+    opened=False
+    for k in range(8):
+        txt=frame('drawer'+str(k))
+        if re.search(r'\bImport\b',txt):break
+        if 'not active' in txt:
+            if not wake:
+                print('Display inactive: one user power press',flush=True)
+                click("Питание")
+                wake=True
+        elif 'CLEAR ALL' in txt.upper():
+            print("Overview visible; return to launcher before app list",flush=True)
+            click("Назад")
+            opened=False
+        elif 'Screenshot' in txt and 'Split' in txt:
+            click("Домой")
+            opened=False
+        elif 'Widgets' in txt:click("Назад")
+        elif 'Gallery' in txt and not opened:
+            click("Список")
+            opened=True
+        elif not txt.strip() and k>=2 and k%2==0:
+            # Use the public Home and All apps controls, never blind coordinate swipes.
+            click("Домой")
+            time.sleep(12)
+            click("Список")
+            opened=True
+            acklog=adb('logcat','-d','-s','InboxHost:I','WavesVM:I')
+            print('Wake controls',acklog[-390:],flush=True)
+        time.sleep(19)
+    else:raise AssertionError('Import missing')
+    
+drawer()
 def tap_word(word):
     for k in range(18):
         txt=frame("inbox" if word in ("менеджер","игру","разрешение") else "current")
@@ -254,6 +261,9 @@ def off(phase):
         txt=frame('power'+phase)
         (proof/('power'+phase+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
         if re.search(r'Power\s*off',txt,re.I):break
+        if attempt==7 and re.search(r'(test|Yaap|BonHa)',txt,re.I):
+            # No menu after the chord. Use a long Power press by itself.
+            adb('shell','input','swipe',*pt,*pt,'1300')
     else:raise AssertionError("missing stock power dialog")
     tap_word('Power')
     for _ in range(40):
@@ -279,10 +289,7 @@ def restart():
     print('COLD',time.monotonic()-begin,flush=True)
     mode("Не подтверждено")
     time.sleep(45)
-    click('Домой')
-    time.sleep(15)
-    click('Список')
-    wait_view('drawerCold',r'\bImport\b',150)
+    drawer()
     tap_word('Import')
     wait_view('installed',r'Открыть\s+менеджер',150)
     action('installed',r'Открыть\s+менеджер')

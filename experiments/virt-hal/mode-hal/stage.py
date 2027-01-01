@@ -173,9 +173,13 @@ s=p.read_text()
 a='else if(e.equals("power-menu"))send('
 assert a in s
 s=s.replace('if(label.equals("Питание"))key.setOnLongClickListener(v->{events.offer("power-menu");return true;});','''if(label.equals("Питание")){
+                long[] last={-100000L};
                 key.setOnLongClickListener(v->{
-                    android.util.Log.i("VMTime","menu long click");
-                    events.offer("power-menu");
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    String request=now-last[0]<90000?"power-long":"power-menu";
+                    last[0]=now;
+                    android.util.Log.i("VMTime","menu long click "+request);
+                    events.offer(request);
                     return true;
                 });
             }''')
