@@ -79,7 +79,8 @@ def tap_word(word):
         for row in reversed(raw.splitlines()) if word=='INSTALL' else raw.splitlines():
             cols=row.split("\t")
             if len(cols)!=12:continue
-            if cols[-1].lower()!=word.lower():
+            if word=='ModKit' and re.fullmatch(r'Modk+it[-.]*',cols[-1],re.I) and 'Import' in txt:pass
+            elif cols[-1].lower()!=word.lower():
                 if not (word=="MANAGER.APK" and re.fullmatch(r"MANAGER\.A[. …]+",cols[-1],re.I)
                         and "WAVES.APK" in txt.upper() and "FILES IN APKS" in txt.upper()
                         and txt.upper().count("MANAGER")==1):continue
@@ -87,7 +88,7 @@ def tap_word(word):
             if word=='INSTALL' and not ('cancel' in txt.lower() and 'install' in txt.lower()):raise AssertionError(txt)
             if word=="WAVES" and b<950:continue
             print("Guest tap",word,a,b,w,h,flush=True)
-            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word=="Import" else 0)))
+            adb('shell','input','tap',*coord((a+w/2)/2,(b+h/2)/2-(35 if word in ("Import","ModKit") else 0)))
             return
         time.sleep(7)
     raise AssertionError(word)
@@ -315,28 +316,29 @@ def restart():
     mode("Не подтверждено")
     time.sleep(45)
     drawer()
-    tap_word('Import')
-    # The empty CI guest has no credential configured. Only swipe on the actual
-    # stock lock screen. Never enter a credential or dismiss a secure prompt.
-    swiped=False
-    returned=False
-    for i in range(32):
-        t=observe('installed')
-        if re.search(r'Открыть\s+менеджер',t,re.I):break
-        if re.search(r'Enter PIN|Enter password|Введите PIN|draw pattern',t,re.I):raise AssertionError("secure lock")
-        if 'Unlock for all features' in t and not swiped:
-            print("TEST GUEST stock swipe",flush=True)
-            adb("shell","input","swipe",*coord(181,541),*coord(181,58),"440")
-            swiped=True
-            time.sleep(13)
-        elif swiped and not returned and ('Search apps' in t or 'Gallery' in t):
-            print('Launcher returned, opening installed pair',flush=True)
+    tap_word('ModKit')
+    # Disambiguate slow Keyguard animation from a settled swipe-only test screen.
+    stable=gestures=0
+    launch=time.monotonic()
+    for i in range(36):
+        time.sleep(6)
+        t=observe('coldManager')
+        if re.search(r'Enter PIN|Enter password|Введите PIN|draw pattern',t,re.I):raise AssertionError("secure credential prompt")
+        if re.search(r'Modk+it|Bonn|BonH|Волны',t,re.I) and 'Import' not in t:break
+        if re.search('Unlock for all features',t,re.I):
+            stable+=1
+            if stable>=4 and gestures<2:
+                print("TEST GUEST swipe",gestures,flush=True)
+                adb('shell','input','swipe',*coord(180,568),*coord(180,54),str((330,780)[gestures]))
+                stable=0
+                gestures+=1
+                time.sleep(12)
+        elif gestures and ('Gallery' in t or 'Search apps' in t) and time.monotonic()-launch>55:
             drawer()
-            tap_word('Import')
-            returned=True
-        time.sleep(5)
-    else:raise AssertionError('cold verified pair missing')
-    action('installed',r'Открыть\s+менеджер')
+            tap_word('ModKit')
+            launch=time.monotonic()
+        else:stable=0
+    else:raise AssertionError('cold launcher failed')
 
 try:
     action('installed',r'Открыть\s+менеджер')
