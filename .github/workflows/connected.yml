@@ -23,6 +23,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
           export LOCAL_PAIR_TEST=yes
+          cp experiments/virt-hal/connected/{Transport,Inbox}.java experiments/virt-hal/inbox/
           export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
           sudo apt-get update -qq
           sudo apt-get install -y libbcprov-java
