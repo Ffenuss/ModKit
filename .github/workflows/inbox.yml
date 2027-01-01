@@ -22,6 +22,7 @@ jobs:
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
           export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
+          export LOCAL_PAIR_TEST=yes
           export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
           cat "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
           (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log

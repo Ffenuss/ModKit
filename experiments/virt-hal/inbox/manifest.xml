@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.inbox" android:versionCode="1">
 <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
-<queries>
+<uses-permission android:name="dev.modkit.transport.READ_PAIR"/>
+<queries><package android:name="dev.modkit.transport"/>
 <package android:name="dev.modkit.waveskit.control"/>
 <package android:name="dev.modkit.waveskit.game"/>
 <package android:name="com.android.packageinstaller"/>

@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.transport" android:versionCode="1">
+<uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+<queries><package android:name="dev.modkit.inbox"/></queries>
+<permission android:name="dev.modkit.transport.READ_PAIR" android:protectionLevel="signature"/>
+<application android:allowBackup="false" android:label="Waves transport">
+<provider android:name="dev.modkit.inbox.Transport" android:authorities="dev.modkit.transport.pair" android:permission="dev.modkit.transport.READ_PAIR" android:exported="true"/>
+</application></manifest>

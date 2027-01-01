@@ -18,13 +18,7 @@ public final class Inbox extends Activity {
     static final String INSTALLER="com.android.packageinstaller";
     public void onCreate(Bundle saved){
         super.onCreate(saved);
-        new Thread(()->{
-            try(RandomAccessFile port=new RandomAccessFile("/dev/vport0p2","rw")){
-                port.write(0x30);
-                java.util.List<android.app.ApplicationExitInfo> past=getSystemService(android.app.ActivityManager.class).getHistoricalProcessExitReasons(getPackageName(),0,1);
-                if(!past.isEmpty())port.write(0x80+Math.min(31,past.get(0).getReason()));
-            }catch(Exception unavailable){android.util.Log.w("Inbox","lifecycle marker unavailable");}
-        }).start();
+        android.util.Log.i("Inbox","onCreate");
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(17);
@@ -104,24 +98,15 @@ public final class Inbox extends Activity {
     }
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
-        try(RandomAccessFile port=new RandomAccessFile("/dev/vport0p2","rw")){
-            port.write(0x41+i);
-            InputStream input=new InputStream(){
-                public int read()throws IOException{
-                    byte[] one=new byte[1];return read(one,0,1)<=0?-1:one[0]&255;
-                }
-                public int read(byte[] b,int off,int len)throws IOException{
-                    try{
-                        StructPollfd p=new StructPollfd();p.fd=port.getFD();p.events=(short)OsConstants.POLLIN;
-                        int left=(int)(30000-(SystemClock.elapsedRealtime()-start));
-                        if(left<=0||Os.poll(new StructPollfd[]{p},left)!=1)throw new IOException();
-                        return port.read(b,off,len);
-                    }catch(ErrnoException e){throw new IOException(e);}
-                }
-            };
-            byte[] data=Gate.read(i,new DataInputStream(new BufferedInputStream(input)));
-            android.util.Log.i("Inbox","bytes="+data.length+" ms="+(SystemClock.elapsedRealtime()-start));
-            return data;
-        }
+        Uri uri=Uri.parse("content://dev.modkit.transport.pair");
+        PackageManager pm=getPackageManager();
+        ProviderInfo p=pm.resolveContentProvider(uri.getAuthority(),0);
+        Gate.check(p!=null&&"dev.modkit.transport".equals(p.packageName));
+        Gate.check(pm.checkSignatures(getPackageName(),p.packageName)==PackageManager.SIGNATURE_MATCH);
+        Bundle result=getContentResolver().call(uri,"fetch",String.valueOf(i),null);
+        byte[] data=result.getByteArray("apk");
+        Gate.check(data!=null&&data.length==Pins.SIZE[i]&&Pins.SHA[i].equals(Gate.sha(data)));
+        android.util.Log.i("Inbox","verified bytes="+data.length+" ms="+(SystemClock.elapsedRealtime()-start));
+        return data;
     }
 }
