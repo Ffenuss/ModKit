@@ -34,6 +34,10 @@ else:raise AssertionError('Files missing')
 def tap_word(word):
     for k in range(18):
         txt=frame("current")
+        if word=="WAVES" and k in (4,12) and 'Recent files' in txt and 'Downloads' not in txt:
+            adb('shell','input','tap',*coord(27,52))
+            time.sleep(15)
+            continue
         if word=="WAVES" and not all(item in txt for item in ("Images","Videos","Audio","Documents","Downloads","WAVES")):
             time.sleep(6)
             continue
@@ -80,8 +84,7 @@ for attempt in range(3):
         adb('shell','input','tap',*coord(27,52))
         wait_view('retrySidebar',r'Downloads')
         tap_word('Recent')
-        time.sleep(20)
-        t=frame('backToRecent')
+        t=wait_view('backToRecent',r'Recent files|No items',130)
     if not re.search('WAVES',t,re.I):
         adb('shell','input','tap',*coord(27,52))
         t=wait_view('sidebar',r'WAVES')
