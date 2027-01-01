@@ -82,6 +82,8 @@ def tap_word(word):
     raise AssertionError(word)
 def wait_view(label,pattern,seconds=100):
     start=time.monotonic()
+    settings=0
+    returned=False
     while time.monotonic()-start<seconds:
         t=frame(label)
         if 'responding' in t and 'Wait' in t:
@@ -89,6 +91,15 @@ def wait_view(label,pattern,seconds=100):
             tap_word('Wait')
             time.sleep(15)
             continue
+        if label=='game' and 'Allow from this source' in t and 'Import' in t:
+            settings+=1
+            if settings>=3 and not returned:
+                print('Navigate up after repeated source settings frames',flush=True)
+                adb('shell','input','tap',*coord(26,53))
+                returned=True
+                time.sleep(12)
+                continue
+        else:settings=0
         if 'повторите попытку' in t.lower():raise AssertionError(t)
         if re.search(pattern,t,re.I):
             print('READY',label,time.monotonic()-start,flush=True)
@@ -136,10 +147,10 @@ def install(label):
     assert 'cancel' in t.lower()
     tap_word("INSTALL")
 install("manager")
-wait_view("game",r'2\s*из\s*2|Установить\s+игру',240)
+wait_view("game",r'2\s*из\s*2|Установить\s+игру',320)
 action("game",r"2\s*из\s*2|Установить\s+игру")
 install("game")
-wait_view("installed",r'Отключить\s+разрешение',240)
+wait_view("installed",r'Отключить\s+разрешение',310)
 action('installed',r'Отключить\s+разрешение')
 wait_view("revoke",r'Allow\s+from\s+this\s+source',150)
 tap_word('Allow')
