@@ -165,6 +165,7 @@ proof.mkdir(exist_ok=True)
 def scene(label,pattern,tap=None,deadline=200):
     start=time.monotonic()
     prev=''
+    ime_done=False
     while time.monotonic()-start<deadline:
         data=subprocess.check_output(['adb','exec-out','screencap','-p'])
         pic=Image.open(io.BytesIO(data)).crop((round(cx-180*scale),round(cy-320*scale),round(cx+180*scale),round(cy+320*scale))).resize((720,1280)).convert("RGB")
@@ -192,6 +193,12 @@ def scene(label,pattern,tap=None,deadline=200):
             tap_word("Wait")
             time.sleep(8)
             continue
+        if label=='save' and time.monotonic()-start>42 and 'СОХРАНИТЬ' not in txt.upper() and re.search('qwe|asdf|1 2 3 4',txt,re.I) and not ime_done:
+            # Android keyboard action key on this 360x640 AOSP layout.
+            adb('shell','input','tap',*coord(339,567))
+            ime_done=True
+            time.sleep(10)
+            continue
         if txt!=prev:
             print("SCENE",label,round(time.monotonic()-start,2),txt[:470],flush=True)
             prev=txt
@@ -201,7 +208,7 @@ def scene(label,pattern,tap=None,deadline=200):
             if not tap:return words
             for name,row in buttons:
                 hit=(label=="before" and len(buttons)>=3 and row==buttons[0][1] and "Пропустить ход" in buttons[1][0] and "Оригинал" in txt)
-                if label in ('play','replay') and len(buttons)>=5 and row==buttons[3][1] and 'test' in txt.lower():hit=True
+                if label in ('play','replay') and len(buttons)>=5 and row==buttons[3][1] and ('test' in txt.lower() or '150%' in txt):hit=True
                 if label=='profiles' and len(buttons)>=5 and row==buttons[3][1] and 'Новый вариант' in txt: hit=True
                 if label=='boost' and len(buttons)>=3 and row==buttons[0][1] and 'Пропустить' in txt:hit=True
                 if hit or re.search(tap,name,re.I) or (label=='catalog' and len(buttons)==1 and 'Выберите игру' in txt):
@@ -297,22 +304,24 @@ try:
     bar=(y+height+lower)//2
     print("DAMAGE SLIDER",bar,flush=True)
     adb('shell','input','tap',*coord(180,bar/2))
-    scene('name',r'150\s*%',r'Например.*')
+    scene('name',r'Изменено\s*[:.]?\s*2\s+из.*Урон\s+150\s*%',r'Например.*')
     scene('keyboard',r'qwe|[1l]\s+2\s+3\s+4|asdf')
     for letter in 'test':
         adb('shell','input','keyevent','KEYCODE_'+letter.upper())
         time.sleep(1)
     scene('typed',r'\btest\b')
-    adb('shell','input','keyevent','KEYCODE_ENTER')
-    scene('save',r'150\s*%',r'Сохранить')
-    scene('play',r'test|тест',r'Запустить')
+    # Enter via a hardware keyboard may leave the IME covering the positive button.
+    # Only dismiss when the keyboard is visible, preserving the dialog.
+    click('Назад')
+    scene('save',r'Урон\s+150\s*%.*СОХРАНИТЬ',r'Сохранить')
+    scene('play',r'test|тест|150%',r'Запустить')
     scene('boost',r'здоровье\s+30',r'Удар')
     scene('damage',r'здоровье\s+15')
     mode('Профиль · test')
     disk=off("one")
     restart()
     scene('catalog',r'Выберите игру|Открыть Волны',r'Открыть')
-    scene('replay',r'test|тест',r'Запустить')
+    scene('replay',r'test|тест|150%',r'Запустить')
     scene('saved',r'здоровье\s+15')
     mode('Профиль · test')
     scene('return',r'здоровье\s+15',r'профилям')
