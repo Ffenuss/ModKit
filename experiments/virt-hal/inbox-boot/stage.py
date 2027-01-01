@@ -11,7 +11,7 @@ s=cut(s,',media=dir.resolve("waves.img")','            Indices ledger',';\n')
 s=cut(s,'            // vold checks','            runVm(raw,rom,','')
 s=s.replace('runVm(raw,rom,transfer,ledger)','runVm(raw,rom,ledger)').replace('Path rom,Path media,Indices','Path rom,Indices')
 s=cut(s,'            "-drive","if=none,file="+media','            "-qmp"',"""            "-chardev","socket,id=inbox,path="+inbox+",server=on,wait=off",
-            "-device","virtserialport,nr=2,name=dev.modkit.inbox,chardev=inbox",
+            "-device","virtserialport,id=pairrx,nr=2,name=dev.modkit.inbox,chardev=inbox",
 """)
 s=s.replace('String wire=new File','String inbox=new File(getCacheDir(),"in-"+java.util.UUID.randomUUID().toString().substring(0,12)).getPath();String wire=new File')
 s=s.replace("attachMode(wire,p);","attachMode(wire,p);attachInbox(inbox,p);")
@@ -24,6 +24,15 @@ s=s.replace("lastSize=length;", """for(String line:tail.split("\\n")){
                                 if(evidence.add(line)&&evidence.size()<40)android.util.Log.i("InboxBoot",line);
                         }
                         lastSize=length;""").replace('long hotUntil=0','java.util.Set<String> evidence=new java.util.HashSet<>();long hotUntil=0')
+assert s.count('reply=new JSONObject(reader.readLine());')==1
+s=s.replace('reply=new JSONObject(reader.readLine());','''reply=new JSONObject(reader.readLine());
+            if("VSERPORT_CHANGE".equals(reply.optString("event"))){
+                JSONObject d=reply.getJSONObject("data");
+                if("pairrx".equals(d.optString("id")) && d.getBoolean("open")){
+                    android.util.Log.i("InboxHost","guest opened read-only pair");
+                    inboxRequests.offer(Boolean.TRUE);
+                }
+            }''')
 m.write_text(s)
 p=prod/"Intake.java"
 s=cut(p.read_text(),'        media.setText','        system=new Button')
@@ -44,7 +53,8 @@ type vendor_inbox_app, domain;
 app_domain(vendor_inbox_app)
 # Required by ActivityThread before publishing the provider. No service registration.
 allow vendor_inbox_app activity_service:service_manager find;
-allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read write };
+allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read };
+neverallow vendor_inbox_app vendor_inbox_port:chr_file write;
 neverallow { appdomain -vendor_inbox_app } vendor_inbox_port:chr_file { open read write };
 """,file=out)
 p=base/'waves-media/add.py'
@@ -54,7 +64,7 @@ p.write_text(s+"""
 install('inbox/Transport.apk',root/'app/WavesTransport/WavesTransport.apk')
 install('inbox/Inbox.apk',root/'app/Inbox/Inbox.apk')
 with (root/'etc/ueventd.rc').open('a') as out:
-    print('/dev/vport3p2 0666 root root',file=out)
+    print('/dev/vport3p2 0444 root root',file=out)
 with (policy/'vendor_seapp_contexts').open('a') as out:
     print('user=_app seinfo=wavesinbox name=dev.modkit.transport domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
 """)

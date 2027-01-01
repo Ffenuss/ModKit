@@ -1,17 +1,13 @@
+    final ArrayBlockingQueue<Boolean> inboxRequests=new ArrayBlockingQueue<>(1);
     void attachInbox(String path,java.lang.Process owner){
         new Thread(()->{
             try(LocalSocket peer=new LocalSocket()){
                 peer.connect(new LocalSocketAddress(path,LocalSocketAddress.Namespace.FILESYSTEM));
                 android.util.Log.i("InboxHost","attached");
-                InputStream input=peer.getInputStream();
                 DataOutputStream out=new DataOutputStream(peer.getOutputStream());
                 for(int n=0;n<16 && owner.isAlive();n++){
-                    int req=input.read();
-                    if(req<0)return;
-                    if(req==48){android.util.Log.i("InboxHost","created");continue;}
-                    if(req>=128&&req<=159){android.util.Log.i("InboxHost","lastExitReason="+(req-128));continue;}
-                    if(req!=65 && req!=66)throw new IOException("request");
-                    int i=req-65;
+                    while(inboxRequests.poll(1,TimeUnit.SECONDS)==null)if(!owner.isAlive())return;
+                    for(int i=0;i<2;i++){
                     Path f=dir.resolve(Intake.IDS[i]+".apk");
                     long size=Files.size(f);
                     if(size<1||size>2097152)throw new IOException("size");
@@ -20,7 +16,8 @@
                     long start=SystemClock.elapsedRealtime();
                     out.writeInt(0x57415631);out.writeByte(i);out.writeInt(data.length);out.write(data);out.flush();
                     android.util.Log.i("InboxHost","sent="+data.length+" elapsedMs="+(SystemClock.elapsedRealtime()-start));
+                    }
                 }
-            }catch(Exception e){android.util.Log.i("InboxHost",e.getClass().getSimpleName());if(owner.isAlive())status("Канал установки закрыт. Перезапустите Android.");}
+            }catch(Exception e){if(owner.isAlive())status("Канал установки закрыт. Перезапустите Android.");}
         },"inbox").start();
     }

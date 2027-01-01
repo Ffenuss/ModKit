@@ -35,24 +35,25 @@ public final class Transport extends ContentProvider {
     public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
-        FileDescriptor descriptor=Os.open("/dev/vport3p2",OsConstants.O_RDWR|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW,0);
-        try(FileOutputStream port=new FileOutputStream(descriptor)){
-            FileInputStream inputPort=new FileInputStream(descriptor);
-            port.write(0x30);port.write(0x41+i);
+        FileDescriptor descriptor=Os.open("/dev/vport3p2",OsConstants.O_RDONLY|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW,0);
+        try(FileInputStream inputPort=new FileInputStream(descriptor)){
             InputStream input=new InputStream(){
                 public int read()throws IOException{
                     byte[] one=new byte[1];return read(one,0,1)<=0?-1:one[0]&255;
                 }
                 public int read(byte[] b,int off,int len)throws IOException{
                     try{
-                        StructPollfd p=new StructPollfd();p.fd=port.getFD();p.events=(short)OsConstants.POLLIN;
+                        StructPollfd p=new StructPollfd();p.fd=descriptor;p.events=(short)OsConstants.POLLIN;
                         int left=(int)(30000-(SystemClock.elapsedRealtime()-start));
                         if(left<=0||Os.poll(new StructPollfd[]{p},left)!=1)throw new IOException();
                         return inputPort.read(b,off,len);
                     }catch(ErrnoException e){throw new IOException(e);}
                 }
             };
-            byte[] data=Gate.read(i,new DataInputStream(new BufferedInputStream(input)));
+            DataInputStream stream=new DataInputStream(new BufferedInputStream(input));
+            byte[] manager=Gate.read(0,stream);
+            byte[] game=Gate.read(1,stream);
+            byte[] data=i==0?manager:game;
             android.util.Log.i("Inbox","bytes="+data.length+" ms="+(SystemClock.elapsedRealtime()-start));
             return data;
         }finally{Os.close(descriptor);}
