@@ -31,7 +31,7 @@ public final class Inbox extends Activity {
         info=new TextView(this);
         next=new Button(this);
         info.setGravity(17);
-        info.setTextSize(16);
+        info.setTextSize(18);
         next.setAllCaps(false);
         next.setTextSize(18);
         next.setTextColor(0xffffffff);
@@ -95,7 +95,7 @@ public final class Inbox extends Activity {
                     if(isFinishing()||isDestroyed()){cleanup();return;}
                     try{startActivityForResult(view,1);}catch(Exception e){fail();}
                 });
-            }catch(Exception e){phase+=" "+e.getClass().getSimpleName();runOnUiThread(this::fail);}
+            }catch(Exception e){phase+="\n"+e.getClass().getSimpleName();runOnUiThread(this::fail);}
         }).start();
     }
     void cleanup(){
@@ -123,6 +123,10 @@ public final class Inbox extends Activity {
             result=provider.call("fetch",String.valueOf(i),null);
         }
         Gate.check(result!=null);
+        if(result.containsKey("error")){
+            phase="PORT "+result.getInt("error");
+            throw new IOException();
+        }
         phase("VERIFY");
         byte[] data=result.getByteArray("apk");
         Gate.check(data!=null&&data.length==Pins.SIZE[i]&&Pins.SHA[i].equals(Gate.sha(data)));

@@ -21,7 +21,11 @@ public final class Transport extends ContentProvider {
             return b;
         }catch(Exception e){
             android.util.Log.w("Transport","rejected "+e.getClass().getSimpleName());
-            throw new SecurityException("no verified frame");
+            Bundle failure=new Bundle();
+            Throwable cause=e instanceof ErrnoException?e:e.getCause();
+            int code=cause instanceof ErrnoException?((ErrnoException)cause).errno:e instanceof SecurityException?101:e instanceof EOFException?102:103;
+            failure.putInt("error",code);
+            return failure;
         }
     }
     public String getType(Uri u){return null;}
@@ -31,7 +35,9 @@ public final class Transport extends ContentProvider {
     public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
     byte[] receive(int i)throws Exception{
         long start=SystemClock.elapsedRealtime();
-        try(RandomAccessFile port=new RandomAccessFile("/dev/vport0p2","rw")){
+        FileDescriptor descriptor=Os.open("/dev/vport0p2",OsConstants.O_RDWR|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW,0);
+        try(FileOutputStream port=new FileOutputStream(descriptor)){
+            FileInputStream inputPort=new FileInputStream(descriptor);
             port.write(0x30);port.write(0x41+i);
             InputStream input=new InputStream(){
                 public int read()throws IOException{
@@ -42,13 +48,13 @@ public final class Transport extends ContentProvider {
                         StructPollfd p=new StructPollfd();p.fd=port.getFD();p.events=(short)OsConstants.POLLIN;
                         int left=(int)(30000-(SystemClock.elapsedRealtime()-start));
                         if(left<=0||Os.poll(new StructPollfd[]{p},left)!=1)throw new IOException();
-                        return port.read(b,off,len);
+                        return inputPort.read(b,off,len);
                     }catch(ErrnoException e){throw new IOException(e);}
                 }
             };
             byte[] data=Gate.read(i,new DataInputStream(new BufferedInputStream(input)));
             android.util.Log.i("Inbox","bytes="+data.length+" ms="+(SystemClock.elapsedRealtime()-start));
             return data;
-        }
+        }finally{Os.close(descriptor);}
     }
 }

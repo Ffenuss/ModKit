@@ -2,6 +2,7 @@
         new Thread(()->{
             try(LocalSocket peer=new LocalSocket()){
                 peer.connect(new LocalSocketAddress(path,LocalSocketAddress.Namespace.FILESYSTEM));
+                android.util.Log.i("InboxHost","attached");
                 InputStream input=peer.getInputStream();
                 DataOutputStream out=new DataOutputStream(peer.getOutputStream());
                 for(int n=0;n<16 && owner.isAlive();n++){
@@ -20,6 +21,6 @@
                     out.writeInt(0x57415631);out.writeByte(i);out.writeInt(data.length);out.write(data);out.flush();
                     android.util.Log.i("InboxHost","sent="+data.length+" elapsedMs="+(SystemClock.elapsedRealtime()-start));
                 }
-            }catch(Exception e){if(owner.isAlive())status("Канал установки закрыт. Перезапустите Android.");}
+            }catch(Exception e){android.util.Log.i("InboxHost",e.getClass().getSimpleName());if(owner.isAlive())status("Канал установки закрыт. Перезапустите Android.");}
         },"inbox").start();
     }

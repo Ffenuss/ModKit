@@ -14,6 +14,8 @@ def frame(label):
     pic=pic.convert("L")
     pic.save(label+'.png')
     txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed','sourceWarning') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
+    if label=='sourceWarning' and 'APK' not in txt:
+        print("CODE",subprocess.check_output(["tesseract",label+".png","stdout","--psm","6"],stderr=subprocess.DEVNULL).decode()[:220],flush=True)
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
     if label in ('inbox','sourceWarning','game','installed','gameApprove'):
         log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
