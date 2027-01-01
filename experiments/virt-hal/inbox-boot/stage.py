@@ -45,12 +45,13 @@ allow vendor_inbox_app vendor_inbox_port:chr_file { getattr open read write };
 neverallow { appdomain -vendor_inbox_app } vendor_inbox_port:chr_file { open read write };
 """,file=out)
 p=base/'waves-media/add.py'
-s=p.read_text().replace('</signer>', '<package name="dev.modkit.inbox"><seinfo value="wavesinbox"/></package></signer>')
+s=p.read_text().replace('</signer>', '<package name="dev.modkit.transport"><seinfo value="wavesinbox"/></package></signer>')
 assert 'wavesinbox' in s
 p.write_text(s+"""
+install('inbox/Transport.apk',root/'app/WavesTransport/WavesTransport.apk')
 install('inbox/Inbox.apk',root/'app/Inbox/Inbox.apk')
 with (root/'etc/ueventd.rc').open('a') as out:
     print('/dev/vport0p2 0666 root root',file=out)
 with (policy/'vendor_seapp_contexts').open('a') as out:
-    print('user=_app seinfo=wavesinbox name=dev.modkit.inbox domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
+    print('user=_app seinfo=wavesinbox name=dev.modkit.transport domain=vendor_inbox_app type=app_data_file levelFrom=all',file=out)
 """)

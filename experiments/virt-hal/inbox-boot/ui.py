@@ -10,7 +10,7 @@ def frame(label):
     pic=Image.open(io.BytesIO(data)).crop((int(cx-180*scale),int(cy-320*scale),int(cx+180*scale),int(cy+320*scale)))
     pic=pic.resize((720,1280)).convert("L")
     pic.save(label+'.png')
-    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label=='inbox' else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
+    txt=subprocess.check_output(['tesseract',label+'.png','stdout','-l','rus+eng' if label in ('inbox','game','installed') else 'eng','--psm','11'],stderr=subprocess.DEVNULL).decode()
     print(label,hashlib.sha256(pic.tobytes()).hexdigest(),pic.getextrema(),repr(txt[:330]),flush=True)
     if label in ('inbox','sourceWarning'):
         log=adb('logcat','-d','-s','InboxHost:I','InboxBoot:I')
@@ -41,7 +41,7 @@ for k in range(8):
 else:raise AssertionError('Import missing')
 def tap_word(word):
     for k in range(18):
-        txt=frame("inbox" if word=="менеджер" else "current")
+        txt=frame("inbox" if word in ("менеджер","игру","разрешение") else "current")
         if word=="WAVES" and k in (4,12) and 'Recent files' in txt and 'Downloads' not in txt:
             adb('shell','input','tap',*coord(27,52))
             time.sleep(15)
@@ -49,7 +49,7 @@ def tap_word(word):
         if word=="WAVES" and not all(item in txt for item in ("Images","Videos","Audio","Documents","Downloads","WAVES")):
             time.sleep(6)
             continue
-        raw=subprocess.check_output(["tesseract","inbox.png" if word=="менеджер" else "current.png","stdout","-l","rus+eng" if word=="менеджер" else "eng","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
+        raw=subprocess.check_output(["tesseract","inbox.png" if word in ("менеджер","игру","разрешение") else "current.png","stdout","-l","rus+eng" if word in ("менеджер","игру","разрешение") else "eng","--psm","11","tsv"],stderr=subprocess.DEVNULL).decode()
         for row in reversed(raw.splitlines()) if word=='INSTALL' else raw.splitlines():
             cols=row.split("\t")
             if len(cols)!=12:continue
@@ -97,3 +97,23 @@ tap_word('менеджер')
 t=wait_view('sourceWarning',r'unknown apps|установку из этого источника',130)
 assert "Import" in t and "SETTINGS" in t.upper()
 show("sourceApprovedForPromptOnly")
+
+tap_word('SETTINGS')
+wait_view("allow",r'Allow\s+from\s+this\s+source',160)
+tap_word('Allow')
+def install(label):
+    t=wait_view(label+'Approve',r'Do you want to install|install this app',180)
+    assert 'cancel' in t.lower()
+    tap_word("INSTALL")
+install("manager")
+wait_view("game",r'Установить\s+игру',240)
+tap_word("игру")
+install("game")
+wait_view("installed",r'Отключить\s+разрешение',240)
+tap_word("разрешение")
+wait_view("revoke",r'Allow\s+from\s+this\s+source',150)
+tap_word('Allow')
+time.sleep(18)
+adb('shell','input','tap',*coord(26,53))
+wait_view("installed",r'Открыть\s+менеджер',150)
+print("BOTH VERIFIED SOURCE OFF",flush=True)
