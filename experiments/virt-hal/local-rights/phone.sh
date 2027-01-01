@@ -9,9 +9,9 @@ cat >AndroidManifest.xml <<'EOF'
 </manifest>
 EOF
 mkdir classes
-javac --release 11 -cp "$jar" -d classes "$1/Phone.java" "$1/RightsClient.java"
-d8 --min-api 35 --lib "$jar" --output . classes/dev/modkit/rights/*.class
+javac --release 11 -cp "$jar:/usr/share/java/bcprov.jar" -d classes "$1/Phone.java" "$1/RightsClient.java"
+d8 --min-api 35 --lib "$jar" --output . classes/dev/modkit/rights/*.class /usr/share/java/bcprov.jar
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A assets -o base.apk
-zip -q base.apk classes.dex
+zip -q base.apk classes*.dex
 keytool -genkeypair -alias test -keystore test.p12 -keyalg RSA -storepass ephemeral -dname CN=Test
 apksigner sign --ks test.p12 --ks-pass pass:ephemeral --out test.apk base.apk

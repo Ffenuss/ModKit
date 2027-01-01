@@ -23,6 +23,9 @@ jobs:
           test -f "$sdk" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35"
           javac -source 8 -target 8 -bootclasspath "$sdk" -d "$RUNNER_TEMP" RightsClient.java
       - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libbcprov-java
+          sha256sum /usr/share/java/bcprov.jar
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm

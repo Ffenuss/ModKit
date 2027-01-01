@@ -8,6 +8,7 @@ import android.util.Log;
 import static dev.modkit.rights.RightsClient.*;
 
 public final class Phone extends android.app.Activity {
+    static final Provider BC=new org.bouncycastle.jce.provider.BouncyCastleProvider();
     static final int R=19441,S=19442;
     static final String P="{\"damagePercent\":150,\"game\":"+GAME+",\"name\":\"training\",\"revision\":1}";
     byte[] get(String n)throws Exception{
@@ -25,10 +26,10 @@ public final class Phone extends android.app.Activity {
         id.setKeyEntry("fixture",k,new char[0],new java.security.cert.Certificate[]{cert(who),cert("ca")});
         KeyManagerFactory km=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());km.init(id,new char[0]);
         SSLContext tls=SSLContext.getInstance("TLSv1.3");tls.init(km.getKeyManagers(),tm.getTrustManagers(),null);
-        KeyFactory f=KeyFactory.getInstance("Ed25519");
+
         String[] pins=new String(get(who+".txt"),"US-ASCII").split(" ");
-        return new RightsClient(tls.getSocketFactory(),R,S,f.generatePublic(new X509EncodedKeySpec(get("rights.der"))),
-            f.generatePublic(new X509EncodedKeySpec(get("store.der"))),pins[0],pins[1]);
+        return new RightsClient(tls.getSocketFactory(),R,S,new ExplicitKey(BC,get("rights.der")),
+            new ExplicitKey(BC,get("store.der")),pins[0],pins[1]);
     }
     int getProfile(RightsClient api,String name)throws Exception{
         return api.request(name,"dev.modkit.waveskit.game",2,"58625dc206ae71440ea4786b68e7fc96f6504894c308e3ee8fd88ac9122dec50","5c37438e3684451a744ab04ca99dd38796a370c8938b3f2893f9d02009f1fcab");
@@ -51,7 +52,7 @@ public final class Phone extends android.app.Activity {
         denied("binding",()->free.post(S,"/v1/download",requestBody(ticket)));
         String delivered=vip.post(S,"/v1/download",requestBody(ticket));
         denied("replay",()->vip.post(S,"/v1/download",requestBody(ticket)));
-        PublicKey key=KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(get("store.der")));
+        PublicKey key=new ExplicitKey(BC,get("store.der"));
         check(verified(delivered,key).equals(P));
         denied("tamper",()->verified(delivered.replace("150,","151,"),key));
         String expiry=vip.post(R,"/v1/grants",P);

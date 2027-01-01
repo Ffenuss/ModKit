@@ -26,13 +26,24 @@ public final class RightsClient {
         for(byte v:MessageDigest.getInstance("SHA-256").digest(bytes(s)))b.append(String.format(java.util.Locale.ROOT,"%02x",v&255));
         return b.toString();
     }
+    static final class ExplicitKey implements PublicKey {
+        final Provider provider;
+        final PublicKey delegate;
+        ExplicitKey(Provider provider,byte[] x509)throws Exception{
+            this.provider=provider;
+            delegate=KeyFactory.getInstance("Ed25519",provider).generatePublic(new java.security.spec.X509EncodedKeySpec(x509));
+        }
+        public String getAlgorithm(){return delegate.getAlgorithm();}
+        public String getFormat(){return delegate.getFormat();}
+        public byte[] getEncoded(){return delegate.getEncoded();}
+    }
     static String verified(String signed,PublicKey key)throws Exception{
         Matcher m=Pattern.compile("\\{\"body\":(\\{.*\\}),\"signature\":\"([0-9a-f]{128})\"\\}").matcher(signed);
         check(m.matches());
         byte[] sig=new byte[64];
         for(int i=0;i<64;i++)sig[i]=(byte)Integer.parseInt(m.group(2).substring(i*2,i*2+2),16);
-        Signature v=Signature.getInstance("Ed25519");
-        v.initVerify(key);v.update(bytes(m.group(1)));check(v.verify(sig));
+        Signature v=key instanceof ExplicitKey?Signature.getInstance("Ed25519",((ExplicitKey)key).provider):Signature.getInstance("Ed25519");
+        v.initVerify(key instanceof ExplicitKey?((ExplicitKey)key).delegate:key);v.update(bytes(m.group(1)));check(v.verify(sig));
         return m.group(1);
     }
     String post(int port,String path,String json)throws Exception{
