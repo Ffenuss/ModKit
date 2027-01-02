@@ -1,0 +1,164 @@
+name: Recover active match
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/vm-resume/**','.github/workflows/vm-resume.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/power-check
+        run: javac PowerGate.java Check.java && java -ea Check
+      - uses: actions/cache/restore@v4
+        with:
+          key: heap-ack-89d69c39db753648da572992c304bb616e79e4ab
+          path: experiments/virt-ack/Image
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: storage-vendor-44dd808e0b69761aa1bb61d80d002dce436a2c8c
+          path: experiments/virt-hal/images/vendor.img
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: firststage-qemu-8566cd9ddc9773e580df822e4e7f8b54778f85c8
+          path: experiments/qemu/libvirtprobe.so
+          fail-on-cache-miss: true
+      - run: strings experiments/qemu/libvirtprobe.so | grep -E '^virtio-gpu' | head -10 || true
+      - uses: actions/cache/restore@v4
+        with:
+          key: softpipe-6386af6f627c0d71c1908944f4d79e63d8006a32
+          path: experiments/virt-hal/softpipe/package
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: heap-allocator-2e955c49af6c5ad733ab67022c5664ef6b5ba7a2
+          path: experiments/virt-hal/A/allocator-service
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: audio-arm64-889e866a03be020b3cab137a4c2e7d88a6577979
+          path: experiments/virt-hal/audio-out
+          fail-on-cache-miss: true
+      - uses: actions/checkout@v4
+        with:
+          ref: ac91c0ed3b14e52707559b1cdf41c6b404166fc2
+          path: waves-src
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0"
+          export MODE_SRC="$GITHUB_WORKSPACE/experiments/virt-hal/mode-port"
+          export BOX="$GITHUB_WORKSPACE/experiments/virt-hal/inbox"
+          # Linux 6.6 virtio_console names by vdev index, not console ordinal.
+          cp experiments/virt-hal/mode-hal/Bridge.java "$MODE_SRC/"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y libbcprov-java
+          export PAIR_TMP=$(mktemp -d)
+          echo "PAIR_TMP=$PAIR_TMP" >> "$GITHUB_ENV"
+          export CONNECT="$BOX/../connected"
+          python3 "$BOX/../vm-rights/stage.py"
+          cp "$CONNECT/../mode-binder/"{online.inc,bind.py} "$CONNECT/"
+          cp "$CONNECT/../mode-binder/game.py" "$CONNECT/run.py"
+          python3 "$BOX/../vm-grant-port/pre.py"
+          echo >> waves-src/experiments/waves-kit/build.sh
+          cat "$CONNECT/build.inc" >> waves-src/experiments/waves-kit/build.sh
+          sed 's|^a=kit/ModKit-Waves-1.0.apk|a="$tmp/Connected.apk"|' "$BOX/build.inc" >> waves-src/experiments/waves-kit/build.sh
+          (cd waves-src/experiments/waves-kit && python3 "$MODE_SRC/prepare.py" && bash build.sh) | tee kit.log
+          grep '^KIT_CERT_SHA256 ' kit.log | cut -d' ' -f2 > cert.sha
+          cp -r waves-src/experiments/waves-kit/kit accepted
+          cp "$PAIR_TMP/Control.apk" accepted/ModKit-Waves-1.0.apk
+          sha256sum accepted/*.apk
+          python3 experiments/virt-hal/mode-port/stage.py
+          python3 experiments/virt-hal/mode-hal/stage.py
+          python3 experiments/virt-hal/power-check/stage.py
+          sed -i 's/if(e.startsWith("\["))send("input-send-event",new JSONObject().put("events",new JSONArray(e)));/if(e.startsWith("[")){send("input-send-event",new JSONObject().put("events",new JSONArray(e)));android.util.Log.i("TouchAck",e);}/' experiments/virt-hal/waves-product/Machine.java
+          python3 experiments/virt-hal/vm-grant-port/post.py
+          python3 experiments/virt-hal/vm-stable/flow.py control
+          python3 experiments/virt-hal/vm-interrupt/stage.py
+          python3 experiments/virt-hal/vm-motion/stage.py
+          python3 experiments/virt-hal/vm-resume/stage.py
+          cd experiments/virt-hal
+          cp bsp/fstab.virt "$RUNNER_TEMP/original.fstab"
+          python3 mode-hal/wire.py
+          bash waves-media/package.sh
+          cp "$RUNNER_TEMP/original.fstab" bsp/fstab.virt
+          sha256sum images/vendor.img
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources ref/system/system/framework/framework-res.apk > power-resources
+          grep -A2 -E 'config_(longPressOnPowerBehavior|keyChordPowerVolumeUp|veryLongPressOnPowerBehavior|longPressOnPowerDurationMs)' power-resources || true
+          grep -E 'POWER|VOLUME_UP' ref/system/system/usr/keylayout/Generic.kl
+          grep -E 'CONFIG_(KEYBOARD|INPUT_EVDEV|VIRTIO_INPUT|GPIO_KEYS)' virt-v1.config | grep '=y' || true
+          cat target/vendor/etc/init/virt-storage.rc
+          grep -Fx '(allow vendor_mode_relay vendor_waves_port (chr_file (read write getattr open)))' target/vendor/etc/selinux/vendor_sepolicy.cil
+          grep -F '(allow vendor_inbox_app vendor_inbox_port ' target/vendor/etc/selinux/vendor_sepolicy.cil
+          grep wavesbridge target/vendor/etc/selinux/vendor_seapp_contexts
+          test -f target/vendor/app/WavesBridge/WavesBridge.apk
+          test ! -e target/vendor/app/FilesProbe
+          grep 'vendor.modkit.mode' target/vendor/etc/selinux/vendor_service_contexts
+          cat target/vendor/etc/vintf/manifest/virtmode.xml
+          tail -10 report/compat.txt
+      - working-directory: experiments/virt-hal/fulldisk
+        run: |
+          echo '17988b65424e2ce3f54651081f0a3e1e26de237f9cabd9027ccaf781ab1da6d2  ../../virt-ack/Image' | sha256sum -c -
+          echo 'af22824ccf5257c244a8b8541736288ea5fd4c9ea1cb3828a454938ea3f832a1  ../../qemu/libvirtprobe.so' | sha256sum -c -
+          cp ../../virt-ack/Image .
+          cp ../firststage/prepare.py .
+          python3 ../files-check/shutdown.py
+          sed 's/androidboot.hardware=virt /androidboot.hardware=virt printk.devkmsg=on androidboot.boot_devices=4010000000.pcie /' ../firststage/handoff.h > handoff.h
+          sed -i 's/loglevel=8 drm.debug=0x04/loglevel=7 drm.debug=0/' ../waves-check/prepare.sh
+          sudo apt-get -o Acquire::Retries=3 install -y gcc-aarch64-linux-gnu
+          bash ../waves-check/prepare.sh
+          sed 's@lib/x86_64@lib/arm64-v8a@g;s@cp ../../qemu/libvirtprobe.so lib/arm64-v8a/@cp ../../qemu/arm.so lib/arm64-v8a/libvirtprobe.so@' ../waves-product/build.sh > arm.sh
+          fsck.erofs --extract="$RUNNER_TEMP/inspect" ../images/vendor.img
+          cd "$RUNNER_TEMP/inspect"
+          cmp app/WavesBridge/WavesBridge.apk "$GITHUB_WORKSPACE/experiments/virt-hal/mode-port/Bridge.apk"
+          cmp app/WavesTransport/WavesTransport.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Transport.apk"
+          test ! -f "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/LocalPair.apk"
+          cmp app/Inbox/Inbox.apk "$GITHUB_WORKSPACE/experiments/virt-hal/inbox/Inbox.apk"
+          grep -F 'wavesinbox' etc/selinux/vendor_seapp_contexts
+          grep -F '/dev/vport3p2' etc/selinux/vendor_file_contexts
+          grep -F 'wavesbridge' etc/selinux/vendor_seapp_contexts
+          grep -F '/dev/vport3p1' etc/selinux/vendor_file_contexts
+          if grep -E 'virt-crashlog|waves-mode|/system/bin/sh' etc/init/virt-storage.rc; then exit 1; fi
+          find . -name '*.apk' -print | tee "$RUNNER_TEMP/vendor-apps"
+          if grep -E 'Frame|FilesProbe|WavesGame|Manager' "$RUNNER_TEMP/vendor-apps"; then exit 1; fi
+          cmp app/WavesBridge/lib/arm64/libvirtmode_client.so "$GITHUB_WORKSPACE/experiments/virt-hal/mode-hal/libvirtmode_client.so"
+          test -x bin/hw/virtmode
+          cd -
+          sed -i 's/zipalign -f 4/zipalign -P 16 -f 4/' ../waves-product/build.sh
+          bash ../waves-product/build.sh
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 Host.apk
+          python3 ../pages/audit.py Host.apk
+      - run: |
+          python3 -m pip install pillow
+          sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr tesseract-ocr-rus
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          cores: 4
+          ram-size: 4096M
+          disk-size: 10240M
+          arch: x86_64
+          target: default
+          script: |
+            adb shell 'for n in $(seq 1 60); do if test -d /sdcard/Download && test -w /sdcard/Download; then exit 0; fi; sleep 1; done; exit 1'
+            adb shell wm size 720x1440
+            cat experiments/virt-hal/power-check/cycle.py >> experiments/virt-hal/mode-port/outer.py
+            OMP_THREAD_LIMIT=1 python3 experiments/virt-hal/vm-grant-port/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-proof
+          path: guest-proof/*.png
+          if-no-files-found: ignore
+          retention-days: 5
