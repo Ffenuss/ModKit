@@ -98,3 +98,22 @@ edit(prod/'Machine.java','void attachGrants(String path,java.lang.Process owner)
                 SystemClock.sleep(20000);
             }
         },"host-cost").start();''')
+
+# Cold boot can settle on the swipe-only lock screen before the first drawer.
+edit(p,"    time.sleep(45)\n    drawer()\n    tap_word('ModKit')",'''    stable=gestures=0
+    for i in range(46):
+        time.sleep(6)
+        t=observe("resume"+str(i))
+        if lock_screen(t):
+            stable+=1
+            if stable>=3 and gestures<2 and "Unlock for all features" in t:
+                swipe_test_guest()
+                gestures+=1
+                stable=0
+                time.sleep(12)
+        elif "Gallery" in t or "Search apps" in t:
+            drawer()
+            tap_word("ModKit")
+            break
+        else:stable=0
+    else:raise AssertionError("Launcher not visible on cold boot")''')
