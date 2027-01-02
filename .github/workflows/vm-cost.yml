@@ -152,7 +152,9 @@ jobs:
             ln assets/{good.raw,rom.bin} ../arm-cost/assets/
             (cd ../arm-cost
              sed 's@lib/x86_64@lib/arm64-v8a@g;s@cp ../../qemu/libvirtprobe.so lib/arm64-v8a/@cp ../../qemu/arm.so lib/arm64-v8a/libvirtprobe.so@;s@RUNNER_TEMP/host.p12@RUNNER_TEMP/arm-cost.p12@g' ../waves-product/build.sh > build.sh
+             sed -i 's/zip -q unsigned.apk lib/zip -q -0 unsigned.apk lib/' build.sh
              bash build.sh
+             python3 -c 'import zipfile; z=zipfile.ZipFile("Host.apk"); assert all(i.compress_type==0 for i in z.infolist() if i.filename.endswith(".so"))'
              "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 Host.apk
              python3 ../pages/audit.py Host.apk
              cmp Waves-System.gz ../fulldisk/Waves-System.gz)

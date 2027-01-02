@@ -44,7 +44,7 @@ edit('String e=null;', '''long sampleNow=SystemClock.elapsedRealtime();
                         }catch(Exception unavailable){android.util.Log.w("CostIO","error="+unavailable.getClass().getSimpleName());sampleAt=Long.MAX_VALUE;}
                     }
                     String e=null;''')
-edit('if(java.util.Arrays.equals(data,previousScanout))','if(java.util.Arrays.equals(data,previousScanout))')
+
 edit('previousScanout=data;', '''previousScanout=data;
         if(touchAt!=0){android.util.Log.i("CostUI","touchToChangeMs="+(SystemClock.elapsedRealtime()-touchAt));touchAt=0;}''')
 edit('byte[] previousScanout;', 'volatile long touchAt;byte[] previousScanout;')
@@ -53,6 +53,23 @@ edit('«Список» → Import. Выключение: дважды смахн
 p.write_text(s)
 p=base/'power-check/cycle.py'
 s=p.read_text()
+# Await the actual settled power glyph. Early startup can still be laying out SystemUI.
+s=s.replace('def dialog(phase):','''def power_icon(label):
+    im=Image.open(label+".png").convert("L")
+    def value(x,y):return sum(im.getpixel((x+a,y+b)) for a in (-1,0,1) for b in (-1,0,1))/9
+    return min(value(x,y) for x,y in ((620,1224),(678,1224),(650,1198),(650,1253)))>145 and value(701,1224)<90 and min(value(x,1218) for x in range(645,655))<120
+def dialog(phase):''')
+s=s.replace("if re.search(r'Power\\s*off',txt,re.I):return True","""if re.search(r'Power\\s*off',txt,re.I):return True
+        if i in (5,12) and 'Battery Saver' in txt and 'Cast' in txt and power_icon('global'+phase+str(i)):
+            print("STILL EXPANDED: verified power glyph",flush=True)
+            adb('shell','input','tap',*coord(325,612))""")
+s=s.replace("                adb('shell','input','tap',*coord(325,612))\n                break","""                time.sleep(12)
+                name='settled'+phase
+                observe(name)
+                assert power_icon(name)
+                adb('shell','input','tap',*coord(325,612))
+                break""")
+assert 'STILL EXPANDED' in s and 'assert power_icon(name)' in s
 s=s[:s.index('time.sleep(5)\ntap_word("Import")')]+s[s.index('from pathlib import Path\nproof='):]
 s=s[:s.index("            tap_word('ModKit')")]+'''            return
     raise AssertionError('cold launcher unavailable')
