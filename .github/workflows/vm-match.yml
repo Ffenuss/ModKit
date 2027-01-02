@@ -164,6 +164,7 @@ jobs:
           avd-name: costmulti
           force-avd-creation: true
           api-level: 35
+          cores: 4
           ram-size: 4096M
           disk-size: 10240M
           arch: x86_64
@@ -183,6 +184,7 @@ jobs:
           avd-name: costsingle
           force-avd-creation: true
           api-level: 35
+          cores: 4
           ram-size: 4096M
           disk-size: 10240M
           arch: x86_64

@@ -63,3 +63,46 @@ edit('    click("Домой")\n    time.sleep(20)', '''    # Stay on the measure
     t=frame("inbox")
     if not re.search(r'1\\s*из\\s*2|Установить\\s+менеджер',t,re.I):raise AssertionError("Import lost focus")''')
 p.write_text(s)
+
+p=app/'Machine.java'
+s=p.read_text()
+# Collapse intermediate positions on a single contact. Never combine a press or release.
+edit('    TextView state;', '''    TextView state;
+    long lastMove; int moves,queued; String delayed;
+    private void pushMove(){
+        if(delayed!=null&&events.remainingCapacity()>2&&events.offer(delayed)){
+            delayed=null;queued++;lastMove=SystemClock.elapsedRealtime();
+        }
+    }''')
+edit('if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&events.remainingCapacity()<4)return true;', '')
+edit('if(!events.offer("["+contact+"]"))status("Очередь ввода заполнена");','''String rawEvent="["+contact+"]";
+            if(down){delayed=null;lastMove=0;moves=queued=0;}
+            if(move){
+                moves++;
+                delayed=rawEvent;
+                if(SystemClock.elapsedRealtime()-lastMove>=65)pushMove();
+                return true;
+            }
+            if(!down){
+                pushMove();delayed=null;
+                if(moves>0)android.util.Log.i("CostUI","motion="+moves+" delivered="+queued);
+            }
+            if(!events.offer(rawEvent))status("Очередь ввода заполнена");''')
+# Avoid rereading and scanning a 128KiB boot log for each frame.
+edit('int size=(int)Math.min(131072,length);','''int size=(int)Math.min(131072,lastSize<0||length<lastSize?length:Math.min(length,length-lastSize+4096));''')
+# Keep history for multi-line shutdown confirmation; bounded tail.
+edit('tail=new String(buf,"UTF-8");','''String chunk=new String(buf,"UTF-8");
+                        if(lastSize>0&&length>=lastSize&&length-lastSize<size){
+                            int overlap=size-(int)(length-lastSize);
+                            tail=tail+new String(buf,overlap,size-overlap,"UTF-8");
+                            if(tail.length()>131072)tail=tail.substring(tail.length()-131072);
+                        }else tail=chunk;''')
+s=s.replace('for(String event:tail.split','for(String event:chunk.split').replace('for(String line:tail.split','for(String line:chunk.split')
+p.write_text(s)
+p=root/'power-check/cycle.py'
+s=p.read_text()
+# Require stable icon layout and report a real ANR as a failure even when user Wait works.
+edit("    tap_word('Import')","""    test=frame('drawerStable')
+    if 'Import' not in test:raise AssertionError('launcher moved before tap')
+    tap_word('Import')""")
+p.write_text(s)
