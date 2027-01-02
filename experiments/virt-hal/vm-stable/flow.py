@@ -59,3 +59,13 @@ patch('if(ready)e=events.poll(SystemClock.elapsedRealtime()<hotUntil?145:(unchan
                         e=events.poll(delay,TimeUnit.MILLISECONDS);
                     }''')
 m.write_text(s)
+
+# A delayed installer may cover Settings again after an early Up, consuming that tap.
+s=p.read_text()
+assert s.count('    returned=False')==1
+s=s.replace('    returned=False','    navigations=0')
+s=s.replace('if settings>=3 and not returned:', 'if settings>=4 and navigations<2:')
+s=s.replace('                returned=True','                navigations+=1\n                settings=0')
+s=s.replace("            if settings>=4 and navigations<2:", """            if settings>=4 and navigations<2 and 'Install unknown' in t and 'Installing' not in t and 'CANCEL' not in t:""")
+compile(s,str(p),'exec')
+p.write_text(s)
