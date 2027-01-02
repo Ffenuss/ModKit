@@ -1,0 +1,16 @@
+name: Isolated LAN lifecycle
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/vm-lan/**','.github/workflows/vm-lan.yml']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash experiments/virt-hal/vm-lan/run.sh
