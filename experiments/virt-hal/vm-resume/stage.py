@@ -42,3 +42,13 @@ s=s.replace("assert adb('shell','getprop','ro.kernel.qemu')=='1'", "assert '1' i
 assert "disk=off('one')" not in s
 compile(s,str(p),'exec')
 p.write_text(s)
+
+# Keep the measured stable cadence outside actual arena motion.
+p=p.parents[1]/'waves-product/Machine.java'
+s=p.read_text()
+assert 'tcg,thread=multi,tb-size=256' in s and 'int pos=best;' in s
+s=s.replace('tcg,thread=multi,tb-size=256','tcg,thread=multi,tb-size=128')
+s=s.replace('int pos=best;', 'int pos=best;arenaVisible=pos>0;')
+s=s.replace('ImageView screen;', 'ImageView screen;volatile boolean arenaVisible;')
+s=s.replace('?(unchanged==0?48:110):','?(arenaVisible?(unchanged==0?48:110):145):')
+p.write_text(s)
