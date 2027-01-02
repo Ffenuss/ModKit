@@ -14,19 +14,30 @@ for old,new in zip(('45667d3ca6fbe7602bc6b81554f273042d995583efa04f6a4cbee1d26b8
     assert s.count(old)==1
     s=s.replace(old,new)
 (rights/'service.py').write_text(s)
-change(mode/'bind.py','public long[] check(','''private static final String BOOT=RightsClient.nonce();
-    private String measured()throws Exception{
-        MessageDigest d=MessageDigest.getInstance("SHA-256");
-        try(InputStream in=new FileInputStream(owner.getApplicationInfo().sourceDir)){
-            byte[] b=new byte[65536];int n;
-            while((n=in.read(b))!=-1)d.update(b,0,n);
-        }
-        return String.format(java.util.Locale.ROOT,"%064x",new java.math.BigInteger(1,d.digest()));
-    }
-    public long[] check(''')
-change(mode/'bind.py','request(name,id','request(BOOT,measured(),name,id')
 change(mode/'game.py','/v1/profiles','/v2/profiles')
-change(root/'connected/build.inc','"$BT/aapt2" dump permissions', '''digest=$(sha256sum "$tmp/Connected.apk" | cut -d' ' -f1)
-echo "SIGNED_MANAGER $digest"
-sed -i "s/^MANAGER=\\\"5b15fb9207d9c8475f7d9d63caa37d4657f4995030d2b89b88b13bf9b1dad719\\\"$/MANAGER=\\\"$digest\\\"/" "$PAIR_TMP/service.py"
-"$BT/aapt2" dump permissions''')
+change(mode/'game.py','    ids=setup()', '''    ids=setup()
+    from cryptography.hazmat.primitives.asymmetric import ec
+    import base64
+    receipt=ec.generate_private_key(ec.SECP256R1())
+    Path("store/receipt.key").write_bytes(receipt.private_bytes(Encoding.DER,PrivateFormat.PKCS8,NoEncryption()))
+    Path("pub").write_bytes(base64.b64encode(receipt.public_key().public_bytes(Encoding.DER,PublicFormat.SubjectPublicKeyInfo)))
+    for who in ("free","vip"):Path(who+".session").write_text(ids[who])''')
+change(rights/'service.py','    return sign(key,dict(binding=c["binding"],ticket_hash=digest(encode(body["ticket"])),profile=obj))','''    import struct
+    from cryptography.hazmat.primitives import serialization,hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    b=c["binding"]
+    payload=struct.pack(">IBQQ",0x574c5332,p["damagePercent"],c["iat"],c["exp"])
+    payload+=bytes.fromhex(b["request"]+b["manager"]+GAME["apk"]+GAME["cert"]+b["boot"]+peer)
+    require(len(payload)==213 and int(time.time())<c["exp"])
+    signer=serialization.load_der_private_key(Path("receipt.key").read_bytes(),None)
+    receipt=(payload+signer.sign(payload,ec.ECDSA(hashes.SHA256()))).hex()
+    return sign(key,dict(binding=b,ticket_hash=digest(encode(body["ticket"])),profile=obj,receipt=receipt))''')
+change(mode/'bind.py','''public long[] check(String account,String name,String id,String hash,String cert)throws Exception{
+        return client(account,false).request(name,id,2,hash,cert);''','''public byte[] redeem(String boot,String manager,char selector,String challenge)throws Exception{
+        check(selector=='0'||selector=='1'||selector=='2');
+        check(challenge.matches("[a-f0-9]{64}"));
+        return client(selector=='1'?"vip":"free",false).request(challenge,boot,manager,selector=='0'?"base":"training","dev.modkit.waveskit.game",2,"GAME_PIN","CERT_PIN");'''.replace('check(', 'RightsClient.check('))
+change(mode/'bind.py','android.permission.INTERNET','dev.modkit.relay.GRANT')
+change(mode/'bind.py','/><queries>\'', '/><queries><package android:name="dev.modkit.relay"/>\'')
+change(mode/'online.inc','dev.modkit.rights.TestAccess','dev.modkit.rights.Guest')
+(root/'connected/build.inc').write_bytes((here/'build.inc').read_bytes())

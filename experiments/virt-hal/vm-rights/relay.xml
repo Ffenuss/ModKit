@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.modkit.relay" android:versionCode="1">
+<uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<queries><package android:name="dev.modkit.waveskit.control"/></queries>
+<permission android:name="dev.modkit.relay.GRANT" android:protectionLevel="signature"/>
+<application android:allowBackup="false" android:usesCleartextTraffic="false">
+<provider android:name="dev.modkit.rights.Relay" android:authorities="dev.modkit.relay.grants" android:permission="dev.modkit.relay.GRANT" android:exported="true"/>
+</application></manifest>

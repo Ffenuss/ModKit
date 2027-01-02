@@ -65,17 +65,21 @@ public final class RightsClient {
             }
         }finally{c.disconnect();}
     }
+    static byte[] raw(String hex){
+        byte[] b=new byte[32];for(int i=0;i<32;i++)b[i]=(byte)Integer.parseInt(hex.substring(2*i,2*i+2),16);
+        return b;
+    }
     static String nonce(){
         byte[] raw=new byte[32];new SecureRandom().nextBytes(raw);
         return String.format(java.util.Locale.ROOT,"%064x",new java.math.BigInteger(1,raw));
     }
-    public long[] request(String boot,String manager,String name,String packageId,int version,String apkHash,String certHash)throws Exception{
+    public byte[] request(String challenge,String boot,String manager,String name,String packageId,int version,String apkHash,String certHash)throws Exception{
         check(name.equals("base")||name.equals("training"));
         check(GAME.equals("{\"apk\":\""+apkHash+"\",\"cert\":\""+certHash+"\",\"package\":\""+packageId+"\",\"schema\":\"offline/3\",\"version\":"+version+"}"));
         int percent=name.equals("base")?100:150;
         String profile="{\"damagePercent\":"+percent+",\"game\":"+GAME+",\"name\":\""+name+"\",\"revision\":1}";
         check(boot.matches("[a-f0-9]{64}")&&manager.matches("[a-f0-9]{64}"));
-        String scope="{\"boot\":\""+boot+"\",\"manager\":\""+manager+"\",\"request\":\""+nonce()+"\"}";
+        String scope="{\"boot\":\""+boot+"\",\"manager\":\""+manager+"\",\"request\":\""+challenge+"\"}";
         String ticket=post(auth,"/v2/grants","{\"binding\":"+scope+","+profile.substring(1));
         String body=verified(ticket,grant);
         String binding=",\"game\":"+GAME+",\"hash\":\""+hash(profile)+"\",\"iat\":";
@@ -97,9 +101,15 @@ public final class RightsClient {
         String prefix="{\"binding\":"+scope+",\"profile\":";
         String suffix=",\"ticket_hash\":\""+hash(ticket)+"\"}";
         check(redeemed.startsWith(prefix)&&redeemed.endsWith(suffix));
-        check(verified(redeemed.substring(prefix.length(),redeemed.length()-suffix.length()),content).equals(profile));
+        String[] pair=redeemed.substring(prefix.length(),redeemed.length()-suffix.length()).split(",\"receipt\":\"", -1);
+        check(pair.length==2&&verified(pair[0],content).equals(profile));
+        check(pair[1].matches("[0-9a-f]{556,570}\"")&&pair[1].length()%2==1);
+        byte[] wire=new byte[pair[1].length()/2];
+        for(int i=0;i<wire.length;i++)wire[i]=(byte)Integer.parseInt(pair[1].substring(2*i,2*i+2),16);
+        check(java.util.Arrays.equals(java.util.Arrays.copyOfRange(wire,149,181),raw(boot)));
+        check(java.util.Arrays.equals(java.util.Arrays.copyOfRange(wire,181,213),raw(session)));
         now=System.currentTimeMillis()/1000;
         check(now>=iat&&now<exp);
-        return new long[]{percent,exp};
+        return wire;
     }
 }
