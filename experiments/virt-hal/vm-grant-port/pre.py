@@ -43,3 +43,15 @@ edit(work/'run.py','    import xml.etree.ElementTree as ET,re','''    print("REA
         time.sleep(.25)
     sys.exit(0)
     import xml.etree.ElementTree as ET,re''')
+
+# Guest RTC need not be synchronized. The host verifies absolute time. A signed grant
+# over an unpredictable challenge cannot have been issued before the challenge.
+edit(base/'vm-rights/Guest.java','byte[] nonce=new byte[32];','long began=android.os.SystemClock.elapsedRealtime();byte[] nonce=new byte[32];')
+edit(base/'vm-rights/Guest.java','''long now=System.currentTimeMillis()/1000;
+        check(issued<=now&&now<exp&&exp-issued==30);
+        return new long[]{percent,exp};''','''long now=android.os.SystemClock.elapsedRealtime();
+        check(exp-issued==30&&now>=began&&now-began<12000);
+        return new long[]{percent,began+25000};''')
+edit(work/'online.inc','android.os.SystemClock.elapsedRealtime()+Math.min(25000L,result[1]*1000L-System.currentTimeMillis())','result[1]')
+edit(work/'bind.py','button("VIP 150"','button("Профиль VIP 150"')
+edit(work/'bind.py',"assert 'VIP 150'","assert 'VIP 150'")

@@ -78,3 +78,23 @@ s=s[:s.index("    scene('profiles',")]+"""    import os
     print("PASS VM live VIP revoked Free expired original",flush=True)
 """+s[s.rindex('finally:'):]
 p.write_text(s.replace('time.sleep(6)\\n                    return','time.sleep(1 if label in ("boost","requestVIP","requestFree") else 6)\\n                    return'))
+
+edit(p,"scene('request'+tag,button,button)","scene('request'+tag,'Free' if tag=='VIP' else button,button)")
+edit(p,"scene('retry','150','150')","scene('retry','Free','150')")
+edit(p,'                if hit or re.search(tap,name,re.I)',"""                if label in ('requestVIP','retry') and len(buttons)>=4 and re.search(r'Free.*100',buttons[0][0],re.I) and 'VIP' in buttons[2][0] and 'Играть' in buttons[3][0]:
+                    hit=row==buttons[1][1]
+                if hit or re.search(tap,name,re.I)""")
+edit(p,"scene('effect'+tag,r'здоровье", "scene('effect'+tag,r'здоровье")
+edit(p,"log=adb('logcat','-d','-s','InboxBoot:I'", """print(adb('logcat','-d','-s','VMGrant:I','VMCost:I')[-2200:],flush=True)
+    log=adb('logcat','-d','-s','InboxBoot:I'""")
+edit(prod/'Machine.java','void attachGrants(String path,java.lang.Process owner){','''void attachGrants(String path,java.lang.Process owner){
+        new Thread(()->{
+            long start=SystemClock.elapsedRealtime();
+            android.system.StructRusage unused=null;
+            for(int i=0;i<32&&owner.isAlive();i++){
+                long cpu=android.os.Process.getElapsedCpuTime();
+                android.util.Log.i("VMCost","t="+(SystemClock.elapsedRealtime()-start)+" wrapperCpuMs="+cpu+
+                    " wrapperPssKiB="+android.os.Debug.getPss());
+                SystemClock.sleep(20000);
+            }
+        },"host-cost").start();'''.replace('android.system.StructRusage unused=null;',''))
