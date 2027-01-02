@@ -95,3 +95,37 @@ try:
 finally:stats()
 '''
 p.write_text(s)
+
+s=p.read_text()
+a=s.index('def dialog(phase):')
+b=s.index('def off(phase):',a)
+s=s[:a]+"""def dialog(phase):
+    for i in range(14):
+        time.sleep(5)
+        name='global'+phase+str(i)
+        observe(name)
+        im=Image.open(name+'.png').convert('L')
+        def read(bounds):
+            patch=im.crop(bounds).point(lambda x:0 if x>145 else 255)
+            ImageOps.expand(patch.resize((patch.width*2,patch.height*2)),border=15,fill=255).save('dialog.png')
+            return subprocess.check_output(['tesseract','dialog.png','stdout','--psm','6'],stderr=subprocess.DEVNULL).decode().strip()
+        both=read((120,699,592,791))
+        print('STOCK MENU',both[:60],flush=True)
+        if both=='Power off Restart' and read((156,712,335,785))=='Power off':
+            adb('shell','input','tap',*coord(121,373))
+            return True
+    return False
+"""+s[b:]
+s=s.replace("    tap_word('Power')","    # dialog() confirmed both labels before tapping the left button")
+s=s.replace("            raise AssertionError('unexpected power glyph')","""            for retry in range(5):
+                time.sleep(5)
+                label='confirm'+phase+str(retry)
+                observe(label)
+                if power_icon(label):
+                    adb('shell','input','tap',*coord(325,612))
+                    break
+            else:raise AssertionError('unexpected power glyph')
+            break""")
+s=s.replace('elif \u0027Screenshot\u0027 in txt and \u0027Split\u0027 in txt:\n            click("Домой")',"""elif 'Screenshot' in txt and 'Split' in txt:
+            adb('shell','input','keyevent','KEYCODE_BACK')""")
+p.write_text(s)
