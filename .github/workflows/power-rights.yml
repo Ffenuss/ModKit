@@ -1,0 +1,19 @@
+name: Boot-bound local grants
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['experiments/virt-hal/power-rights/**','.github/workflows/power-rights.yml']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: experiments/virt-hal/power-rights
+        run: |
+          cp ../local-rights/test_local.py .
+          /usr/bin/python3 probe.py
