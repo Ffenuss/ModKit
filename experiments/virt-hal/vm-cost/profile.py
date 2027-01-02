@@ -63,6 +63,7 @@ s=s.replace("if re.search(r'Power\\s*off',txt,re.I):return True","""if re.search
         if i in (5,12) and 'Battery Saver' in txt and 'Cast' in txt and power_icon('global'+phase+str(i)):
             print("STILL EXPANDED: verified power glyph",flush=True)
             adb('shell','input','tap',*coord(325,612))""")
+s=s.replace("for i in range(3):\n        adb('shell','input','swipe'","for i in range(5):\n        adb('shell','input','swipe'")
 s=s.replace("                adb('shell','input','tap',*coord(325,612))\n                break","""                time.sleep(12)
                 name='settled'+phase
                 observe(name)
@@ -71,7 +72,7 @@ s=s.replace("                adb('shell','input','tap',*coord(325,612))\n       
                 break""")
 assert 'STILL EXPANDED' in s and 'assert power_icon(name)' in s
 s=s[:s.index('time.sleep(5)\ntap_word("Import")')]+s[s.index('from pathlib import Path\nproof='):]
-s=s[:s.index("            tap_word('ModKit')")]+'''            return
+s=s[:s.index('            tap_word("ModKit")')]+'''            return
     raise AssertionError('cold launcher unavailable')
 
 def stats():
@@ -141,7 +142,7 @@ s=s.replace("        if 'not active' in txt:",'''        if cold and lock_screen
             continue
         if 'not active' in txt:''')
 s=s.replace('            drawer()\n            return','            drawer(cold=True)\n            return')
-assert 'drawer(cold=True)' in s
+assert 'drawer(cold=True)' in s and 'tap_word("ModKit")' not in s
 p.write_text(s)
 p=base/'waves-product/ui.py'
 s=p.read_text()
