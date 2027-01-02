@@ -58,12 +58,8 @@ edit("            txt=observe('shade'+phase+str(i))","""            txt=observe(
             if "isn't responding" in txt or 'Close app' in txt:
                 print('ANR DURING SHADE',phase,txt[:100],flush=True)
                 raise AssertionError('ANR during shade')""")
-edit('    click("Домой")\n    time.sleep(20)','''    click("Домой")
-    # SystemUI is still inflating QS after initial provisioning. Confirm home is visible.
-    for n in range(12):
-        time.sleep(5)
-        home=observe('home'+phase+str(n))
-        if lock_screen(home):raise AssertionError("lock screen during input")
-        if "Gallery" in home:break
-    else:raise AssertionError("home failed to settle")''')
+edit('    click("Домой")\n    time.sleep(20)', '''    # Stay on the measured Import Activity. KEY_MOVE_HOME cannot navigate Android.
+    time.sleep(10)
+    t=frame("inbox")
+    if not re.search(r'1\\s*из\\s*2|Установить\\s+менеджер',t,re.I):raise AssertionError("Import lost focus")''')
 p.write_text(s)
