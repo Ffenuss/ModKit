@@ -1,0 +1,80 @@
+"""Transient comparative builds after vm-grant-port/post.py."""
+from pathlib import Path
+import sys
+base=Path(__file__).resolve().parent.parent
+variant=sys.argv[1]
+assert variant in ('control','single','io','draw')
+p=base/'waves-product/Machine.java'
+s=p.read_text()
+def edit(a,b):
+    global s
+    assert s.count(a)==1,a
+    s=s.replace(a,b)
+if variant=='single': edit('tcg,thread=multi,tb-size=256','tcg,thread=single,tb-size=256')
+if variant=='io':
+    edit('"-device","virtio-blk-pci,drive=d"','"-object","iothread,id=storageio","-device","virtio-blk-pci,drive=d,iothread=storageio"')
+if variant=='draw':edit('?145:2400','?85:1200')
+edit('void send(String op','JSONObject send(String op')
+edit('if(!reply.has("return"))throw new IOException(reply.toString());','''if(!reply.has("return"))throw new IOException(reply.toString());
+        return reply;''')
+edit('boolean firstFrame=false;', '''boolean firstFrame=false;
+            long sampleAt=0,nextHint=0;
+            String phase="Запуск загрузчика";''')
+edit('steps.add(milestone);','''steps.add(milestone);
+                                if(milestone.equals("LIBAVB result=0"))phase="Проверка загрузки пройдена";
+                                if(milestone.equals("init second stage"))phase="Подключаем системные разделы";
+                                if(milestone.equals("init_user0"))phase="Открываем данные Android";
+                                if(milestone.contains("zygote"))phase="Запускаем службы Android";
+                                if(milestone.contains("surfaceflinger"))phase="Готовим рабочий стол";''')
+edit('String e=null;', '''long sampleNow=SystemClock.elapsedRealtime();
+                    if(!ready&&sampleNow>=nextHint){
+                        status(phase+" · "+((sampleNow-bootZero)/1000)+" с");
+                        nextHint=sampleNow+4500;
+                    }
+                    if(sampleNow>=sampleAt&&(!ready||!firstFrame)){
+                        sampleAt=sampleNow+30000;
+                        try{
+                            JSONArray blocks=send("query-blockstats",null).getJSONArray("return");
+                            for(int j=0;j<blocks.length();j++){
+                                JSONObject b=blocks.getJSONObject(j);
+                                if(!"d".equals(b.optString("device")))continue;
+                                JSONObject z=b.getJSONObject("stats");
+                                android.util.Log.i("CostIO","ms="+(sampleNow-bootZero)+" read="+z.getLong("rd_bytes")+" write="+z.getLong("wr_bytes")+" rdNs="+z.getLong("rd_total_time_ns")+" wrNs="+z.getLong("wr_total_time_ns")+" fsNs="+z.getLong("flush_total_time_ns"));
+                            }
+                        }catch(Exception unavailable){android.util.Log.w("CostIO","error="+unavailable.getClass().getSimpleName());sampleAt=Long.MAX_VALUE;}
+                    }
+                    String e=null;''')
+edit('if(java.util.Arrays.equals(data,previousScanout))','if(java.util.Arrays.equals(data,previousScanout))')
+edit('previousScanout=data;', '''previousScanout=data;
+        if(touchAt!=0){android.util.Log.i("CostUI","touchToChangeMs="+(SystemClock.elapsedRealtime()-touchAt));touchAt=0;}''')
+edit('byte[] previousScanout;', 'volatile long touchAt;byte[] previousScanout;')
+edit('boolean move=e.getActionMasked()', 'if(down)touchAt=SystemClock.elapsedRealtime();boolean move=e.getActionMasked()')
+edit('«Список» → Import. Выключение: дважды смахните сверху вниз → ⏻ → Power off.', 'Нажмите «Список» → Import. Чтобы выключить Android, дважды потяните шторку вниз → ⏻ → Power off.')
+p.write_text(s)
+p=base/'power-check/cycle.py'
+s=p.read_text()
+s=s[:s.index('time.sleep(5)\ntap_word("Import")')]+s[s.index('from pathlib import Path\nproof='):]
+s=s[:s.index("            tap_word('ModKit')")]+'''            return
+    raise AssertionError('cold launcher unavailable')
+
+def stats():
+    print(adb('logcat','-d','-s','CostUI:I','CostIO:I','VMTime:I','VMCost:I','WavesVM:I')[-30000:],flush=True)
+def sample(phase):
+    tap_word('Import')
+    started=time.monotonic()
+    wait_view('inbox',r'1\\s*из\\s*2|Установить\\s+менеджер',160)
+    print("IMPORT_VISIBLE",phase,time.monotonic()-started,flush=True)
+    observe("import"+phase)
+    click("Домой")
+    time.sleep(20)
+    disk=off(phase)
+    stats()
+    return disk
+try:
+    disk=sample("one")
+    restart()
+    assert sample("two")==disk
+    print("PASS TWO BOOTS",flush=True)
+finally:stats()
+'''
+p.write_text(s)
