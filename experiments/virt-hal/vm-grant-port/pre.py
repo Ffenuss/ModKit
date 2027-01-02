@@ -11,6 +11,27 @@ def edit(p,a,b):
 # Apply the same online lifetime guards. Keep the real BSP status service.
 guards=(base/'mode-binder/prepare.py').read_text().split('src.write_text(src.read_text()+"""')[1].split("edit('Main.java','label(title)")[0]
 life=(base/'mode-binder/client.inc').read_text().split('    TextView modeBadge')[0].replace('dropSamples();','')
+life=life.replace('boolean leaseOk(){return issuer==null||(issuer.isBinderAlive()&&android.os.SystemClock.elapsedRealtime()<deadline);}', '''boolean leaseOk(){
+        if(issuer==null)return true;
+        if(!issuer.isBinderAlive())return false;
+        android.os.Parcel q=android.os.Parcel.obtain(),a=android.os.Parcel.obtain();
+        try{
+            q.writeInterfaceToken("dev.modkit.waveskit.Lease2");
+            if(!issuer.transact(android.os.IBinder.FIRST_CALL_TRANSACTION,q,a,0))return false;
+            a.readException();
+            long updated=a.readLong(),now=android.os.SystemClock.elapsedRealtime();
+            if(updated<deadline||updated<=now||updated-now>25000)return false;
+            deadline=updated;
+            return true;
+        }catch(Exception refused){return false;}
+        finally{q.recycle();a.recycle();}
+    }
+    void checkExpiry(){
+        if(isFinishing()||isDestroyed())return;
+        if(!leaseOk()){expired();return;}
+        new android.os.Handler(getMainLooper()).postDelayed(this::checkExpiry,Math.max(1,deadline-android.os.SystemClock.elapsedRealtime()));
+    }''')
+guards=guards.replace('postDelayed(this::expired,left)','postDelayed(this::checkExpiry,left)')
 with (mode/'source.py').open('a') as f:
     f.write(guards+"\nedit('Main.java','    String mode;',"+repr(life+'    String mode;')+")\n")
 # Separate APK variant for CI, pins measured after signing. Only public store key in guest.
@@ -54,4 +75,36 @@ edit(base/'vm-rights/Guest.java','''long now=System.currentTimeMillis()/1000;
         return new long[]{percent,began+25000};''')
 edit(work/'online.inc','android.os.SystemClock.elapsedRealtime()+Math.min(25000L,result[1]*1000L-System.currentTimeMillis())','result[1]')
 edit(work/'bind.py','button("VIP 150"','button("Профиль VIP 150"')
-edit(work/'bind.py',"assert 'VIP 150'","assert 'VIP 150'")
+
+
+# The per-launch Binder carries only a deadline. Never bridge a gap in grants.
+p=work/'online.inc'
+edit(p,'private int generation;', '''private volatile int generation;
+    private volatile long continuousUntil;
+    private android.os.IBinder ticket(int epoch,int gameUid){
+        return new android.os.Binder(){
+            @Override protected boolean onTransact(int code,android.os.Parcel q,android.os.Parcel a,int flags){
+                if(code!=FIRST_CALL_TRANSACTION||a==null||android.os.Binder.getCallingUid()!=gameUid)return false;
+                q.enforceInterface("dev.modkit.waveskit.Lease2");
+                if(q.dataAvail()!=0)return false;
+                long end=continuousUntil;
+                a.writeNoException();
+                a.writeLong(generation==epoch&&end>android.os.SystemClock.elapsedRealtime()?end:0);
+                return true;
+            }
+        };
+    }''')
+edit(p,'        generation++;','        generation++;continuousUntil=0;')
+edit(p,'                if(!remoteActive){','''                if(remoteActive&&continuousUntil<=android.os.SystemClock.elapsedRealtime()){
+                    endRemote(true);return;
+                }
+                continuousUntil=until;
+                if(!remoteActive){''')
+edit(p,'lifetime.putBinder("issuer",new android.os.Binder());','''try{lifetime.putBinder("issuer",ticket(epoch,getPackageManager().getApplicationInfo(pkg,0).uid));}
+                    catch(Exception missing){endRemote(true);return;}''')
+edit(p,'name),6000);','name),3500);')
+edit(work/'run.py','        if Path("revoke").exists():','''        if Path("offline").exists() and auth.poll() is None:
+            auth.terminate()
+            auth.wait()
+            print("AUTH OFFLINE",flush=True)
+        if Path("revoke").exists():''')
