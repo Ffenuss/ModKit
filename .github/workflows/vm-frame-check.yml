@@ -1,0 +1,36 @@
+name: Power frame diagnosis
+on:
+  push:
+    branches: [experiment/avb-store-0950343]
+    paths: ['.github/workflows/vm-frame-check.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  crop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 53244152167
+          name: guest-proof-single
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr
+          python3 -m pip install pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          import subprocess
+          for n in ('settledone','globalone3','globalone19'):
+              im=Image.open(n+'.png').convert('L')
+              print(n,im.size)
+              if im.size!=(720,1280):im=im.crop((38,151,682,1296)).resize((720,1280))
+              for region in [(156,712,335,785),(122,488,598,803),(120,699,592,791)]:
+                  crop=im.crop(region)
+                  print(region,crop.getextrema())
+                  for t in (None,145,205):
+                      out=crop if not t else crop.point(lambda x:0 if x>t else 255)
+                      ImageOps.expand(out.resize((out.width*2,out.height*2)),border=15,fill=255).save('text.png')
+                      print(t,subprocess.check_output(['tesseract','text.png','stdout','--psm','6'],stderr=subprocess.DEVNULL).decode()[:120])
+              print([im.getpixel((x,660)) for x in range(0,720,25)])
+          PY
