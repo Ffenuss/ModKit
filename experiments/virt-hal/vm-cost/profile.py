@@ -129,3 +129,28 @@ s=s.replace("            raise AssertionError('unexpected power glyph')","""    
 s=s.replace('elif \u0027Screenshot\u0027 in txt and \u0027Split\u0027 in txt:\n            click("Домой")',"""elif 'Screenshot' in txt and 'Split' in txt:
             adb('shell','input','keyevent','KEYCODE_BACK')""")
 p.write_text(s)
+
+# The launcher may become visible briefly before Keyguard owns input.
+s=p.read_text().replace('def drawer():','def drawer(cold=False):\n    locks=0')
+s=s.replace("        if 'not active' in txt:",'''        if cold and lock_screen(txt):
+            if "Unlock for all features" in txt and locks<2:
+                swipe_test_guest()
+                locks+=1
+                opened=False
+            time.sleep(12)
+            continue
+        if 'not active' in txt:''')
+s=s.replace('            drawer()\n            return','            drawer(cold=True)\n            return')
+assert 'drawer(cold=True)' in s
+p.write_text(s)
+p=base/'waves-product/ui.py'
+s=p.read_text()
+edit("""        adb('shell','uiautomator','dump','/sdcard/window.xml')
+        rows=list(ET.fromstring(adb('shell','cat','/sdcard/window.xml')).iter('node'))""","""        path='/sdcard/window-'+str(time.monotonic_ns())+'.xml'
+        try:
+            adb('shell','uiautomator','dump',path)
+            rows=list(ET.fromstring(adb('shell','cat',path)).iter('node'))
+        except (sp.CalledProcessError,ET.ParseError):
+            time.sleep(1)
+            continue""")
+p.write_text(s)
