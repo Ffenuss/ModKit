@@ -10,7 +10,7 @@ s=s.replace("['VIP','VIP','Free']","['VIP','Free']").replace("VIP 15 cold VIP 15
 # The launcher flashes before the bouncer. Wait for actual swipe-only fixture,
 # then request the app list via host navigation (not OCR of wallpaper text).
 a=s.index('    stable=gestures=0',s.index('def restart('))
-b=s.index("    else:raise AssertionError('cold launcher unavailable')",a)
+b=s.rindex("\n",a,s.index("raise AssertionError('cold launcher unavailable')",a))+1
 s=s[:a]+r'''    stable=gestures=home=0
     for i in range(46):
         time.sleep(6)
